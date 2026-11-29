@@ -1,5 +1,6 @@
 package com.doan1.notification.service;
 
+import com.doan1.notification.channel.NotificationChannel;
 import com.doan1.notification.dto.NotificationResponse;
 import com.doan1.notification.entity.Notification;
 import com.doan1.notification.repository.NotificationRepository;
@@ -14,9 +15,11 @@ import java.util.UUID;
 public class NotificationService {
 
     private final NotificationRepository notifications;
+    private final List<NotificationChannel> channels;
 
-    public NotificationService(NotificationRepository notifications) {
+    public NotificationService(NotificationRepository notifications, List<NotificationChannel> channels) {
         this.notifications = notifications;
+        this.channels = channels != null ? channels : List.of();
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +51,7 @@ public class NotificationService {
             String eventType, UUID packageId, String message) {
         if (notifications.existsByEventId(eventId)) return;
         notifications.save(new Notification(eventId, recipientId, recipientRole, eventType, packageId, message));
+        dispatchToChannels(recipientId, recipientRole, "Thông báo gói dịch vụ: " + eventType, message);
     }
 
     @Transactional
@@ -56,6 +60,18 @@ public class NotificationService {
         if (notifications.existsByEventId(notificationEventId)) return;
         notifications.save(new Notification(notificationEventId, recipientId, recipientRole, eventType,
                 relatedId, relatedType, message));
+        dispatchToChannels(recipientId, recipientRole, "Thông báo cập nhật: " + eventType, message);
+    }
+
+    private void dispatchToChannels(UUID recipientId, String recipientRole, String title, String content) {
+        for (NotificationChannel channel : channels) {
+            try {
+                if (channel.isEnabled()) {
+                    channel.send(recipientId, recipientRole, title, content);
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private static NotificationResponse toResponse(Notification n) {

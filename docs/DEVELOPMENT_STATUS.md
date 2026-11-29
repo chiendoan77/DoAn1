@@ -19,7 +19,7 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - **Catalog:** category/package CRUD, moderation, giá, Flyway và package outbox; Booking đồng bộ package qua API/DTO.
 - **Booking:** tạo từ package APPROVED, xác minh provider qua Profile, lưu package name/price/duration snapshots, lịch sử và provider status transitions. Chặn chồng khung giờ [scheduledAt, endAt) nửa mở (FR-BK-04) và giới hạn tối đa 2 booking đang mở theo danh mục (FR-BK-05). Hỗ trợ hủy lịch hẹn qua `/api/bookings/{id}/cancel` (FR-BK-06). `BookingCompleted` và `BookingCancelled` được ghi qua transactional outbox. Hỗ trợ Admin tra cứu toàn bộ booking kèm lọc trạng thái và phân trang qua `GET /api/admin/bookings` (FR-BK-07).
 - **Review:** service riêng xác minh eligibility qua Booking; lưu review và phát `ReviewSubmitted` qua outbox. Hỗ trợ người dùng sửa số sao và nhận xét (`PUT /api/reviews/{id}`), Admin kiểm duyệt/ẩn đánh giá (`PATCH /api/admin/reviews/{id}/moderation`) và tra cứu toàn bộ đánh giá (`GET /api/admin/reviews`).
-- **Notification:** nhận Catalog package events, Provider approval/rejection events, `BookingCompleted` và `BookingCancelled`, lưu inbox idempotent. Email/push/SMS chưa triển khai.
+- **Notification:** nhận Catalog package events, Provider approval/rejection events, `BookingCompleted` và `BookingCancelled`, lưu inbox idempotent. Tích hợp interface `NotificationChannel` và kênh `EmailNotificationChannel` (bật/tắt bằng biến môi trường `NOTIFICATION_EMAIL_ENABLED`) cho phép gửi email thông báo ra ngoài ứng dụng. Push/SMS chưa kích hoạt.
 - **Frontend/BFF:** booking gắn package, customer profile, provider profile management (`/provider/profile`), notification views; token nằm trong HttpOnly cookies. BFF proxy hỗ trợ GET/POST/PUT/PATCH/DELETE. Hỗ trợ thao tác hủy lịch hẹn tại `/history`.
 - **Customer experience:** trang chủ bỏ khu vực danh mục và nhà cung cấp nổi bật, không đặt ô tìm kiếm dưới hero; tìm kiếm và điều hướng danh mục trong header vẫn giữ. Hỗ trợ mở email `support@nhatot.vn`. Chọn nhà cung cấp mở popup chứa các gói dạng card và form ngày/giờ, địa chỉ, mô tả; khách chưa đăng nhập được nhắc đăng nhập hoặc đăng ký. Payload và luồng booking hiện có được giữ nguyên. Khách hàng có thể cập nhật tên hiển thị, số liên hệ, địa chỉ mặc định và avatar HTTPS từ menu tài khoản. Đặt lịch lấy địa chỉ từ hồ sơ; provider có màn hình sửa hồ sơ riêng kèm xác nhận chuyển về PENDING; xem và hủy lịch hẹn kèm lý do.
 - **Payment:** adapter registry skeleton; payment lifecycle, `PaymentSucceeded`, webhook/refund/idempotency và saga được hoãn theo yêu cầu.
@@ -48,14 +48,14 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - [TEST_CASES.csv](./TEST_CASES.csv) có 101 test cases: 59 `PASS`, 12 `NOT_RUN`, 2 `NOT_IMPLEMENTED`, 28 `PLANNED`. Đã kiểm thử tự động và PASS các tính năng mới: `ID-010`, `RV-003`, `PR-012`, `PR-013`.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái. `/register` đã kiểm tra render trên desktop Chrome 1920×1020 và `/login` đã xác minh route 200.
 - Trang `/services/cleaning` và `/services/repair` dùng catalog mới; chọn provider mở popup đặt lịch với danh sách gói, trạng thái selected, SafeImage, empty/error/loading, ngày/giờ, scroll lock/focus/Esc/backdrop.
-- Full backend reactor chạy lại 2026-11-29: Gateway 6/6, Identity 10/10, Profile 10/10, Catalog 7/7, Review 4/4, Booking 4/4, Notification 6/6 — tổng 47 test PASS.
+- Full backend reactor chạy lại 2026-11-29: Gateway 6/6, Identity 10/10, Profile 10/10, Catalog 7/7, Review 4/4, Booking 4/4, Notification 8/8 — tổng 49 test PASS.
 - Frontend lint/typecheck pass; production build pass với Next.js Turbopack tạo 18 static/partial/dynamic routes.
 - `mvn install` trước đó không hoàn tất do Maven không thể move artifact tạm trong mounted `.m2`; reactor `package` và full tests thành công.
 
 ## Chưa triển khai hoặc chưa xác minh
 
 - Reschedule và status history.
-- Payment lifecycle/saga (được hoãn), email/push/SMS và centralized logs.
+- Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
 - Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Browser E2E chưa có.
 - Full runtime Compose, MySQL migration rehearsal, production deployment, và runtime Prometheus/Grafana/Jaeger chưa được xác minh.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — Giai đoạn 4: Thông báo ngoài ứng dụng
+
+- **NotificationChannel Interface:** Thêm interface `NotificationChannel` (`name()`, `isEnabled()`, `send(...)`) trong `notification-service` cho phép cắm nhiều kênh thông báo ra bên ngoài mà không phá vỡ logic lưu trữ thông báo nội bộ.
+- **EmailNotificationChannel & MailHog Compatibility:** Triển khai kênh thông báo email `EmailNotificationChannel`, cấu hình bật/tắt linh hoạt qua biến môi trường `NOTIFICATION_EMAIL_ENABLED`, hỗ trợ host, port (mặc định tương thích cổng 1025 của sandbox MailHog) và địa chỉ người gửi. Tự động chuyển tiếp thông báo sự kiện lịch hẹn (`BookingCompleted`, `BookingCancelled`) và gói dịch vụ ra kênh email khi được kích hoạt.
+- **Kiểm thử tự động:** Bổ sung unit tests `NotificationChannelTests` xác minh thông báo được chuyển tiếp chính xác đến các kênh đang bật và bỏ qua các kênh đang tắt. Nâng tổng số backend tests lên 49/49 tests PASS 100%.
+
 ## 2026-11-29 — Giai đoạn 3: Tài khoản, đánh giá, tìm kiếm nâng cao
 
 - **Quên mật khẩu & Đặt lại mật khẩu (FR-ID-08):** Thêm Flyway `V6__create_password_reset_tokens.sql` lưu mã băm SHA-256 dùng một lần, hạn 1 giờ; endpoint `POST /api/auth/forgot-password` áp dụng cơ chế chống dò tài khoản (phản hồi đồng nhất bất kể tài khoản tồn tại hay không); endpoint `POST /api/auth/reset-password` kiểm tra mã hợp lệ, cập nhật mật khẩu mã hóa BCrypt và thu hồi toàn bộ session/refresh token hiện có.

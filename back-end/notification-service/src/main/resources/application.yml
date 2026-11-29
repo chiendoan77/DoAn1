@@ -29,6 +29,14 @@ security:
   jwt:
     public-key-base64: ${JWT_PUBLIC_KEY_BASE64}
 
+notification:
+  channels:
+    email:
+      enabled: ${NOTIFICATION_EMAIL_ENABLED:false}
+      host: ${NOTIFICATION_EMAIL_HOST:localhost}
+      port: ${NOTIFICATION_EMAIL_PORT:1025}
+      from: ${NOTIFICATION_EMAIL_FROM:no-reply@nhatot.vn}
+
 management:
   tracing:
     sampling:
