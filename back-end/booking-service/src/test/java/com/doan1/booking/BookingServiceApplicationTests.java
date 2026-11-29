@@ -238,6 +238,123 @@ class BookingServiceApplicationTests {
                 .andExpect(jsonPath("$[0].status", is("REQUESTED")));
     }
 
+    @Test
+    void slotOverlapAndCategoryOpenQuotaAreEnforced() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        UUID providerAccountId = UUID.randomUUID();
+        UUID providerProfileId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+
+        when(catalog.getApprovedPackage(packageId))
+                .thenReturn(new PackageDetailsResponse(
+                        packageId, providerProfileId, "cleaning", "Dọn dẹp nhanh",
+                        new BigDecimal("100000"), 60, "APPROVED"));
+        when(profiles.getApprovedProvider("cleaning", providerProfileId))
+                .thenReturn(new ProviderDetailsResponse(
+                        providerProfileId, providerAccountId, "Thợ Giỏi",
+                        List.of("cleaning"),
+                        List.of(new MarketplaceCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")),
+                        "APPROVED"));
+
+        OffsetDateTime start = OffsetDateTime.now().plusDays(3).withNano(0);
+
+        // 1. First booking succeeds [start, start + 60m)
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lần 1"}
+                                """.formatted(packageId, start)))
+                .andExpect(status().isOk());
+
+        // 2. Overlapping booking for same provider [start + 30m, start + 90m) fails with 409
+        UUID anotherCustomer = UUID.randomUUID();
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(anotherCustomer, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Trùng giờ"}
+                                """.formatted(packageId, start.plusMinutes(30))))
+                .andExpect(status().isConflict());
+
+        // 3. Second open booking for customer in same category succeeds (distinct time)
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lần 2"}
+                                """.formatted(packageId, start.plusHours(2))))
+                .andExpect(status().isOk());
+
+        // 4. Third open booking in same category for same customer is blocked (quota = 2)
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lần 3"}
+                                """.formatted(packageId, start.plusHours(4))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void customerAndProviderCanCancelBookingAndReleasesQuota() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        UUID providerAccountId = UUID.randomUUID();
+        UUID providerProfileId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+
+        when(catalog.getApprovedPackage(packageId))
+                .thenReturn(new PackageDetailsResponse(
+                        packageId, providerProfileId, "cleaning", "Dọn dẹp nhanh",
+                        new BigDecimal("100000"), 60, "APPROVED"));
+        when(profiles.getApprovedProvider("cleaning", providerProfileId))
+                .thenReturn(new ProviderDetailsResponse(
+                        providerProfileId, providerAccountId, "Thợ Giỏi",
+                        List.of("cleaning"),
+                        List.of(new MarketplaceCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")),
+                        "APPROVED"));
+
+        OffsetDateTime start = OffsetDateTime.now().plusDays(4).withNano(0);
+
+        String result = mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Cần hủy"}
+                                """.formatted(packageId, start)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String bookingId = result.replaceAll("(?s).*\"id\":\"([^\"]+)\".*", "$1");
+
+        // Customer cancels booking
+        mockMvc.perform(patch("/api/bookings/" + bookingId + "/cancel")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Có việc bận đột xuất"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("CANCELLED")))
+                .andExpect(jsonPath("$.cancelReason", is("Có việc bận đột xuất")));
+
+        // Quota is released: customer can now create two more bookings
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Mới 1"}
+                                """.formatted(packageId, start.plusHours(2))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Mới 2"}
+                                """.formatted(packageId, start.plusHours(4))))
+                .andExpect(status().isOk());
+    }
+
     private static String token(UUID id, String role) {
         return JwtTestKeys.token(id, role, "Test User");
     }

@@ -18,6 +18,7 @@ const statusLabels: Record<Booking["status"], string> = {
   ACCEPTED: "Đã xác nhận",
   REJECTED: "Không thể nhận lịch",
   COMPLETED: "Đã hoàn thành",
+  CANCELLED: "Đã hủy",
 };
 const serviceCategories: ServiceCategory[] = [
   { id: "cleaning", name: "Dọn dẹp nhà", description: "" },
@@ -49,6 +50,7 @@ export function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [bookingAction, setBookingAction] = useState<{ bookingId: string; status: "ACCEPTED" | "REJECTED" | "COMPLETED"; title: string; description: string } | null>(null);
+  const [cancelAction, setCancelAction] = useState<{ bookingId: string; title: string; description: string } | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
 
@@ -119,6 +121,24 @@ export function HistoryPage() {
       await loadHistory();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không cập nhật được lịch hẹn.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function cancelBooking(bookingId: string, reason?: string) {
+    setActionBusy(true);
+    setError("");
+    try {
+      await apiRequest<Booking>(`bookings/${bookingId}/cancel`, {
+        method: "PATCH",
+        body: JSON.stringify({ reason: reason?.trim() || undefined }),
+      });
+      toast.success("Đã hủy lịch hẹn thành công.");
+      setCancelAction(null);
+      await loadHistory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không hủy được lịch hẹn.");
     } finally {
       setActionBusy(false);
     }
@@ -312,6 +332,9 @@ export function HistoryPage() {
                     </h2>
                     <p className={styles.style5}>{formatDate(booking.scheduledAt)} · {booking.address}</p>
                     <p className={styles.style31}>{booking.description}</p>
+                    {booking.status === "CANCELLED" && booking.cancelReason && (
+                      <p className="mt-2 text-xs font-medium text-red-600">Lý do hủy: {booking.cancelReason}</p>
+                    )}
                   </div>
                   <span className={styles.style32}>{statusLabels[booking.status]}</span>
                 </div>
@@ -323,7 +346,26 @@ export function HistoryPage() {
                         <button className={styles.style35} onClick={() => setBookingAction({ bookingId: booking.id, status: "REJECTED", title: "Từ chối lịch hẹn?", description: `Lịch hẹn của khách ${booking.customerName} sẽ kết thúc với trạng thái đã từ chối.` })}>Từ chối</button>
                       </>
                     )}
-                    {booking.status === "ACCEPTED" && <button className={styles.style34} onClick={() => setBookingAction({ bookingId: booking.id, status: "COMPLETED", title: "Xác nhận đã hoàn thành?", description: "Thao tác này không hoàn tác được; hai bên có thể gửi đánh giá sau khi hoàn thành." })}>Đánh dấu hoàn thành</button>}
+                    {booking.status === "ACCEPTED" && (
+                      <>
+                        <button className={styles.style34} onClick={() => setBookingAction({ bookingId: booking.id, status: "COMPLETED", title: "Xác nhận đã hoàn thành?", description: "Thao tác này không hoàn tác được; hai bên có thể gửi đánh giá sau khi hoàn thành." })}>Đánh dấu hoàn thành</button>
+                        <button className={styles.style35} onClick={() => setCancelAction({ bookingId: booking.id, title: "Hủy lịch hẹn đã nhận?", description: `Lịch hẹn với khách ${booking.customerName} sẽ bị hủy. Thông báo hủy kèm lý do sẽ được gửi cho khách hàng.` })}>Hủy lịch</button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {account?.role === "CUSTOMER" && (booking.status === "REQUESTED" || booking.status === "ACCEPTED") && (
+                  <div className={styles.style33}>
+                    <button
+                      className={styles.style35}
+                      onClick={() => setCancelAction({
+                        bookingId: booking.id,
+                        title: "Hủy yêu cầu đặt lịch?",
+                        description: `Bạn có chắc muốn hủy lịch hẹn với ${booking.providerName}? Thông báo hủy kèm lý do sẽ được gửi cho nhà cung cấp.`
+                      })}
+                    >
+                      Hủy lịch hẹn
+                    </button>
                   </div>
                 )}
                 {booking.status === "COMPLETED" && !reviews.some((review) => review.bookingId === booking.id) && (
@@ -380,6 +422,17 @@ export function HistoryPage() {
           <p className="mt-2 text-muted">{reviewComment.trim() || "Không có nhận xét."}</p>
         </div>
       </ConfirmDialog>
+      <ConfirmDialog
+        open={cancelAction !== null}
+        title={cancelAction?.title ?? "Hủy lịch hẹn?"}
+        description={cancelAction?.description ?? ""}
+        confirmLabel="Xác nhận hủy"
+        cancelLabel="Quay lại"
+        requireReason={true}
+        loading={actionBusy}
+        onCancel={() => setCancelAction(null)}
+        onConfirm={(reason) => cancelAction ? void cancelBooking(cancelAction.bookingId, reason) : undefined}
+      />
     </main>
   );
 }

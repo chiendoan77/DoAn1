@@ -18,6 +18,24 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     Page<Booking> findByProviderAccountIdOrderByCreatedAtDesc(UUID providerAccountId, Pageable pageable);
     Page<Booking> findAllByOrderByCreatedAtDesc(Pageable pageable);
     Page<Booking> findByStatusOrderByCreatedAtDesc(com.doan1.booking.enums.BookingStatus status, Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT COUNT(b) FROM Booking b WHERE b.providerAccountId = :providerAccountId " +
+            "AND b.status IN (com.doan1.booking.enums.BookingStatus.REQUESTED, com.doan1.booking.enums.BookingStatus.ACCEPTED) " +
+            "AND b.scheduledAt < :newEnd AND b.endAt > :newStart")
+    long countOverlappingBookings(
+            @org.springframework.data.repository.query.Param("providerAccountId") UUID providerAccountId,
+            @org.springframework.data.repository.query.Param("newStart") java.time.OffsetDateTime newStart,
+            @org.springframework.data.repository.query.Param("newEnd") java.time.OffsetDateTime newEnd);
+
+    @org.springframework.data.jpa.repository.Query(
+            "SELECT COUNT(b) FROM Booking b WHERE b.customerAccountId = :customerAccountId " +
+            "AND b.categoryId = :categoryId " +
+            "AND b.status IN (com.doan1.booking.enums.BookingStatus.REQUESTED, com.doan1.booking.enums.BookingStatus.ACCEPTED)")
+    long countOpenBookingsByCategory(
+            @org.springframework.data.repository.query.Param("customerAccountId") UUID customerAccountId,
+            @org.springframework.data.repository.query.Param("categoryId") String categoryId);
+
     boolean existsByCustomerAccountIdAndPackageIdAndScheduledAtAndStatus(
             UUID customerAccountId, UUID packageId, java.time.OffsetDateTime scheduledAt,
             com.doan1.booking.enums.BookingStatus status);

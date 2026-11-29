@@ -22,9 +22,11 @@ public final class BookingMapper {
                 booking.getProviderName(),
                 booking.getCustomerName(),
                 booking.getScheduledAt(),
+                booking.getEndAt(),
                 booking.getAddress(),
                 booking.getDescription(),
                 booking.getStatus(),
+                booking.getCancelReason(),
                 booking.getCreatedAt());
     }
 

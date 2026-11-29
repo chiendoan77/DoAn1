@@ -56,6 +56,16 @@ public class BookingController {
         return bookings.updateStatus(provider.accountId(), bookingId, input.status());
     }
 
+    @PatchMapping("/bookings/{bookingId}/cancel")
+    public BookingResponse cancel(
+            HttpServletRequest request,
+            @PathVariable UUID bookingId,
+            @Valid @RequestBody(required = false) com.doan1.booking.dto.request.CancelBookingRequest input) {
+        JwtPrincipalService.Principal principal = principals.authenticate(request);
+        String reason = input != null ? input.reason() : null;
+        return bookings.cancel(principal.accountId(), principal.role(), bookingId, reason);
+    }
+
     @GetMapping("/admin/bookings")
     public List<BookingResponse> adminBookings(
             HttpServletRequest request,

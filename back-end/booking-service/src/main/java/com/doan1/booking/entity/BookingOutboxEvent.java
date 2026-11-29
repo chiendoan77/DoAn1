@@ -42,12 +42,16 @@ public class BookingOutboxEvent {
     }
 
     public BookingOutboxEvent(UUID id, UUID aggregateId, String eventType, String payload) {
+        this(id, aggregateId, eventType, "booking.completed", payload);
+    }
+
+    public BookingOutboxEvent(UUID id, UUID aggregateId, String eventType, String routingKey, String payload) {
         this.id = id;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
         this.payload = payload;
         this.exchangeName = "doan1.events";
-        this.routingKey = "booking.completed";
+        this.routingKey = routingKey;
         this.status = "PENDING";
         this.createdAt = Instant.now();
     }

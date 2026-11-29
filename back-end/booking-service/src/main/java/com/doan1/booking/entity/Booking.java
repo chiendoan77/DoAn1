@@ -57,6 +57,9 @@ public class Booking {
     @Column(name = "scheduled_at", nullable = false)
     private OffsetDateTime scheduledAt;
 
+    @Column(name = "end_at", nullable = false)
+    private OffsetDateTime endAt;
+
     @Column(nullable = false, length = 500)
     private String address;
 
@@ -66,6 +69,9 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private BookingStatus status;
+
+    @Column(name = "cancel_reason", length = 500)
+    private String cancelReason;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -105,6 +111,7 @@ public class Booking {
         this.packagePrice = packagePrice;
         this.packageDurationMinutes = packageDurationMinutes;
         this.scheduledAt = scheduledAt;
+        this.endAt = scheduledAt.plusMinutes(packageDurationMinutes > 0 ? packageDurationMinutes : 60);
         this.address = address;
         this.description = description;
         this.status = BookingStatus.REQUESTED;
@@ -152,6 +159,10 @@ public class Booking {
         return scheduledAt;
     }
 
+    public OffsetDateTime getEndAt() {
+        return endAt;
+    }
+
     public String getAddress() {
         return address;
     }
@@ -164,11 +175,19 @@ public class Booking {
         return status;
     }
 
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
 
     public void setStatus(BookingStatus status) {
         this.status = status;
+    }
+
+    public void setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
     }
 }

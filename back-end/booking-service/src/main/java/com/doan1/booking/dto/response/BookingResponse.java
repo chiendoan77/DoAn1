@@ -19,8 +19,10 @@ public record BookingResponse(
         String providerName,
         String customerName,
         OffsetDateTime scheduledAt,
+        OffsetDateTime endAt,
         String address,
         String description,
         BookingStatus status,
+        String cancelReason,
         Instant createdAt) {
 }

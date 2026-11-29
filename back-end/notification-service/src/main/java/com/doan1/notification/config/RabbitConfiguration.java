@@ -47,6 +47,19 @@ public class RabbitConfiguration {
     }
 
     @Bean
+    Queue bookingCancelledNotificationsQueue() {
+        return QueueBuilder.durable("notifications.booking.cancelled")
+                .deadLetterExchange("doan1.events.dlx")
+                .deadLetterRoutingKey("notification.booking.cancelled.failed")
+                .build();
+    }
+
+    @Bean
+    Queue bookingCancelledNotificationsDeadLetterQueue() {
+        return QueueBuilder.durable("notifications.booking.cancelled.dlq").build();
+    }
+
+    @Bean
     Queue providerNotificationsQueue() {
         return QueueBuilder.durable("notifications.provider")
                 .deadLetterExchange("doan1.events.dlx")
@@ -81,6 +94,17 @@ public class RabbitConfiguration {
     Binding bookingDeadLetterBinding(Queue bookingNotificationsDeadLetterQueue, TopicExchange deadLetterExchange) {
         return BindingBuilder.bind(bookingNotificationsDeadLetterQueue)
                 .to(deadLetterExchange).with("notification.booking.failed");
+    }
+
+    @Bean
+    Binding bookingCancelledEventsBinding(Queue bookingCancelledNotificationsQueue, TopicExchange eventsExchange) {
+        return BindingBuilder.bind(bookingCancelledNotificationsQueue).to(eventsExchange).with("booking.cancelled");
+    }
+
+    @Bean
+    Binding bookingCancelledDeadLetterBinding(Queue bookingCancelledNotificationsDeadLetterQueue, TopicExchange deadLetterExchange) {
+        return BindingBuilder.bind(bookingCancelledNotificationsDeadLetterQueue)
+                .to(deadLetterExchange).with("notification.booking.cancelled.failed");
     }
 
     @Bean

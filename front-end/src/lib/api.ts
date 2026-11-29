@@ -87,9 +87,11 @@ export type Booking = {
   providerName: string;
   customerName: string;
   scheduledAt: string;
+  endAt?: string;
   address: string;
   description: string;
-  status: "REQUESTED" | "ACCEPTED" | "REJECTED" | "COMPLETED";
+  status: "REQUESTED" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "CANCELLED";
+  cancelReason?: string | null;
   createdAt: string;
 };
 

@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,6 +50,7 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional
     public BookingResponse create(UUID customerAccountId, String customerName, CreateBookingRequest input) {
         if (bookings.existsByCustomerAccountIdAndPackageIdAndScheduledAtAndStatus(
                 customerAccountId, input.packageId(), input.scheduledAt(), BookingStatus.REQUESTED)) {
@@ -60,6 +63,21 @@ public class BookingServiceImpl implements BookingService {
         if (!provider.categoryIds().contains(servicePackage.categoryId()) || !"APPROVED".equals(provider.status())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nhà cung cấp không phục vụ danh mục của gói.");
         }
+
+        // FR-BK-05: Check open booking quota per category (max 2 open bookings)
+        if (bookings.countOpenBookingsByCategory(customerAccountId, servicePackage.categoryId()) >= 2) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Bạn đã có 2 lịch hẹn đang mở trong danh mục này. Vui lòng hoàn thành hoặc hủy bớt trước khi đặt lịch mới.");
+        }
+
+        // FR-BK-04: Check slot overlap for provider [scheduledAt, endAt)
+        int duration = servicePackage.durationMinutes() > 0 ? servicePackage.durationMinutes() : 60;
+        OffsetDateTime newEnd = input.scheduledAt().plusMinutes(duration);
+        if (bookings.countOverlappingBookings(provider.identityAccountId(), input.scheduledAt(), newEnd) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Nhà cung cấp đã có lịch hẹn khác trong khung giờ này.");
+        }
+
         String categoryName = provider.categories().stream()
                 .filter(category -> category.id().equals(servicePackage.categoryId()))
                 .map(MarketplaceCategoryResponse::name)
@@ -125,7 +143,7 @@ public class BookingServiceImpl implements BookingService {
         boolean validTransition = switch (booking.getStatus()) {
             case REQUESTED -> status == BookingStatus.ACCEPTED || status == BookingStatus.REJECTED;
             case ACCEPTED -> status == BookingStatus.COMPLETED;
-            case REJECTED, COMPLETED -> false;
+            case REJECTED, COMPLETED, CANCELLED -> false;
         };
         if (!validTransition) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể chuyển trạng thái lịch hẹn này.");
@@ -135,6 +153,52 @@ public class BookingServiceImpl implements BookingService {
             writeCompletedEvent(booking);
         }
         return BookingMapper.toResponse(booking);
+    }
+
+    @Override
+    @Transactional
+    public BookingResponse cancel(UUID callerAccountId, String callerRole, UUID bookingId, String reason) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy lịch hẹn."));
+        boolean isCustomer = booking.getCustomerAccountId().equals(callerAccountId);
+        boolean isProvider = booking.getProviderAccountId().equals(callerAccountId);
+        boolean isAdmin = "ADMIN".equals(callerRole);
+        if (!isCustomer && !isProvider && !isAdmin) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền hủy lịch hẹn này.");
+        }
+        if (booking.getStatus() != BookingStatus.REQUESTED && booking.getStatus() != BookingStatus.ACCEPTED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Chỉ có thể hủy lịch hẹn đang ở trạng thái chờ duyệt hoặc đã xác nhận.");
+        }
+        booking.setStatus(BookingStatus.CANCELLED);
+        booking.setCancelReason(reason != null && !reason.isBlank() ? reason.trim() : null);
+
+        String cancelledBy = isCustomer ? "CUSTOMER" : isProvider ? "PROVIDER" : "ADMIN";
+        writeCancelledEvent(booking, cancelledBy, booking.getCancelReason());
+        return BookingMapper.toResponse(booking);
+    }
+
+    private void writeCancelledEvent(Booking booking, String cancelledByRole, String reason) {
+        UUID eventId = UUID.randomUUID();
+        try {
+            String payload = objectMapper.writeValueAsString(new BookingCancelledEvent(
+                    eventId, "BookingCancelled", booking.getId(), booking.getCustomerAccountId(),
+                    booking.getProviderAccountId(), cancelledByRole, reason, Instant.now()));
+            outbox.save(new BookingOutboxEvent(eventId, booking.getId(), "BookingCancelled", "booking.cancelled", payload));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Could not serialize BookingCancelled event.", exception);
+        }
+    }
+
+    private record BookingCancelledEvent(
+            UUID eventId,
+            String eventType,
+            UUID bookingId,
+            UUID customerAccountId,
+            UUID providerAccountId,
+            String cancelledByRole,
+            String reason,
+            Instant cancelledAt) {
     }
 
     private void writeCompletedEvent(Booking booking) {

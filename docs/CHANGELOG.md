@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 — Giai đoạn 2: Hoàn thiện đặt lịch (Chặn chồng slot, giới hạn booking mở, hủy lịch hẹn)
+
+- **Chặn chồng khung giờ cho provider (FR-BK-04, BR-002):** Chốt quy tắc khoảng nửa mở `[scheduledAt, endAt)` với `endAt = scheduledAt + packageDurationMinutes`. Xung đột tính với các lịch hẹn ở trạng thái `REQUESTED` hoặc `ACCEPTED` của cùng provider. Thêm cột `end_at` vào bảng `bookings` qua Flyway `V5__add_booking_end_at_and_cancel_status.sql` và index `idx_bookings_provider_slot`. Kiểm tra và trả về HTTP 409 khi xung đột.
+- **Giới hạn booking đang mở theo danh mục (FR-BK-05, BR-003):** Chốt định nghĩa booking đang mở gồm `REQUESTED` và `ACCEPTED`. Khách hàng chỉ được có tối đa 2 booking đang mở trong cùng danh mục dịch vụ. Đặt lần 3 bị chặn với HTTP 409. Khi booking chuyển sang `CANCELLED`, `REJECTED`, hoặc `COMPLETED`, quota được giải phóng ngay lập tức.
+- **Hủy lịch hẹn và thông báo (FR-BK-06, BR-004):** Thêm trạng thái `CANCELLED` và cột `cancel_reason`. Endpoint `PATCH /api/bookings/{bookingId}/cancel` cho phép Khách hàng, Nhà cung cấp hoặc Admin hủy lịch khi chưa hoàn thành. Ghi nhận sự kiện `BookingCancelled` vào transactional outbox và gửi thông báo qua RabbitMQ tới bên còn lại.
+- **Frontend History Page UI:** Cập nhật màn hình `/history` hiển thị trạng thái "Đã hủy" kèm lý do hủy, thêm nút hành động "Hủy lịch hẹn" có hộp thoại xác nhận bắt buộc nhập lý do hủy.
+- **Kiểm thử tự động:** Thêm integration tests trong `BookingServiceApplicationTests` (`slotOverlapAndCategoryOpenQuotaAreEnforced`, `customerAndProviderCanCancelBookingAndReleasesQuota`) và `BookingCancelledConsumerTests`. Tổng cộng 44/44 backend tests pass 100%. Frontend typecheck & build thành công.
+
 ## 2026-11-29 — Giai đoạn 1: Sửa các phần làm dở (Lý do duyệt/từ chối hồ sơ, UI sửa hồ sơ, Endpoint Admin tra cứu booking)
 
 - **Profile (FR-MP-07, DEC-009):** Thêm Flyway migration `V5__add_provider_rejection_reason.sql`, trường `rejectionReason` trong `ProviderProfile` entity, DTO và mapper. ADMIN duyệt/từ chối có thể nhập lý do; lý do được lưu vào DB và trả về cho provider xem. Khi provider cập nhật hồ sơ, `rejectionReason` tự động được reset về null và trạng thái chuyển về `PENDING`.
