@@ -2,7 +2,7 @@ services:
   mysql:
     image: mysql:8.0
     environment:
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_db_password}
       MYSQL_ROOT_HOST: "%"
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
@@ -80,8 +80,8 @@ services:
       SERVER_PORT: "8081"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       IDENTITY_DB_URL: jdbc:mysql://mysql:3306/doan1_identity?serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ""
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:-doan1-local-profile-identity-key-change-me}
@@ -114,8 +114,8 @@ services:
       SERVER_PORT: "8085"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       PROFILE_DB_URL: jdbc:mysql://mysql:3306/doan1_profile?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ""
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       IDENTITY_SERVICE_URL: http://identity-service:8081
       PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:-doan1-local-profile-identity-key-change-me}
@@ -153,8 +153,8 @@ services:
       SERVER_PORT: "8086"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       CATALOG_DB_URL: jdbc:mysql://mysql:3306/doan1_catalog?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ""
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:-doan1-local-catalog-profile-key-change-me}
@@ -190,8 +190,8 @@ services:
       SERVER_PORT: "8083"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BOOKING_DB_URL: jdbc:mysql://mysql:3306/doan1_booking?serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ""
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:-doan1-local-booking-profile-key-change-me}
       BOOKING_CATALOG_API_KEY: ${BOOKING_CATALOG_API_KEY:-doan1-local-booking-catalog-key-change-me}
@@ -230,8 +230,8 @@ services:
       SERVER_PORT: "8088"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       REVIEW_DB_URL: jdbc:mysql://mysql:3306/doan1_review?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ""
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:-doan1-local-review-booking-key-change-me}
       BOOKING_SERVICE_URL: http://booking-service:8083
@@ -266,8 +266,8 @@ services:
       SERVER_PORT: "8087"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       NOTIFICATION_DB_URL: jdbc:mysql://mysql:3306/doan1_notification?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: root
-      DB_PASSWORD: ""
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"

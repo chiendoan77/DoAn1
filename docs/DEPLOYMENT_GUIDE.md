@@ -4,6 +4,16 @@
 
 Docker Compose hiện phục vụ local development, không phải production deployment. Cần Docker Desktop đang chạy; tạo RSA keypair local theo [SECURITY.md](./SECURITY.md) trước khi bật stack. Dùng secret/key riêng cho mỗi môi trường, không commit `.env`.
 
+## Cấu hình môi trường và Secrets
+
+Toàn bộ secret và thông tin xác thực đã được chuyển thành biến môi trường, không lưu hardcode hay mặc định không an toàn trong mã nguồn:
+- **Tệp mẫu cấu hình:** Xem tệp `.env.example` ở thư mục gốc repository. Trước khi khởi động hệ thống, tạo tệp `.env` (`cp .env.example .env`) và thay đổi toàn bộ mật khẩu, khóa bí mật.
+- **Database (MySQL):** `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`. Mặc định không còn cho phép root password rỗng (`MYSQL_ALLOW_EMPTY_PASSWORD`).
+- **Message Broker & Monitoring:** `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`.
+- **JWT Keypair:** `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64` (RS256 3072-bit sinh theo hướng dẫn tại [SECURITY.md](./SECURITY.md)).
+- **Inter-Service API Keys:** Khóa bảo vệ giao tiếp trực tiếp giữa các service (`PROFILE_IDENTITY_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.).
+- **Tắt Seed demo mặc định:** Hệ thống tắt mặc định toàn bộ dữ liệu mẫu / bootstrap account (`BOOTSTRAP_ADMIN_ENABLED=false`). Khi cần khởi tạo tài khoản quản trị viên cho môi trường phát triển cục bộ, bật `BOOTSTRAP_ADMIN_ENABLED=true` và cung cấp đầy đủ `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (tối thiểu 12 ký tự) và `BOOTSTRAP_ADMIN_FULL_NAME` trong `.env`.
+
 ## Khởi động và theo dõi
 
 Từ repository root, chạy `docker compose up --build` để build frontend, Gateway và các service, khởi tạo MySQL/RabbitMQ, và chờ health checks. Dùng `docker compose up --build -d` để chạy detached.

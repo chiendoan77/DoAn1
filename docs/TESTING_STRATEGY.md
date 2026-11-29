@@ -4,7 +4,7 @@
 
 Kịch bản chi tiết và trạng thái gần nhất nằm trong [TEST_CASES.csv](./TEST_CASES.csv). `PASS` chỉ dành cho testcase được chạy và có test report; `NOT_RUN` nghĩa là chưa có bằng chứng thực thi; `NOT_IMPLEMENTED` dùng cho hành vi chưa có implementation. Không coi cấu hình, route, build hoặc test context-load là bằng chứng E2E.
 
-Ngày 2026-11-06 full Maven reactor gần nhất trước thay đổi phân trang đã pass: 39 tests/12 suites, không failure/error/skip. CSV hiện có 60 testcase: 44 `PASS`, 11 `NOT_RUN`, 4 `NOT_IMPLEMENTED`, 1 `DEFERRED`. Frontend lint/typecheck/build pass; Compose config cũng đã pass; full runtime Compose, các luồng browser E2E mới, production MySQL migration rehearsal và Pact suite chưa được xác minh. Xem [CSV testcase](./TEST_CASES.csv) để tra trạng thái từng case và bằng chứng.
+Ngày 2026-11-29 full Maven reactor đã pass: 36 tests/9 suites trên toàn bộ modules, không failure/error/skip. [TEST_CASES.csv](./TEST_CASES.csv) có 92 test cases: 48 `PASS`, 12 `NOT_RUN`, 4 `NOT_IMPLEMENTED`, 28 `PLANNED`. Frontend lint/typecheck/build pass; Compose config cũng đã pass; full runtime Compose, các luồng browser E2E mới, production MySQL migration rehearsal và Pact suite chưa được xác minh. Xem [CSV testcase](./TEST_CASES.csv) để tra trạng thái từng case và bằng chứng.
 
 Sau khi tăng page limit provider lên 12, `ProfileServiceApplicationTests` chạy riêng qua Maven Docker đạt 7 tests, không failure/error/skip; testcase mới xác nhận `limit=12` trả đủ 12 phần tử và giới hạn `limit=99` về 12. Đây là kiểm thử service/API, không thay thế browser E2E.
 

@@ -25,7 +25,7 @@ Repository hiện có source code. Không dùng trạng thái kiểm kê ban đ�
 
 Đã triển khai RS256 + refresh/revoke, customer/provider profiles, Catalog packages, Booking gắn package và snapshot giá, Review riêng, outbox events và in-app booking/package notifications. Frontend nối các luồng qua Next.js BFF với HttpOnly cookies. Admin là role; không có `admin-service`.
 
-Full backend Maven reactor: 39 tests trên 12 suites, không failure/error/skip; frontend lint/typecheck/build và Compose configuration validation đã pass. Browser E2E, full Compose runtime và production deployment chưa được xác minh. Payment lifecycle/saga được hoãn.
+Full backend Maven reactor: 36 tests trên 9 suites, không failure/error/skip; frontend lint/typecheck/build và Compose configuration validation đã pass. Browser E2E, full Compose runtime và production deployment chưa được xác minh. Payment lifecycle/saga được hoãn.
 
 ## Định hướng kỹ thuật được nêu
 

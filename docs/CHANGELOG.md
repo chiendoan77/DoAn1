@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-29 — Giai đoạn 0: Dọn nền, gỡ bỏ build artifacts và bảo mật Docker
+
+- Thêm quy tắc ignore cho `target/`, `node_modules/`, `.next/`, `*.class` vào `.gitignore`.
+- Gỡ bỏ toàn bộ thư mục `target/` đã bị commit nhầm khỏi Git tracking index bằng `git rm -r --cached`.
+- Chạy `mvn test` xác minh toàn bộ backend reactor: 36/36 tests PASS trên 9 test suites thuộc 7 services + API Gateway.
+- Đồng bộ số liệu kiểm thử trên toàn bộ tài liệu (`DEVELOPMENT_STATUS.md`, `PROJECT_OVERVIEW.md`, `TESTING_STRATEGY.md`).
+- Bảo mật Docker Compose và cấu hình môi trường: loại bỏ `MYSQL_ALLOW_EMPTY_PASSWORD: "yes"`, chuyển toàn bộ DB credentials, API keys, RabbitMQ/Grafana secrets thành biến môi trường có thể cấu hình qua `.env`. Cập nhật đầy đủ `.env.example` và `docs/DEPLOYMENT_GUIDE.md`; xác nhận tắt mặc định demo seed / bootstrap admin.
+
+
 ## 2026-11-26 — Sửa UI desktop auth, catalog và đặt lịch
 
 - Chuẩn hóa icon/form, SafeImage và autofill cho trang auth và form dùng chung.
