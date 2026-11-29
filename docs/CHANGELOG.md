@@ -3,9 +3,9 @@
 ## 2026-11-30 — Giai đoạn 7: Kiểm thử frontend và tải
 
 - **Vitest:** Cấu hình Vitest, Testing Library và môi trường jsdom; bổ sung kiểm thử auth form, UI dùng chung (Button/FormField/ConfirmDialog) và booking history.
-- **Playwright:** Thêm Chromium E2E mô phỏng qua API route để kiểm tra khách chọn nhà cung cấp, chọn gói và gửi yêu cầu đặt lịch. E2E chưa được chạy trong môi trường hiện tại do chưa cài được package Playwright.
+- **Playwright:** Thêm Chromium E2E mô phỏng qua API route để kiểm tra khách chọn nhà cung cấp, chọn gói và gửi yêu cầu đặt lịch; chạy đạt **1/1**. Bổ sung ảnh chụp trang chủ và đăng nhập bằng capture spec.
 - **k6:** Thêm script smoke trang chủ và tải lối vào trang đặt lịch dưới `tools/k6/`; workflow thủ công `k6-smoke` chạy smoke với `K6_BASE_URL`.
-- **CI:** Node 22 chạy Vitest và Playwright cùng lint/typecheck/build; Docker Compose validation giữ nguyên.
+- **CI:** Node 22 chạy Vitest và Playwright cùng lint/typecheck/build; sau build, k6 smoke kiểm tra production frontend; Docker Compose validation giữ nguyên. Xác minh cục bộ: production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, p95 82 ms với 5 VU trên Next.js dev server (không đại diện backend/production capacity).
 
 ## 2026-11-30 — Giai đoạn 6: Bảo mật và vận hành
 

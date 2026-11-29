@@ -50,13 +50,14 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
 - Frontend lint/typecheck pass; production build pass với Next.js Turbopack tạo 18 static/partial/dynamic routes.
 - Vitest: đã thêm kiểm thử auth form, component UI và booking history; kết quả lần chạy G7: 23 tests, 23 PASS.
-- Playwright E2E và k6 scripts đã được thêm. Chưa chạy Playwright/k6 tại môi trường phát triển này; E2E cần tải package/browser và k6 cần runtime đích.
+- Playwright Chromium E2E chạy đạt 1/1 với API mock; capture spec chạy đạt 1/1 và đã tạo ảnh trang chủ/đăng nhập trong `docs/screenshots/` (2026-11-30).
+- k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server cục bộ (2026-11-30). Đây là kiểm tra response trang web, không đo backend hay production capacity. CI được cấu hình chạy smoke trên production build frontend sau mỗi push/PR.
 
 ## Chưa triển khai hoặc chưa xác minh
 
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
-- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright test đã có nhưng chưa được chạy/xác minh.
+- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright chỉ xác minh UI với API mock, chưa xác minh tích hợp backend thực.
 - Full runtime Compose, MySQL migration rehearsal, production deployment, và runtime Prometheus/Grafana/Jaeger chưa được xác minh.
 - k6 scripts đã có; chưa có kết quả tải thực tế hay baseline capacity.
 

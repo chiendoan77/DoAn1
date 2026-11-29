@@ -42,20 +42,30 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=4096"
 
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6 smoke test against production build
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/frontend.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:3000/ >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/frontend.log
+            exit 1
+          fi
+          BASE_URL=http://127.0.0.1:3000 k6 run ../tools/k6/smoke.js
+
   docker-ci:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Validate Docker Compose Configuration
         run: docker compose config -q
-
-  k6-smoke:
-    if: github.event_name == 'workflow_dispatch' && vars.K6_BASE_URL != ''
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: grafana/setup-k6-action@v1
-      - name: Run k6 smoke test against configured target
-        run: k6 run tools/k6/smoke.js
-        env:
-          BASE_URL: ${{ vars.K6_BASE_URL }}

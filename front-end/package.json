@@ -11,8 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "npx --yes playwright test",
-    "test:screenshots": "npx --yes playwright test --config=playwright.screenshots.config.ts"
+    "test:e2e": "playwright test",
+    "test:screenshots": "playwright test --config=playwright.screenshots.config.ts"
   },
   "dependencies": {
     "lucide-react": "^1.81.0",
@@ -21,12 +21,13 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.4",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
-    "@types/node": "^20",
+    "@types/node": "^22.20.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.0",
