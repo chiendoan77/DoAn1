@@ -1,0 +1,149 @@
+/**
+ * Unit tests cho AuthForm.
+ * Mock next/navigation, next/link và apiRequest để cô lập UI logic.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import React from 'react'
+
+// ── Mocks ─────────────────────────────────────────────────────────────────────
+const mockPush = vi.fn()
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useSearchParams: () => ({ get: () => null }),
+}))
+
+vi.mock('next/link', () => ({
+  default: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
+}))
+
+const mockApiRequest = vi.fn()
+vi.mock('@/lib/api', () => ({
+  apiRequest: (...args: unknown[]) => mockApiRequest(...args),
+}))
+
+import { AuthForm } from '../features/auth/auth-form'
+
+// helper: lấy password input bằng id
+function getPasswordInput() {
+  return document.getElementById('password') as HTMLInputElement
+}
+function getLoginIdentifierInput() {
+  return document.getElementById('email') as HTMLInputElement
+}
+
+describe('AuthForm — mode login', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('nút đăng nhập hiển thị đúng', () => {
+    render(<AuthForm mode="login" />)
+    expect(screen.getByRole('button', { name: /đăng nhập/i })).toBeInTheDocument()
+  })
+
+  it('hiển thị input password với type=password mặc định', () => {
+    render(<AuthForm mode="login" />)
+    expect(getPasswordInput()).toHaveAttribute('type', 'password')
+  })
+
+  it('submit đăng nhập gọi apiRequest auth/login', async () => {
+    mockApiRequest.mockResolvedValueOnce({
+      account: { role: 'CUSTOMER' },
+      accessToken: 'tok',
+    })
+
+    render(<AuthForm mode="login" />)
+    await userEvent.type(getLoginIdentifierInput(), 'customer@example.com')
+    await userEvent.type(getPasswordInput(), 'Password123')
+    await userEvent.click(screen.getByRole('button', { name: /đăng nhập/i }))
+
+    await waitFor(() => {
+      expect(mockApiRequest).toHaveBeenCalledWith(
+        'auth/login',
+        expect.objectContaining({ method: 'POST' })
+      )
+    })
+  })
+
+  it('ADMIN được điều hướng tới /admin/providers sau đăng nhập', async () => {
+    mockApiRequest.mockResolvedValueOnce({
+      account: { role: 'ADMIN' },
+      accessToken: 'admin-tok',
+    })
+
+    render(<AuthForm mode="login" />)
+    await userEvent.type(getLoginIdentifierInput(), 'admin@example.com')
+    await userEvent.type(getPasswordInput(), 'Admin123')
+    await userEvent.click(screen.getByRole('button', { name: /đăng nhập/i }))
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/admin/providers')
+    })
+  })
+
+  it('hiển thị thông báo lỗi khi đăng nhập thất bại', async () => {
+    mockApiRequest.mockRejectedValueOnce(new Error('Thông tin đăng nhập không chính xác.'))
+
+    render(<AuthForm mode="login" />)
+    await userEvent.type(getLoginIdentifierInput(), 'wrong@example.com')
+    await userEvent.type(getPasswordInput(), 'WrongPass')
+    await userEvent.click(screen.getByRole('button', { name: /đăng nhập/i }))
+
+    await waitFor(() => {
+      expect(screen.getByText(/thông tin đăng nhập không chính xác/i)).toBeInTheDocument()
+    })
+  })
+
+  it('nút hiện/ẩn mật khẩu thay đổi type của input', async () => {
+    render(<AuthForm mode="login" />)
+    const pwInput = getPasswordInput()
+    expect(pwInput).toHaveAttribute('type', 'password')
+
+    // Nút toggle có aria-label "Hiện mật khẩu"
+    const toggleBtn = screen.getByRole('button', { name: /hiện mật khẩu/i })
+    await userEvent.click(toggleBtn)
+    expect(pwInput).toHaveAttribute('type', 'text')
+
+    // Click lại để ẩn
+    await userEvent.click(screen.getByRole('button', { name: /ẩn mật khẩu/i }))
+    expect(pwInput).toHaveAttribute('type', 'password')
+  })
+})
+
+describe('AuthForm — mode register', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('hiển thị role selector khi mode=register', () => {
+    render(<AuthForm mode="register" />)
+    expect(screen.getByText('Khách hàng')).toBeInTheDocument()
+    expect(screen.getByText('Nhà cung cấp')).toBeInTheDocument()
+  })
+
+  it('CUSTOMER không hiển thị trường Địa chỉ/khu vực của provider', () => {
+    render(<AuthForm mode="register" defaultRole="CUSTOMER" />)
+    expect(document.getElementById('providerAddress')).toBeNull()
+  })
+
+  it('PROVIDER hiển thị trường địa chỉ provider', () => {
+    render(<AuthForm mode="register" defaultRole="PROVIDER" />)
+    expect(document.getElementById('providerAddress')).toBeInTheDocument()
+  })
+
+  it('form đăng ký hiển thị nút Đăng ký và có đủ field bắt buộc', () => {
+    const { container } = render(<AuthForm mode="register" defaultRole="CUSTOMER" />)
+    // Các field bắt buộc phải có
+    expect(container.querySelector('#fullName')).toBeInTheDocument()
+    expect(container.querySelector('#username')).toBeInTheDocument()
+    expect(container.querySelector('#email')).toBeInTheDocument()
+    expect(container.querySelector('#phoneNumber')).toBeInTheDocument()
+    expect(container.querySelector('#password')).toBeInTheDocument()
+    // Nút submit
+    expect(screen.getByRole('button', { name: /tạo tài khoản/i })).toBeInTheDocument()
+  })
+})

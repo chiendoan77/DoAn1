@@ -3,6 +3,7 @@ name: Frontend & Docker CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   frontend-ci:
@@ -14,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: front-end/package-lock.json
 
@@ -27,6 +28,15 @@ jobs:
       - name: Run TypeScript Typecheck
         run: npm run typecheck
 
+      - name: Run Vitest unit tests
+        run: npm test
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+
       - name: Build Next.js app
         run: npm run build
         env:
@@ -38,3 +48,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Docker Compose Configuration
         run: docker compose config -q
+
+  k6-smoke:
+    if: github.event_name == 'workflow_dispatch' && vars.K6_BASE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6 smoke test against configured target
+        run: k6 run tools/k6/smoke.js
+        env:
+          BASE_URL: ${{ vars.K6_BASE_URL }}

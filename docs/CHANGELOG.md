@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Giai đoạn 7: Kiểm thử frontend và tải
+
+- **Vitest:** Cấu hình Vitest, Testing Library và môi trường jsdom; bổ sung kiểm thử auth form, UI dùng chung (Button/FormField/ConfirmDialog) và booking history.
+- **Playwright:** Thêm Chromium E2E mô phỏng qua API route để kiểm tra khách chọn nhà cung cấp, chọn gói và gửi yêu cầu đặt lịch. E2E chưa được chạy trong môi trường hiện tại do chưa cài được package Playwright.
+- **k6:** Thêm script smoke trang chủ và tải lối vào trang đặt lịch dưới `tools/k6/`; workflow thủ công `k6-smoke` chạy smoke với `K6_BASE_URL`.
+- **CI:** Node 22 chạy Vitest và Playwright cùng lint/typecheck/build; Docker Compose validation giữ nguyên.
+
 ## 2026-11-30 — Giai đoạn 6: Bảo mật và vận hành
 
 - **Account lockout (FR-SEC-01):** Thêm Flyway `V7__add_account_lockout.sql` bổ sung hai cột `failed_login_attempts` (INT NOT NULL DEFAULT 0) và `locked_until` (TIMESTAMP NULL) vào bảng `accounts`. Sau 5 lần đăng nhập sai liên tiếp, tài khoản bị khoá tạm 15 phút và trả HTTP 429. Khi đăng nhập thành công, bộ đếm và thời gian khoá được reset. Sử dụng `REQUIRES_NEW` transaction để counter được persist kể cả khi request kết thúc bằng lỗi.

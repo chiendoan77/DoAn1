@@ -49,14 +49,15 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - [TEST_CASES.csv](./TEST_CASES.csv) có 101 test cases: 59 `PASS`, 12 `NOT_RUN`, 2 `NOT_IMPLEMENTED`, 28 `PLANNED`.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
 - Frontend lint/typecheck pass; production build pass với Next.js Turbopack tạo 18 static/partial/dynamic routes.
+- Vitest: đã thêm kiểm thử auth form, component UI và booking history; kết quả lần chạy G7: 23 tests, 23 PASS.
+- Playwright E2E và k6 scripts đã được thêm. Chưa chạy Playwright/k6 tại môi trường phát triển này; E2E cần tải package/browser và k6 cần runtime đích.
 
 ## Chưa triển khai hoặc chưa xác minh
 
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
-- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Browser E2E chưa có.
+- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright test đã có nhưng chưa được chạy/xác minh.
 - Full runtime Compose, MySQL migration rehearsal, production deployment, và runtime Prometheus/Grafana/Jaeger chưa được xác minh.
-- Frontend unit tests (Vitest) và E2E tests (Playwright) chưa có.
-- k6 load test chưa có.
+- k6 scripts đã có; chưa có kết quả tải thực tế hay baseline capacity.
 
 Không xem cấu hình, route hoặc skeleton là bằng chứng feature đã hoàn tất; các policy booking còn mở vẫn cần chốt/triển khai riêng.
