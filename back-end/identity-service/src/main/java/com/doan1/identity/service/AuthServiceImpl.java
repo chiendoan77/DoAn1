@@ -15,10 +15,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -67,6 +69,11 @@ public class AuthServiceImpl implements AuthService {
         return AccountMapper.toResponse(account);
     }
 
+    /** Số lần đăng nhập sai tối đa trước khi khóa tạm 15 phút */
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    /** Thời gian khóa tạm sau khi vượt ngưỡng */
+    private static final Duration LOCKOUT_DURATION = Duration.ofMinutes(15);
+
     @Override
     public LoginResponse login(LoginRequest request) {
         String identifier = request.identifier().trim();
@@ -74,14 +81,52 @@ public class AuthServiceImpl implements AuthService {
                 ? accounts.findByEmailIgnoreCase(identifier.toLowerCase(Locale.ROOT)).orElse(null)
                 : accounts.findByPhoneNumber(normalizePhone(identifier)).orElse(null);
 
-        if (account == null || !passwordEncoder.matches(request.password(), account.getPasswordHash())) {
+        // Luôn trả lỗi giống nhau để chống dò tài khoản; kiểm tra lockout riêng
+        if (account == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
         }
+
+        if (account.isTemporarilyLocked()) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau.");
+        }
+
+        if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
+            // Ghi counter trong transaction riêng để không bị rollback cùng lỗi
+            recordFailedAttempt(account.getId());
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
+        }
+
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản đã bị tạm ngưng.");
         }
+
+        // Đăng nhập thành công — reset failed attempts
+        resetLockout(account.getId());
+
         RefreshTokenService.IssuedToken refresh = refreshTokens.issue(account.getId());
+        // Reload account to get fresh state after resetLockout
+        account = accounts.findById(account.getId()).orElse(account);
         return response(account, refresh);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordFailedAttempt(UUID accountId) {
+        accounts.findById(accountId).ifPresent(a -> {
+            a.incrementFailedLoginAttempts();
+            if (a.getFailedLoginAttempts() >= MAX_FAILED_ATTEMPTS) {
+                a.setLockedUntil(java.time.Instant.now().plus(LOCKOUT_DURATION));
+            }
+            accounts.save(a);
+        });
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void resetLockout(UUID accountId) {
+        accounts.findById(accountId).ifPresent(a -> {
+            a.resetFailedLoginAttempts();
+            accounts.save(a);
+        });
     }
 
     @Override

@@ -1,0 +1,4 @@
+# Ignore actual TLS certificate files — generate locally, never commit
+*.crt
+*.key
+*.pem

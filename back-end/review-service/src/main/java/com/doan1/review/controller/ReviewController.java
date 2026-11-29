@@ -47,8 +47,8 @@ public class ReviewController {
             HttpServletRequest request,
             @PathVariable java.util.UUID reviewId,
             @Valid @RequestBody com.doan1.review.dto.ModerateReviewRequest input) {
-        principals.requireRole(request, "ADMIN");
-        return reviews.moderate(reviewId, input.hidden(), input.reason());
+        var admin = principals.requireRole(request, "ADMIN");
+        return reviews.moderate(admin.accountId(), reviewId, input.hidden(), input.reason());
     }
 
     @GetMapping("/api/reviews/target/{targetId}")

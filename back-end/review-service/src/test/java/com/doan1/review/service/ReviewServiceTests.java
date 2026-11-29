@@ -3,7 +3,9 @@ package com.doan1.review.service;
 import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.ReviewEligibility;
 import com.doan1.review.entity.Review;
+import com.doan1.review.entity.ReviewAdminAuditLog;
 import com.doan1.review.entity.ReviewOutboxEvent;
+import com.doan1.review.repository.ReviewAdminAuditLogRepository;
 import com.doan1.review.repository.ReviewOutboxEventRepository;
 import com.doan1.review.repository.ReviewRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,6 +28,7 @@ class ReviewServiceTests {
     private ReviewRepository reviews;
     private ReviewOutboxEventRepository outbox;
     private BookingReviewEligibilityClient booking;
+    private ReviewAdminAuditLogRepository auditLogs;
     private ReviewService service;
 
     @BeforeEach
@@ -33,7 +36,9 @@ class ReviewServiceTests {
         reviews = mock(ReviewRepository.class);
         outbox = mock(ReviewOutboxEventRepository.class);
         booking = mock(BookingReviewEligibilityClient.class);
-        service = new ReviewService(reviews, outbox, booking, new ObjectMapper().findAndRegisterModules());
+        auditLogs = mock(ReviewAdminAuditLogRepository.class);
+        when(auditLogs.save(any(ReviewAdminAuditLog.class))).thenAnswer(inv -> inv.getArgument(0));
+        service = new ReviewService(reviews, outbox, booking, new ObjectMapper().findAndRegisterModules(), auditLogs);
     }
 
     @Test
@@ -93,15 +98,17 @@ class ReviewServiceTests {
 
     @Test
     void adminCanModerateReview() {
+        UUID adminId = UUID.randomUUID();
         UUID reviewId = UUID.randomUUID();
         Review existing = new Review(reviewId, UUID.randomUUID(), UUID.randomUUID(), "CUSTOMER",
                 UUID.randomUUID(), "PROVIDER", 1, "Spam thô tục", java.time.Instant.now());
 
         when(reviews.findById(reviewId)).thenReturn(java.util.Optional.of(existing));
 
-        var moderated = service.moderate(reviewId, true, "Vi phạm tiêu chuẩn cộng đồng");
+        var moderated = service.moderate(adminId, reviewId, true, "Vi phạm tiêu chuẩn cộng đồng");
 
         org.junit.jupiter.api.Assertions.assertTrue(moderated.hidden());
         assertEquals("Vi phạm tiêu chuẩn cộng đồng", moderated.hiddenReason());
+        verify(auditLogs).save(any(ReviewAdminAuditLog.class));
     }
 }

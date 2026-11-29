@@ -9,9 +9,11 @@ import com.doan1.profile.dto.response.ProviderEligibilityResponse;
 import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.client.IdentityAccountClient;
+import com.doan1.profile.entity.AdminAuditLog;
 import com.doan1.profile.entity.ProviderProfile;
 import com.doan1.profile.enums.ProviderStatus;
 import com.doan1.profile.mapper.ProfileMapper;
+import com.doan1.profile.repository.AdminAuditLogRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
 import com.doan1.profile.repository.CustomerProfileRepository;
 import com.doan1.profile.entity.CustomerProfile;
@@ -40,15 +42,18 @@ public class ProfileService {
     private final ProviderRatingReviewRepository ratingReviews;
     private final CustomerProfileRepository customerProfiles;
     private final RabbitTemplate rabbitTemplate;
+    private final AdminAuditLogRepository auditLogs;
 
     public ProfileService(ProviderProfileRepository providers, IdentityAccountClient identity,
             ProviderRatingReviewRepository ratingReviews, CustomerProfileRepository customerProfiles,
-            @Autowired(required = false) RabbitTemplate rabbitTemplate) {
+            @Autowired(required = false) RabbitTemplate rabbitTemplate,
+            AdminAuditLogRepository auditLogs) {
         this.providers = providers;
         this.identity = identity;
         this.ratingReviews = ratingReviews;
         this.customerProfiles = customerProfiles;
         this.rabbitTemplate = rabbitTemplate;
+        this.auditLogs = auditLogs;
     }
 
     @Transactional(readOnly = true)
@@ -174,7 +179,7 @@ public class ProfileService {
     }
 
     @Transactional
-    public ProviderResponse decideProvider(UUID id, ProviderDecisionRequest decision) {
+    public ProviderResponse decideProvider(UUID adminId, UUID id, ProviderDecisionRequest decision) {
         ProviderProfile profile = providers.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ."));
         if (profile.getStatus() != ProviderStatus.PENDING) {
@@ -182,6 +187,12 @@ public class ProfileService {
         }
         profile.setStatus(decision.approved() ? ProviderStatus.APPROVED : ProviderStatus.REJECTED);
         profile.setRejectionReason(decision.reason());
+
+        // Ghi audit log
+        String action = decision.approved() ? "PROVIDER_APPROVED" : "PROVIDER_REJECTED";
+        String detail = decision.reason() != null && !decision.reason().isBlank() ? decision.reason() : null;
+        auditLogs.save(new AdminAuditLog(adminId, action, "PROVIDER_PROFILE", id.toString(), detail));
+
         if (rabbitTemplate != null) {
             try {
                 com.doan1.profile.event.ProviderDecisionEvent event = new com.doan1.profile.event.ProviderDecisionEvent(
@@ -200,7 +211,7 @@ public class ProfileService {
     }
 
     @Transactional
-    public ProviderResponse adminCreateProvider(com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
+    public ProviderResponse adminCreateProvider(UUID adminId, com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
         if (!identity.isActive(input.identityAccountId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không hoạt động.");
         }
@@ -219,7 +230,10 @@ public class ProfileService {
                 input.description().trim(),
                 ProviderStatus.APPROVED
         );
-        return ProfileMapper.toResponse(providers.save(profile));
+        ProviderProfile saved = providers.save(profile);
+        auditLogs.save(new AdminAuditLog(adminId, "ADMIN_CREATE_PROVIDER", "PROVIDER_PROFILE",
+                saved.getId().toString(), "fullName=" + input.fullName().trim()));
+        return ProfileMapper.toResponse(saved);
     }
 
     public ProviderEligibilityResponse eligibility(UUID accountId) {
@@ -249,10 +263,13 @@ public class ProfileService {
     }
 
     @Transactional
-    public void setSuspended(UUID id, boolean suspended) {
+    public void setSuspended(UUID adminId, UUID id, boolean suspended) {
         ProviderProfile profile = providers.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ."));
         profile.setSuspended(suspended);
+        auditLogs.save(new AdminAuditLog(adminId,
+                suspended ? "PROVIDER_SUSPENDED" : "PROVIDER_UNSUSPENDED",
+                "PROVIDER_PROFILE", id.toString(), null));
     }
 
     private static void requireCategory(String categoryId) {

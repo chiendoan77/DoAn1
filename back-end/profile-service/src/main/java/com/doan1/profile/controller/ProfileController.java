@@ -95,22 +95,22 @@ public class ProfileController {
     @PatchMapping("/admin/providers/{providerId}/approval")
     public ProviderResponse decideProvider(HttpServletRequest request, @PathVariable UUID providerId,
             @Valid @RequestBody ProviderDecisionRequest decision) {
-        principals.requireRole(request, "ADMIN");
-        return profiles.decideProvider(providerId, decision);
+        var admin = principals.requireRole(request, "ADMIN");
+        return profiles.decideProvider(admin.accountId(), providerId, decision);
     }
 
     @PostMapping("/admin/providers")
     public ProviderResponse adminCreateProvider(HttpServletRequest request,
             @Valid @RequestBody com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
-        principals.requireRole(request, "ADMIN");
-        return profiles.adminCreateProvider(input);
+        var admin = principals.requireRole(request, "ADMIN");
+        return profiles.adminCreateProvider(admin.accountId(), input);
     }
 
     @PatchMapping("/admin/providers/{providerId}/suspension")
     public void suspendProvider(HttpServletRequest request, @PathVariable UUID providerId,
             @RequestBody SuspensionRequest input) {
-        principals.requireRole(request, "ADMIN");
-        profiles.setSuspended(providerId, input.suspended());
+        var admin = principals.requireRole(request, "ADMIN");
+        profiles.setSuspended(admin.accountId(), providerId, input.suspended());
     }
 
     public record SuspensionRequest(boolean suspended) {}

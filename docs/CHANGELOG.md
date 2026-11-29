@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30 — Giai đoạn 6: Bảo mật và vận hành
+
+- **Account lockout (FR-SEC-01):** Thêm Flyway `V7__add_account_lockout.sql` bổ sung hai cột `failed_login_attempts` (INT NOT NULL DEFAULT 0) và `locked_until` (TIMESTAMP NULL) vào bảng `accounts`. Sau 5 lần đăng nhập sai liên tiếp, tài khoản bị khoá tạm 15 phút và trả HTTP 429. Khi đăng nhập thành công, bộ đếm và thời gian khoá được reset. Sử dụng `REQUIRES_NEW` transaction để counter được persist kể cả khi request kết thúc bằng lỗi.
+- **Admin audit log — Profile (FR-SEC-02):** Thêm Flyway `V6__create_admin_audit_logs.sql` trong `profile-service`, entity `AdminAuditLog` và repository tương ứng. Các thao tác ADMIN được ghi log: `PROVIDER_APPROVED`, `PROVIDER_REJECTED`, `ADMIN_CREATE_PROVIDER`, `PROVIDER_SUSPENDED`, `PROVIDER_UNSUSPENDED`. AdminId được lấy từ JWT Principal.
+- **Admin audit log — Review (FR-SEC-02):** Thêm Flyway `V3__create_admin_audit_logs.sql` trong `review-service`, entity `ReviewAdminAuditLog` và repository. Kiểm duyệt đánh giá (`REVIEW_HIDDEN`, `REVIEW_UNHIDDEN`) được ghi log kèm lý do.
+- **Nginx reverse proxy (FR-OPS-01):** Thêm service `nginx` vào `docker-compose.yml` với Docker Profile `nginx` (không khởi động mặc định). Cấu hình mẫu đầy đủ tại `docker/nginx/nginx.conf`: redirect HTTP→HTTPS, TLS 1.2/1.3, security headers (HSTS, X-Frame-Options, X-Content-Type-Options, X-XSS-Protection), upstream proxy tới gateway và frontend. Thư mục `docker/nginx/certs/` với `.gitignore` bảo vệ file cert thật.
+- **CI workflow:** File `.github/workflows/frontend-and-docker.yml` tích hợp job frontend (lint + typecheck + build) và job `docker-ci` (validate `docker compose config`).
+- **Kiểm thử tự động:** Thêm test `accountIsTemporarilyLockedAfterFiveFailedLoginAttempts` xác minh lockout hoạt động đúng. Thêm verify audit log vào test `adminCanModerateReview`. Tổng backend tests: **53/53 PASS 100%** (tăng từ 49).
+
 ## 2026-11-29 — Giai đoạn 4: Thông báo ngoài ứng dụng
 
 - **NotificationChannel Interface:** Thêm interface `NotificationChannel` (`name()`, `isEnabled()`, `send(...)`) trong `notification-service` cho phép cắm nhiều kênh thông báo ra bên ngoài mà không phá vỡ logic lưu trữ thông báo nội bộ.

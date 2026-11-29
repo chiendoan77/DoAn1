@@ -54,6 +54,18 @@ Các port có thể override qua biến trong `.env`; xem `docker-compose.yml` �
 
 Identity, Profile, Catalog, Booking, Review và Notification dùng Flyway. Trước khi nâng cấp database có dữ liệu: backup, phục hồi vào môi trường riêng, chạy migration, đối chiếu số lượng/constraint và xác nhận rollback/restore.
 
+## Cấu hình TLS Reverse Proxy và CORS (Nginx)
+
+Repository đã cung cấp cấu hình mẫu cho Nginx Reverse Proxy xử lý TLS termination tại `docker/nginx/nginx.conf`:
+- **Chuyển hướng toàn bộ HTTP sang HTTPS** (port 80 -> 443).
+- **TLS Protocols & Ciphers an toàn:** TLSv1.2, TLSv1.3.
+- **Security Headers:** `Strict-Transport-Security`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`.
+- **CORS Handling ở Proxy:** Khi định tuyến qua Nginx, mọi CORS header được kiểm soát tập trung tại Reverse Proxy thay vì hardcode ở từng microservice.
+- **Tạo chứng chỉ SSL tự ký (cho local test):**
+  ```powershell
+  openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout docker/nginx/server.key -out docker/nginx/server.crt -subj "/CN=localhost"
+  ```
+
 ## Production — chưa được chứng nhận
 
 Repository chưa cung cấp production domain, TLS termination, secrets manager, network policy, rate limiting, backup/restore runbook, log aggregation hoặc CI/CD. Trước khi public:

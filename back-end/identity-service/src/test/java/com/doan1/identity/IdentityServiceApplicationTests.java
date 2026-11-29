@@ -377,6 +377,37 @@ class IdentityServiceApplicationTests {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void accountIsTemporarilyLockedAfterFiveFailedLoginAttempts() throws Exception {
+        // Dùng số ngẫu nhiên chỉ có digits để tránh lỗi validate phone
+        String suffix = String.valueOf(Math.abs(java.util.concurrent.ThreadLocalRandom.current().nextLong()) % 10000000L + 10000000L);
+        String email = "lockout-" + suffix + "@example.com";
+        String username = "lockout_" + suffix;
+        String phone = "+84903" + suffix.substring(0, 7);
+        String correctPassword = "CorrectPass123";
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(("{\"email\":\"%s\",\"phoneNumber\":\"%s\",\"username\":\"%s\"," +
+                                "\"fullName\":\"Lockout User\",\"password\":\"%s\",\"role\":\"CUSTOMER\"}")
+                                .formatted(email, phone, username, correctPassword)))
+                .andExpect(status().isOk());
+
+        // Đăng nhập sai 5 lần
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(("{\"identifier\":\"%s\",\"password\":\"WrongPassword\"}").formatted(email)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        // Lần thứ 6 phải bị khóa (429) dù nhập đúng mật khẩu
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(("{\"identifier\":\"%s\",\"password\":\"%s\"}").formatted(email, correctPassword)))
+                .andExpect(status().isTooManyRequests());
+    }
+
     private static String token(UUID id, String role) {
         return JwtTestKeys.token(id, role, "Admin");
     }

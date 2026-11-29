@@ -51,12 +51,14 @@ class ProfileServiceApplicationTests {
     @Autowired private MockMvc mockMvc;
     @Autowired private ProviderProfileRepository providers;
     @Autowired private CustomerProfileRepository customers;
+    @Autowired private com.doan1.profile.repository.AdminAuditLogRepository auditLogs;
     @MockBean private IdentityAccountClient identity;
 
     @BeforeEach
     void clearProfiles() {
         providers.deleteAll();
         customers.deleteAll();
+        auditLogs.deleteAll();
     }
 
     @Test

@@ -4,7 +4,9 @@ import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.ReviewEligibility;
 import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.entity.Review;
+import com.doan1.review.entity.ReviewAdminAuditLog;
 import com.doan1.review.entity.ReviewOutboxEvent;
+import com.doan1.review.repository.ReviewAdminAuditLogRepository;
 import com.doan1.review.repository.ReviewOutboxEventRepository;
 import com.doan1.review.repository.ReviewRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -24,13 +26,16 @@ public class ReviewService {
     private final ReviewOutboxEventRepository outbox;
     private final BookingReviewEligibilityClient booking;
     private final ObjectMapper objectMapper;
+    private final ReviewAdminAuditLogRepository auditLogs;
 
     public ReviewService(ReviewRepository reviews, ReviewOutboxEventRepository outbox,
-            BookingReviewEligibilityClient booking, ObjectMapper objectMapper) {
+            BookingReviewEligibilityClient booking, ObjectMapper objectMapper,
+            ReviewAdminAuditLogRepository auditLogs) {
         this.reviews = reviews;
         this.outbox = outbox;
         this.booking = booking;
         this.objectMapper = objectMapper;
+        this.auditLogs = auditLogs;
     }
 
     @Transactional
@@ -81,10 +86,14 @@ public class ReviewService {
     }
 
     @Transactional
-    public ReviewResponse moderate(UUID reviewId, boolean hidden, String reason) {
+    public ReviewResponse moderate(UUID adminId, UUID reviewId, boolean hidden, String reason) {
         Review review = reviews.findById(reviewId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
         review.setHidden(hidden, reason != null ? reason.trim() : null);
+        auditLogs.save(new ReviewAdminAuditLog(adminId,
+                hidden ? "REVIEW_HIDDEN" : "REVIEW_UNHIDDEN",
+                "REVIEW", reviewId.toString(),
+                reason != null ? reason.trim() : null));
         return response(review);
     }
 
