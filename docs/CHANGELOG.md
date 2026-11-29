@@ -4,8 +4,12 @@
 
 - **Vitest:** Cấu hình Vitest, Testing Library và môi trường jsdom; bổ sung kiểm thử auth form, UI dùng chung (Button/FormField/ConfirmDialog) và booking history.
 - **Playwright:** Thêm Chromium E2E mô phỏng qua API route để kiểm tra khách chọn nhà cung cấp, chọn gói và gửi yêu cầu đặt lịch; chạy đạt **1/1**. Bổ sung ảnh chụp trang chủ và đăng nhập bằng capture spec.
-- **k6:** Thêm script smoke trang chủ và tải lối vào trang đặt lịch dưới `tools/k6/`; workflow thủ công `k6-smoke` chạy smoke với `K6_BASE_URL`.
+- **k6:** Thêm script smoke trang chủ và tải lối vào trang đặt lịch dưới `tools/k6/`; CI chạy smoke trên production frontend sau build.
 - **CI:** Node 22 chạy Vitest và Playwright cùng lint/typecheck/build; sau build, k6 smoke kiểm tra production frontend; Docker Compose validation giữ nguyên. Xác minh cục bộ: production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, p95 82 ms với 5 VU trên Next.js dev server (không đại diện backend/production capacity).
+
+## 2026-11-30 — Giai đoạn 8: Bộ ảnh giao diện
+
+- Bổ sung capture spec và mục lục tại `tools/screenshots/capture.spec.ts` và `docs/screenshots/README.md`; tạo ảnh trang chủ, danh mục dịch vụ, form đăng ký/đăng nhập, cửa sổ đặt lịch đã điền thông tin và màn hình ADMIN duyệt hồ sơ (kèm hộp thoại xác nhận). Capture chạy đạt **1/1**; dữ liệu provider/booking là mock.
 
 ## 2026-11-30 — Giai đoạn 6: Bảo mật và vận hành
 
