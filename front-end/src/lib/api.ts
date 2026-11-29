@@ -72,6 +72,7 @@ export type Provider = {
   rating: number;
   reviewCount: number;
   demoData: boolean;
+  rejectionReason?: string | null;
 };
 
 export type Booking = {

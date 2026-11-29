@@ -105,6 +105,16 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<BookingResponse> adminBookings(BookingStatus status, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size);
+        if (status != null) {
+            return BookingMapper.toResponses(bookings.findByStatusOrderByCreatedAtDesc(status, pageRequest).getContent());
+        }
+        return BookingMapper.toResponses(bookings.findAllByOrderByCreatedAtDesc(pageRequest).getContent());
+    }
+
+    @Override
     @Transactional
     public BookingResponse updateStatus(UUID providerAccountId, UUID bookingId, BookingStatus status) {
         Booking booking = bookings.findById(bookingId)

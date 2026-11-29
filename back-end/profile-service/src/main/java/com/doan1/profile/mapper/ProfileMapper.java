@@ -15,7 +15,8 @@ public final class ProfileMapper {
         return new ProviderResponse(profile.getId(), profile.getFullName(),
                 categories.stream().map(CategoryResponse::id).toList(), categories,
                 profile.getAddress(), profile.getImageUrl(), profile.getDescription(),
-                profile.getStatus(), profile.getRating(), profile.getReviewCount(), profile.isDemoFixture());
+                profile.getStatus(), profile.getRating(), profile.getReviewCount(), profile.isDemoFixture(),
+                profile.getRejectionReason());
     }
 
     public static InternalProviderResponse toInternalResponse(ProviderProfile profile) {

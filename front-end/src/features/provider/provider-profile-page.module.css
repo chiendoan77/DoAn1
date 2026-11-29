@@ -1,0 +1,97 @@
+@reference "../../app/globals.css";
+
+.container {
+  @apply min-h-screen bg-[#f7f8f4];
+}
+
+.wrapper {
+  @apply mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14;
+}
+
+.backLink {
+  @apply inline-flex items-center gap-2 text-sm font-semibold text-[#477352] hover:underline;
+}
+
+.badgeHeader {
+  @apply mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
+}
+
+.title {
+  @apply mt-2 text-3xl font-semibold text-[#173c33];
+}
+
+.subtitle {
+  @apply mt-2 text-sm text-[#6c7971];
+}
+
+.errorBox {
+  @apply mt-6 rounded-2xl bg-[#fff1ec] p-4 text-sm text-[#9b3d28];
+}
+
+.warningBox {
+  @apply mt-6 rounded-2xl border border-[#fed7aa] bg-[#fffbeb] p-4 text-sm text-[#9a3412];
+}
+
+.rejectedBox {
+  @apply mt-6 rounded-2xl border border-[#fecaca] bg-[#fef2f2] p-4 text-sm text-[#b91c1c];
+}
+
+.pendingBox {
+  @apply mt-6 rounded-2xl border border-[#bfdbfe] bg-[#eff6ff] p-4 text-sm text-[#1e40af];
+}
+
+.approvedBox {
+  @apply mt-6 rounded-2xl border border-[#bbf7d0] bg-[#f0fdf4] p-4 text-sm text-[#166534];
+}
+
+.card {
+  @apply mt-8 rounded-3xl border border-[#dce5dc] bg-white p-5 sm:p-7;
+}
+
+.cardTitle {
+  @apply text-lg font-semibold text-[#23483a];
+}
+
+.formGrid {
+  @apply mt-5 grid gap-4;
+}
+
+.label {
+  @apply text-sm font-medium text-[#315246];
+}
+
+.input {
+  @apply mt-2 w-full rounded-xl border border-[#dce5dc] px-4 py-3 text-sm focus:border-[#477352] focus:outline-none focus:ring-1 focus:ring-[#477352];
+}
+
+.textarea {
+  @apply mt-2 w-full resize-y rounded-xl border border-[#dce5dc] px-4 py-3 text-sm focus:border-[#477352] focus:outline-none focus:ring-1 focus:ring-[#477352];
+}
+
+.categoryGroup {
+  @apply mt-2 flex flex-wrap gap-2;
+}
+
+.categoryButton {
+  @apply rounded-xl border border-[#dce5dc] px-4 py-2.5 text-sm font-medium transition;
+}
+
+.categoryButtonSelected {
+  @apply border-[#1f594a] bg-[#1f594a] text-white;
+}
+
+.categoryButtonUnselected {
+  @apply bg-white text-[#315246] hover:bg-[#f1f7ef];
+}
+
+.actions {
+  @apply mt-6 flex flex-wrap gap-3;
+}
+
+.submitBtn {
+  @apply rounded-full bg-[#1f594a] px-6 py-3 text-sm font-semibold text-white shadow transition hover:bg-[#173c33] disabled:opacity-60;
+}
+
+.cancelBtn {
+  @apply rounded-full border border-[#dce5dc] px-6 py-3 text-sm font-semibold text-[#52645e] transition hover:bg-[#f1f7ef];
+}

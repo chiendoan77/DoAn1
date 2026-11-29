@@ -23,6 +23,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -198,6 +199,49 @@ class ProfileServiceApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.phoneNumber", is("0901234567")))
                 .andExpect(jsonPath("$.avatarUrl", is("https://example.com/avatar.jpg")));
+    }
+
+    @Test
+    void adminCanRejectProviderWithReasonAndUpdatingProfileClearsReason() throws Exception {
+        UUID owner = UUID.randomUUID();
+        when(identity.isActive(owner)).thenReturn(true);
+        ProviderProfile profile = providers.save(new ProviderProfile(owner, "Thợ Điện Lạnh",
+                Set.of("repair"), "Hà Nội", "https://example.com/image.jpg", "Sửa chữa",
+                ProviderStatus.PENDING));
+
+        UUID adminId = UUID.randomUUID();
+        String adminToken = "Bearer " + token(adminId, "ADMIN");
+        String providerToken = "Bearer " + token(owner, "PROVIDER");
+
+        // Admin rejects with reason
+        mockMvc.perform(patch("/api/admin/providers/" + profile.getId() + "/approval")
+                        .header("Authorization", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"approved":false,"reason":"Thiếu chứng chỉ hành nghề"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("REJECTED")))
+                .andExpect(jsonPath("$.rejectionReason", is("Thiếu chứng chỉ hành nghề")));
+
+        // Provider views own profile and sees reason
+        mockMvc.perform(get("/api/provider/profile")
+                        .header("Authorization", providerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("REJECTED")))
+                .andExpect(jsonPath("$.rejectionReason", is("Thiếu chứng chỉ hành nghề")));
+
+        // Provider updates profile -> becomes PENDING and rejectionReason cleared
+        mockMvc.perform(put("/api/provider/profile")
+                        .header("Authorization", providerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"categoryIds":["repair"],"address":"Hà Nội mới",
+                                 "imageUrl":"https://example.com/new.jpg","description":"Đã bổ sung chứng chỉ"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("PENDING")))
+                .andExpect(jsonPath("$.rejectionReason").value(org.hamcrest.Matchers.nullValue()));
     }
 
     private static String token(UUID id, String role) {

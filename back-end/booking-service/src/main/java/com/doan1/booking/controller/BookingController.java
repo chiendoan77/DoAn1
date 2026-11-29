@@ -55,4 +55,16 @@ public class BookingController {
         JwtPrincipalService.Principal provider = principals.requireRole(request, "PROVIDER");
         return bookings.updateStatus(provider.accountId(), bookingId, input.status());
     }
+
+    @GetMapping("/admin/bookings")
+    public List<BookingResponse> adminBookings(
+            HttpServletRequest request,
+            @RequestParam(required = false) com.doan1.booking.enums.BookingStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        principals.requireRole(request, "ADMIN");
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        int safePage = Math.max(page, 0);
+        return bookings.adminBookings(status, safePage, safeSize);
+    }
 }

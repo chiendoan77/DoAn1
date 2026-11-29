@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 — Giai đoạn 1: Sửa các phần làm dở (Lý do duyệt/từ chối hồ sơ, UI sửa hồ sơ, Endpoint Admin tra cứu booking)
+
+- **Profile (FR-MP-07, DEC-009):** Thêm Flyway migration `V5__add_provider_rejection_reason.sql`, trường `rejectionReason` trong `ProviderProfile` entity, DTO và mapper. ADMIN duyệt/từ chối có thể nhập lý do; lý do được lưu vào DB và trả về cho provider xem. Khi provider cập nhật hồ sơ, `rejectionReason` tự động được reset về null và trạng thái chuyển về `PENDING`.
+- **Thông báo duyệt hồ sơ:** Phát sự kiện `ProviderDecisionEvent` qua RabbitMQ topic `doan1.events`; `notification-service` tiêu thụ sự kiện và ghi thông báo cá nhân cho nhà cung cấp (kèm lý do nếu bị từ chối).
+- **Frontend Provider Profile UI (FR-MP-06, DEC-009):** Xây dựng trang quản lý và chỉnh sửa hồ sơ nhà cung cấp tại `/provider/profile` với đầy đủ trạng thái (PENDING, APPROVED, REJECTED hiển thị lý do từ chối), chọn danh mục, địa chỉ, ảnh đại diện, mô tả và hộp thoại cảnh báo trước khi lưu (hồ sơ sẽ về PENDING sau khi sửa theo DEC-009).
+- **Booking & API Gateway (FR-BK-07):** Triển khai endpoint `GET /api/admin/bookings` với phân trang (`page`, `size`) và bộ lọc theo `status`, chỉ dành cho vai trò ADMIN; khớp với route đã có trên API Gateway.
+- **Kiểm thử tự động:** Bổ sung unit/integration tests cho Profile (`adminCanRejectProviderWithReasonAndUpdatingProfileClearsReason`), Booking (`adminCanListBookingsWithPaginationAndStatusFilter`) và Notification (`ProviderEventConsumerTests`). Toàn bộ 40/40 tests trên 10 test suites pass 100%. Frontend typecheck & build thành công.
+
 ## 2026-11-29 — Giai đoạn 0: Dọn nền, gỡ bỏ build artifacts và bảo mật Docker
 
 - Thêm quy tắc ignore cho `target/`, `node_modules/`, `.next/`, `*.class` vào `.gitignore`.

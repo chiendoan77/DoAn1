@@ -16,6 +16,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
 
     Page<Booking> findByCustomerAccountIdOrderByCreatedAtDesc(UUID customerAccountId, Pageable pageable);
     Page<Booking> findByProviderAccountIdOrderByCreatedAtDesc(UUID providerAccountId, Pageable pageable);
+    Page<Booking> findAllByOrderByCreatedAtDesc(Pageable pageable);
+    Page<Booking> findByStatusOrderByCreatedAtDesc(com.doan1.booking.enums.BookingStatus status, Pageable pageable);
     boolean existsByCustomerAccountIdAndPackageIdAndScheduledAtAndStatus(
             UUID customerAccountId, UUID packageId, java.time.OffsetDateTime scheduledAt,
             com.doan1.booking.enums.BookingStatus status);

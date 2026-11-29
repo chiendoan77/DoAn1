@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { ProviderProfilePage } from "@/features/provider/provider-profile-page";
 
-export default function ProviderProfilePage() {
-  redirect("/history");
+export default function Page() {
+  return <ProviderProfilePage />;
 }

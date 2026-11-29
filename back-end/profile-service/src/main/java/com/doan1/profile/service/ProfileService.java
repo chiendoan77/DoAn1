@@ -17,6 +17,8 @@ import com.doan1.profile.repository.CustomerProfileRepository;
 import com.doan1.profile.entity.CustomerProfile;
 import com.doan1.profile.repository.ProviderRatingReviewRepository;
 import com.doan1.profile.entity.ProviderRatingReview;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -37,13 +39,16 @@ public class ProfileService {
     private final IdentityAccountClient identity;
     private final ProviderRatingReviewRepository ratingReviews;
     private final CustomerProfileRepository customerProfiles;
+    private final RabbitTemplate rabbitTemplate;
 
     public ProfileService(ProviderProfileRepository providers, IdentityAccountClient identity,
-            ProviderRatingReviewRepository ratingReviews, CustomerProfileRepository customerProfiles) {
+            ProviderRatingReviewRepository ratingReviews, CustomerProfileRepository customerProfiles,
+            @Autowired(required = false) RabbitTemplate rabbitTemplate) {
         this.providers = providers;
         this.identity = identity;
         this.ratingReviews = ratingReviews;
         this.customerProfiles = customerProfiles;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Transactional(readOnly = true)
@@ -162,6 +167,21 @@ public class ProfileService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Hồ sơ này đã được xử lý.");
         }
         profile.setStatus(decision.approved() ? ProviderStatus.APPROVED : ProviderStatus.REJECTED);
+        profile.setRejectionReason(decision.reason());
+        if (rabbitTemplate != null) {
+            try {
+                com.doan1.profile.event.ProviderDecisionEvent event = new com.doan1.profile.event.ProviderDecisionEvent(
+                        UUID.randomUUID(),
+                        decision.approved() ? "ProviderApproved" : "ProviderRejected",
+                        profile.getId(),
+                        profile.getIdentityAccountId(),
+                        decision.reason()
+                );
+                rabbitTemplate.convertAndSend("doan1.events",
+                        "profile.provider." + (decision.approved() ? "approved" : "rejected"), event);
+            } catch (Exception ignored) {
+            }
+        }
         return ProfileMapper.toResponse(profile);
     }
 

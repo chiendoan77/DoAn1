@@ -6,5 +6,6 @@ import java.util.UUID;
 
 public record ProviderResponse(UUID id, String fullName, List<String> categoryIds,
         List<CategoryResponse> categories, String address, String imageUrl, String description,
-        ProviderStatus status, double rating, int reviewCount, boolean demoData) {
+        ProviderStatus status, double rating, int reviewCount, boolean demoData,
+        String rejectionReason) {
 }

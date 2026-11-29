@@ -47,6 +47,9 @@ public class ProviderProfile {
     @Column(nullable = false, length = 16)
     private ProviderStatus status;
 
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
     @Column(nullable = false)
     private boolean suspended;
 
@@ -111,6 +114,7 @@ public class ProviderProfile {
     public String getImageUrl() { return imageUrl; }
     public String getDescription() { return description; }
     public ProviderStatus getStatus() { return status; }
+    public String getRejectionReason() { return rejectionReason; }
     public boolean isSuspended() { return suspended; }
     public double getRating() { return rating; }
     public int getReviewCount() { return reviewCount; }
@@ -123,9 +127,11 @@ public class ProviderProfile {
         this.imageUrl = imageUrl;
         this.description = description;
         this.status = ProviderStatus.PENDING;
+        this.rejectionReason = null;
     }
 
     public void setStatus(ProviderStatus status) { this.status = status; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
     public void setSuspended(boolean suspended) { this.suspended = suspended; }
     public void setRatingAndReviewCount(double rating, int reviewCount) {
         this.rating = rating;

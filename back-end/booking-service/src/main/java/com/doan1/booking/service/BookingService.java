@@ -16,5 +16,7 @@ public interface BookingService {
 
     BookingResponse updateStatus(UUID providerAccountId, UUID bookingId, BookingStatus status);
 
+    List<BookingResponse> adminBookings(BookingStatus status, int page, int size);
+
     ReviewEligibilityResponse reviewEligibility(UUID bookingId, UUID reviewerAccountId, String reviewerRole);
 }
