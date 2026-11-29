@@ -93,6 +93,20 @@ public class ProfileService {
                 result.getNumber());
     }
 
+    public ProviderPageResponse searchProviders(String categoryId, String q, Double minRating, int page, int limit) {
+        String normalizedCategory = categoryId != null && !categoryId.isBlank() ? normalizeCategory(categoryId) : null;
+        String query = q != null && !q.isBlank() ? q.trim() : null;
+        Page<ProviderProfile> result = providers.searchPublicProviders(
+                normalizedCategory, query, minRating, ProviderStatus.APPROVED,
+                PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE))));
+        return new ProviderPageResponse(
+                result.getContent().stream().map(ProfileMapper::toResponse).toList(),
+                result.getTotalElements(),
+                result.getTotalPages(),
+                result.getSize(),
+                result.getNumber());
+    }
+
     public ProviderResponse provider(UUID providerId) {
         ProviderProfile profile = providers.findById(providerId)
                 .filter(p -> p.getStatus() == ProviderStatus.APPROVED && !p.isSuspended())
@@ -183,6 +197,29 @@ public class ProfileService {
             }
         }
         return ProfileMapper.toResponse(profile);
+    }
+
+    @Transactional
+    public ProviderResponse adminCreateProvider(com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
+        if (!identity.isActive(input.identityAccountId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không hoạt động.");
+        }
+        if (providers.findByIdentityAccountId(input.identityAccountId()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản này đã có hồ sơ nhà cung cấp.");
+        }
+        Set<String> normalizedCategoryIds = input.categoryIds().stream()
+                .map(ProfileService::normalizeCategory)
+                .collect(java.util.stream.Collectors.toSet());
+        ProviderProfile profile = new ProviderProfile(
+                input.identityAccountId(),
+                input.fullName().trim(),
+                normalizedCategoryIds,
+                input.address().trim(),
+                input.imageUrl().trim(),
+                input.description().trim(),
+                ProviderStatus.APPROVED
+        );
+        return ProfileMapper.toResponse(providers.save(profile));
     }
 
     public ProviderEligibilityResponse eligibility(UUID accountId) {

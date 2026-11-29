@@ -35,7 +35,7 @@ public class GatewayRoutes {
                         .path("/api/notifications/**")
                         .uri(notificationUrl))
                 .route("review", route -> route
-                        .path("/api/reviews/**")
+                        .path("/api/reviews/**", "/api/admin/reviews/**")
                         .uri(reviewUrl))
                 .route("booking", route -> route
                         .path("/api/bookings/**", "/api/provider/bookings/**", "/api/admin/bookings/**")

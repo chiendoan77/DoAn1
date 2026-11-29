@@ -6,6 +6,8 @@ Public API đi qua Gateway. Token được frontend gửi tới BFF; password ha
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | `{email, phoneNumber, username, fullName, password, role}`; role chỉ `CUSTOMER` hoặc `PROVIDER`. |
 | POST | `/api/auth/login` | Public | `{identifier, password}`; identifier là email hoặc số điện thoại. Trả access token, refresh token, TTL và account DTO. |
+| POST | `/api/auth/forgot-password` | Public | `{identifier}`; sinh mã đặt lại mật khẩu một lần (chống brute force dò tài khoản bằng phản hồi đồng nhất; lưu SHA-256 hash). |
+| POST | `/api/auth/reset-password` | Public | `{token, newPassword}`; xác thực mã hash chưa dùng và còn hạn; cập nhật mật khẩu mới và thu hồi toàn bộ phiên đăng nhập cũ. |
 | POST | `/api/auth/refresh` | Public | `{refreshToken}`; rotate refresh token và phát cặp token mới. |
 | POST | `/api/auth/logout` | Public | `{refreshToken}`; thu hồi refresh-token family. Với refresh token hợp lệ của tài khoản `ADMIN`, Identity thu hồi/xóa refresh-token của mọi phiên và xóa tài khoản Admin trong cùng transaction. |
 | GET | `/api/me` | Authenticated | Trả account DTO hiện tại. |

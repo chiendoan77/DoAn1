@@ -57,6 +57,50 @@ public class ReviewService {
         return response(review);
     }
 
+    @Transactional
+    public ReviewResponse update(UUID reviewerId, UUID reviewId, int rating, String comment) {
+        Review review = reviews.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
+        if (!review.getReviewerAccountId().equals(reviewerId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không thể sửa đánh giá của người khác.");
+        }
+        if (review.isHidden()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Đánh giá này đã bị ẩn bởi quản trị viên.");
+        }
+        review.update(rating, comment == null ? "" : comment.trim());
+        try {
+            UUID eventId = UUID.randomUUID();
+            outbox.save(new ReviewOutboxEvent(eventId, review.getId(), "ReviewSubmitted",
+                    objectMapper.writeValueAsString(new ReviewSubmittedEvent(
+                            eventId, "ReviewSubmitted", review.getId(), review.getTargetId(),
+                            review.getTargetRole(), review.getRating(), review.getCreatedAt()))));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Could not serialize ReviewSubmitted event.", exception);
+        }
+        return response(review);
+    }
+
+    @Transactional
+    public ReviewResponse moderate(UUID reviewId, boolean hidden, String reason) {
+        Review review = reviews.findById(reviewId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
+        review.setHidden(hidden, reason != null ? reason.trim() : null);
+        return response(review);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> targetReviews(UUID targetId, int page, int size) {
+        return reviews.findByTargetIdAndHiddenFalseOrderByCreatedAtDesc(
+                        targetId, PageRequest.of(page, size))
+                .getContent().stream().map(ReviewService::response).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReviewResponse> adminReviews(int page, int size) {
+        return reviews.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size))
+                .getContent().stream().map(ReviewService::response).toList();
+    }
+
     @Transactional(readOnly = true)
     public List<ReviewResponse> mine(UUID accountId) {
         return mine(accountId, 0, 20);
@@ -85,7 +129,8 @@ public class ReviewService {
     private static ReviewResponse response(Review review) {
         return new ReviewResponse(review.getId(), review.getBookingId(), review.getReviewerAccountId(),
                 review.getReviewerRole(), review.getTargetId(), review.getTargetRole(),
-                review.getRating(), review.getComment(), review.getCreatedAt());
+                review.getRating(), review.getComment(), review.isHidden(), review.getHiddenReason(),
+                review.getUpdatedAt(), review.getCreatedAt());
     }
 
     private record ReviewSubmittedEvent(

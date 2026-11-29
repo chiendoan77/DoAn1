@@ -28,6 +28,12 @@ public class Review {
     private int rating;
     @Column(length = 1000)
     private String comment;
+    @Column(nullable = false)
+    private boolean hidden;
+    @Column(name = "hidden_reason", length = 500)
+    private String hiddenReason;
+    @Column(name = "updated_at")
+    private Instant updatedAt;
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -44,6 +50,7 @@ public class Review {
         this.targetRole = targetRole;
         this.rating = rating;
         this.comment = comment;
+        this.hidden = false;
         this.createdAt = createdAt == null ? Instant.now() : createdAt;
     }
 
@@ -55,5 +62,20 @@ public class Review {
     public String getTargetRole() { return targetRole; }
     public int getRating() { return rating; }
     public String getComment() { return comment; }
+    public boolean isHidden() { return hidden; }
+    public String getHiddenReason() { return hiddenReason; }
+    public Instant getUpdatedAt() { return updatedAt; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void update(int rating, String comment) {
+        this.rating = rating;
+        this.comment = comment;
+        this.updatedAt = Instant.now();
+    }
+
+    public void setHidden(boolean hidden, String hiddenReason) {
+        this.hidden = hidden;
+        this.hiddenReason = hiddenReason;
+        this.updatedAt = Instant.now();
+    }
 }

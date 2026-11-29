@@ -244,6 +244,55 @@ class ProfileServiceApplicationTests {
                 .andExpect(jsonPath("$.rejectionReason").value(org.hamcrest.Matchers.nullValue()));
     }
 
+    @Test
+    void searchProvidersSupportsKeywordAndMinRating() throws Exception {
+        UUID owner = UUID.randomUUID();
+        when(identity.isActive(owner)).thenReturn(true);
+        ProviderProfile p1 = new ProviderProfile(owner, "Điện Lạnh Bách Khoa",
+                Set.of("repair"), "Hà Nội", "https://example.com/p1.jpg", "Chuyên sửa máy giặt điều hòa",
+                ProviderStatus.APPROVED);
+        p1.setRatingAndReviewCount(5.0, 10);
+        providers.save(p1);
+
+        mockMvc.perform(get("/api/services/providers/search")
+                        .param("q", "Bách Khoa")
+                        .param("minRating", "4.0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()", is(1)))
+                .andExpect(jsonPath("$.content[0].fullName", is("Điện Lạnh Bách Khoa")));
+
+        mockMvc.perform(get("/api/services/providers/search")
+                        .param("q", "Không tồn tại"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()", is(0)));
+    }
+
+    @Test
+    void adminCanCreateProviderProfileDirectly() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        when(identity.isActive(accountId)).thenReturn(true);
+
+        UUID adminId = UUID.randomUUID();
+        String adminToken = "Bearer " + token(adminId, "ADMIN");
+
+        mockMvc.perform(post("/api/admin/providers")
+                        .header("Authorization", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "identityAccountId": "%s",
+                                  "fullName": "Thợ Do Admin Tạo",
+                                  "categoryIds": ["cleaning"],
+                                  "address": "TP. Hồ Chí Minh",
+                                  "imageUrl": "https://example.com/admin-created.jpg",
+                                  "description": "Hồ sơ do Admin tạo hộ"
+                                }
+                                """.formatted(accountId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("APPROVED")))
+                .andExpect(jsonPath("$.fullName", is("Thợ Do Admin Tạo")));
+    }
+
     private static String token(UUID id, String role) {
         return JwtTestKeys.token(id, role, "Provider");
     }

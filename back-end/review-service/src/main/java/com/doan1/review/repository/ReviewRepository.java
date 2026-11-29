@@ -11,4 +11,6 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
     boolean existsByBookingIdAndReviewerAccountId(UUID bookingId, UUID reviewerAccountId);
     List<Review> findByReviewerAccountIdOrderByCreatedAtDesc(UUID reviewerAccountId);
     Page<Review> findByReviewerAccountIdOrderByCreatedAtDesc(UUID reviewerAccountId, Pageable pageable);
+    Page<Review> findByTargetIdAndHiddenFalseOrderByCreatedAtDesc(UUID targetId, Pageable pageable);
+    Page<Review> findAllByOrderByCreatedAtDesc(Pageable pageable);
 }

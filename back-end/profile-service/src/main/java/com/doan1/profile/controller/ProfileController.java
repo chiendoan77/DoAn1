@@ -51,6 +51,16 @@ public class ProfileController {
         return profiles.providerPage(categoryId, page, limit);
     }
 
+    @GetMapping("/services/providers/search")
+    public ProviderPageResponse searchProviders(
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Double minRating,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int limit) {
+        return profiles.searchProviders(categoryId, q, minRating, page, limit);
+    }
+
     @GetMapping("/services/providers/{providerId}")
     public ProviderResponse provider(@PathVariable UUID providerId) { return profiles.provider(providerId); }
 
@@ -87,6 +97,13 @@ public class ProfileController {
             @Valid @RequestBody ProviderDecisionRequest decision) {
         principals.requireRole(request, "ADMIN");
         return profiles.decideProvider(providerId, decision);
+    }
+
+    @PostMapping("/admin/providers")
+    public ProviderResponse adminCreateProvider(HttpServletRequest request,
+            @Valid @RequestBody com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
+        principals.requireRole(request, "ADMIN");
+        return profiles.adminCreateProvider(input);
     }
 
     @PatchMapping("/admin/providers/{providerId}/suspension")

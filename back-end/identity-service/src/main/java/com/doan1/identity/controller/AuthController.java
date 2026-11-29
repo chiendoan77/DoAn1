@@ -44,6 +44,18 @@ public class AuthController {
         auth.logout(request.refreshToken());
     }
 
+    @PostMapping("/auth/forgot-password")
+    public com.doan1.identity.dto.response.ForgotPasswordResponse forgotPassword(
+            @Valid @RequestBody com.doan1.identity.dto.request.ForgotPasswordRequest request) {
+        return auth.forgotPassword(request);
+    }
+
+    @PostMapping("/auth/reset-password")
+    public void resetPassword(
+            @Valid @RequestBody com.doan1.identity.dto.request.ResetPasswordRequest request) {
+        auth.resetPassword(request);
+    }
+
     @GetMapping("/me")
     public AccountResponse currentAccount(HttpServletRequest request) {
         return auth.currentAccount(request);

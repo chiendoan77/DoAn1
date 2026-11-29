@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 — Giai đoạn 3: Tài khoản, đánh giá, tìm kiếm nâng cao
+
+- **Quên mật khẩu & Đặt lại mật khẩu (FR-ID-08):** Thêm Flyway `V6__create_password_reset_tokens.sql` lưu mã băm SHA-256 dùng một lần, hạn 1 giờ; endpoint `POST /api/auth/forgot-password` áp dụng cơ chế chống dò tài khoản (phản hồi đồng nhất bất kể tài khoản tồn tại hay không); endpoint `POST /api/auth/reset-password` kiểm tra mã hợp lệ, cập nhật mật khẩu mã hóa BCrypt và thu hồi toàn bộ session/refresh token hiện có.
+- **Đánh giá & Kiểm duyệt (FR-RV-04):** Thêm Flyway `V2__add_review_moderation_and_edit.sql` cho `reviews` (cột `hidden`, `hidden_reason`, `updated_at`). Cho phép người đánh giá cập nhật số sao và nhận xét (`PUT /api/reviews/{id}`), phát lại sự kiện `ReviewSubmitted` để cập nhật rating projection; Admin có quyền kiểm duyệt/ẩn đánh giá (`PATCH /api/admin/reviews/{id}/moderation`) và tra cứu toàn bộ đánh giá qua `GET /api/admin/reviews`. Công khai đánh giá qua `GET /api/reviews/target/{targetId}` (tự động loại bỏ đánh giá bị ẩn).
+- **Tìm kiếm nâng cao nhà cung cấp & Admin tạo hộ hồ sơ (FR-MP-09):** Bổ sung endpoint `GET /api/services/providers/search` tìm kiếm theo từ khóa (tên, mô tả, địa chỉ), điểm đánh giá tối thiểu `minRating` và danh mục `categoryId` kèm phân trang tối đa 12 hồ sơ/trang; thêm endpoint `POST /api/admin/providers` cho phép Quản trị viên khởi tạo hồ sơ nhà cung cấp ở trạng thái APPROVED ngay lập tức.
+- **API Gateway:** Thêm route `/api/admin/reviews/**` tới Review Service.
+- **Kiểm thử tự động:** Viết test cases toàn diện cho Identity (`forgotPasswordAndResetPasswordFlow`), Review (`userCanUpdateOwnReviewAndPublishesReviewSubmittedEvent`, `adminCanModerateReview`), Profile (`searchProvidersSupportsKeywordAndMinRating`, `adminCanCreateProviderProfileDirectly`). Toàn bộ 47/47 tests trên 10 test suites pass 100%.
+
 ## 2026-11-29 — Giai đoạn 2: Hoàn thiện đặt lịch (Chặn chồng slot, giới hạn booking mở, hủy lịch hẹn)
 
 - **Chặn chồng khung giờ cho provider (FR-BK-04, BR-002):** Chốt quy tắc khoảng nửa mở `[scheduledAt, endAt)` với `endAt = scheduledAt + packageDurationMinutes`. Xung đột tính với các lịch hẹn ở trạng thái `REQUESTED` hoặc `ACCEPTED` của cùng provider. Thêm cột `end_at` vào bảng `bookings` qua Flyway `V5__add_booking_end_at_and_cancel_status.sql` và index `idx_bookings_provider_slot`. Kiểm tra và trả về HTTP 409 khi xung đột.

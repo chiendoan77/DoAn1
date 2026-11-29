@@ -72,4 +72,36 @@ class ReviewServiceTests {
         verify(reviews, never()).save(any(Review.class));
         verify(outbox, never()).save(any(ReviewOutboxEvent.class));
     }
+
+    @Test
+    void userCanUpdateOwnReviewAndPublishesReviewSubmittedEvent() throws Exception {
+        UUID reviewerId = UUID.randomUUID();
+        UUID reviewId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        Review existing = new Review(reviewId, UUID.randomUUID(), reviewerId, "CUSTOMER",
+                targetId, "PROVIDER", 3, "Bình thường", java.time.Instant.now());
+
+        when(reviews.findById(reviewId)).thenReturn(java.util.Optional.of(existing));
+        when(outbox.save(any(ReviewOutboxEvent.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var updated = service.update(reviewerId, reviewId, 5, "Rất hài lòng sau khi hỗ trợ");
+
+        assertEquals(5, updated.rating());
+        assertEquals("Rất hài lòng sau khi hỗ trợ", updated.comment());
+        verify(outbox).save(any(ReviewOutboxEvent.class));
+    }
+
+    @Test
+    void adminCanModerateReview() {
+        UUID reviewId = UUID.randomUUID();
+        Review existing = new Review(reviewId, UUID.randomUUID(), UUID.randomUUID(), "CUSTOMER",
+                UUID.randomUUID(), "PROVIDER", 1, "Spam thô tục", java.time.Instant.now());
+
+        when(reviews.findById(reviewId)).thenReturn(java.util.Optional.of(existing));
+
+        var moderated = service.moderate(reviewId, true, "Vi phạm tiêu chuẩn cộng đồng");
+
+        org.junit.jupiter.api.Assertions.assertTrue(moderated.hidden());
+        assertEquals("Vi phạm tiêu chuẩn cộng đồng", moderated.hiddenReason());
+    }
 }

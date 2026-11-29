@@ -18,6 +18,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -317,6 +318,63 @@ class IdentityServiceApplicationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refreshToken + "\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void forgotPasswordAndResetPasswordFlow() throws Exception {
+        String identity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String email = "reset-" + identity + "@example.com";
+        String oldPassword = "OldPassword123";
+        String newPassword = "NewPassword123";
+
+        accounts.save(new Account(email, "+8490" + identity.substring(0, 7),
+                "reset_" + identity, "Reset User", new BCryptPasswordEncoder().encode(oldPassword), Role.CUSTOMER));
+
+        // 1. Unknown identifier returns identical generic message and null resetToken (anti-probing)
+        mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"unknown@example.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message", containsString("Nếu tài khoản tồn tại")))
+                .andExpect(jsonPath("$.resetToken").value(org.hamcrest.Matchers.nullValue()));
+
+        // 2. Existing user request forgot password returns token (for sandbox/dev email)
+        String forgotRes = mockMvc.perform(post("/api/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"" + email + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resetToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        String resetToken = forgotRes.replaceAll("(?s).*\"resetToken\":\"([^\"]+)\".*", "$1");
+
+        // 3. Reset password with valid token
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"%s"}
+                                """.formatted(resetToken, newPassword)))
+                .andExpect(status().isOk());
+
+        // 4. Token cannot be reused
+        mockMvc.perform(post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"AnotherPassword123"}
+                                """.formatted(resetToken)))
+                .andExpect(status().isBadRequest());
+
+        // 5. Old password no longer works
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"" + email + "\",\"password\":\"" + oldPassword + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // 6. New password works
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"" + email + "\",\"password\":\"" + newPassword + "\"}"))
+                .andExpect(status().isOk());
     }
 
     private static String token(UUID id, String role) {

@@ -12,5 +12,8 @@ public record ReviewResponse(
         String targetRole,
         int rating,
         String comment,
+        boolean hidden,
+        String hiddenReason,
+        Instant updatedAt,
         Instant createdAt) {
 }

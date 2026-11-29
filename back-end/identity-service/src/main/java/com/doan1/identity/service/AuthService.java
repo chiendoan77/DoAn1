@@ -17,4 +17,8 @@ public interface AuthService {
     void logout(String refreshToken);
 
     AccountResponse currentAccount(HttpServletRequest request);
+
+    com.doan1.identity.dto.response.ForgotPasswordResponse forgotPassword(com.doan1.identity.dto.request.ForgotPasswordRequest request);
+
+    void resetPassword(com.doan1.identity.dto.request.ResetPasswordRequest request);
 }

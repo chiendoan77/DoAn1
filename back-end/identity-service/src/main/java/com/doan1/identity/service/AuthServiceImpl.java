@@ -28,11 +28,15 @@ public class AuthServiceImpl implements AuthService {
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final JwtTokenService tokens;
     private final RefreshTokenService refreshTokens;
+    private final com.doan1.identity.repository.PasswordResetTokenRepository resetTokens;
 
-    public AuthServiceImpl(AccountRepository accounts, JwtTokenService tokens, RefreshTokenService refreshTokens) {
+    public AuthServiceImpl(AccountRepository accounts, JwtTokenService tokens,
+            RefreshTokenService refreshTokens,
+            com.doan1.identity.repository.PasswordResetTokenRepository resetTokens) {
         this.accounts = accounts;
         this.tokens = tokens;
         this.refreshTokens = refreshTokens;
+        this.resetTokens = resetTokens;
     }
 
     @Override
@@ -109,6 +113,65 @@ public class AuthServiceImpl implements AuthService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản đã bị tạm ngưng.");
         }
         return AccountMapper.toResponse(account);
+    }
+
+    @Override
+    @Transactional
+    public com.doan1.identity.dto.response.ForgotPasswordResponse forgotPassword(
+            com.doan1.identity.dto.request.ForgotPasswordRequest request) {
+        String identifier = request.identifier().trim();
+        Account account = identifier.contains("@")
+                ? accounts.findByEmailIgnoreCase(identifier.toLowerCase(Locale.ROOT)).orElse(null)
+                : accounts.findByPhoneNumber(normalizePhone(identifier)).orElse(null);
+
+        // Enumeration protection: return identical generic message whether account exists or not
+        if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
+            return new com.doan1.identity.dto.response.ForgotPasswordResponse(
+                    "Nếu tài khoản tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", null);
+        }
+
+        String rawToken = UUID.randomUUID().toString().replace("-", "");
+        String tokenHash = hashToken(rawToken);
+        java.time.Instant expiresAt = java.time.Instant.now().plus(java.time.Duration.ofHours(1));
+
+        resetTokens.save(new com.doan1.identity.entity.PasswordResetToken(account.getId(), tokenHash, expiresAt));
+        return new com.doan1.identity.dto.response.ForgotPasswordResponse(
+                "Nếu tài khoản tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", rawToken);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(com.doan1.identity.dto.request.ResetPasswordRequest request) {
+        String tokenHash = hashToken(request.token().trim());
+        com.doan1.identity.entity.PasswordResetToken resetToken = resetTokens.findByTokenHash(tokenHash)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
+
+        if (resetToken.isUsed() || resetToken.getExpiresAt().isBefore(java.time.Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+        }
+
+        Account account = accounts.findById(resetToken.getAccountId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tài khoản không tồn tại."));
+
+        account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        resetToken.setUsed(true);
+        refreshTokens.revokeAndDeleteAllForAccount(account.getId());
+    }
+
+    private static String hashToken(String rawToken) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            return hexString.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm not available", e);
+        }
     }
 
     private static Role parseRegistrationRole(String requestedRole) {

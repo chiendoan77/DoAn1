@@ -33,6 +33,45 @@ public class ReviewController {
         return reviews.add(reviewer.accountId(), reviewer.role(), input.bookingId(), input.rating(), input.comment());
     }
 
+    @PutMapping("/api/reviews/{reviewId}")
+    public ReviewResponse update(
+            HttpServletRequest request,
+            @PathVariable java.util.UUID reviewId,
+            @Valid @RequestBody com.doan1.review.dto.UpdateReviewRequest input) {
+        JwtPrincipalService.Principal reviewer = principals.authenticate(request);
+        return reviews.update(reviewer.accountId(), reviewId, input.rating(), input.comment());
+    }
+
+    @PatchMapping("/api/admin/reviews/{reviewId}/moderation")
+    public ReviewResponse moderate(
+            HttpServletRequest request,
+            @PathVariable java.util.UUID reviewId,
+            @Valid @RequestBody com.doan1.review.dto.ModerateReviewRequest input) {
+        principals.requireRole(request, "ADMIN");
+        return reviews.moderate(reviewId, input.hidden(), input.reason());
+    }
+
+    @GetMapping("/api/reviews/target/{targetId}")
+    public List<ReviewResponse> targetReviews(
+            @PathVariable java.util.UUID targetId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        int safePage = Math.max(page, 0);
+        return reviews.targetReviews(targetId, safePage, safeSize);
+    }
+
+    @GetMapping("/api/admin/reviews")
+    public List<ReviewResponse> adminReviews(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        principals.requireRole(request, "ADMIN");
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        int safePage = Math.max(page, 0);
+        return reviews.adminReviews(safePage, safeSize);
+    }
+
     @GetMapping("/api/reviews/mine")
     public List<ReviewResponse> mine(
             HttpServletRequest request,
