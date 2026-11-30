@@ -6,7 +6,7 @@ Public API qua Gateway; provider/Admin routes yêu cầu JWT đúng role. Packag
 |---|---|---|---|
 | GET | `/api/catalog/categories`, `/api/services/categories` | Public | Danh mục `cleaning` và `repair`; alias thứ hai giữ tương thích Gateway route cũ. |
 | GET | `/api/catalog/categories/{id}` | Public | Chi tiết category. |
-| GET | `/api/catalog/packages` | Public | Browse/filter theo category, text, price range, paging/sort; chỉ packages APPROVED. |
+| GET | `/api/catalog/packages` | Public | Browse/filter theo category, `providerId`, text, price range, paging/sort; chỉ packages APPROVED. |
 | GET | `/api/catalog/packages/{id}` | Public | Package APPROVED. |
 | POST | `/api/provider/packages` | PROVIDER | Tạo package DRAFT; yêu cầu provider approved/active. |
 | GET | `/api/provider/packages` | PROVIDER | Danh sách package của account hiện tại. |

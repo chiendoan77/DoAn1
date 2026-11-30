@@ -8,7 +8,7 @@ API Gateway local chạy ở `http://localhost:8080`. Đây là public entry poi
 | `/api/services/*/providers/**`, `/api/services/providers/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**`, `/api/customer/profile/**` | Profile | Hồ sơ và provider lookup. |
 | `/api/services/categories`, `/api/catalog/**`, `/api/provider/packages/**`, `/api/admin/packages/**`, `/api/admin/categories/**` | Catalog | Danh mục/gói và moderation; từng endpoint cần đối chiếu controller tương ứng. |
 | `/api/reviews/**` | Review | Review service riêng. |
-| `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | Booking | Admin prefix được route nhưng chưa có workflow API được xác nhận. |
+| `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | Booking | Booking và Admin tra cứu danh sách đã có; API Gateway yêu cầu JWT/role tương ứng. |
 | `/api/notifications/**` | Notification | In-app inbox. |
 | `/api/payments/**`, `/api/admin/payments/**` | Payment | Route cấu hình nhưng chưa có transaction API. |
 

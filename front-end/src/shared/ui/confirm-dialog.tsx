@@ -42,9 +42,11 @@ export function ConfirmDialog({
     <Dialog open={open} title={title} description={description} onClose={onCancel}>
       {children}
       {requireReason && (
-        <label className="block text-sm font-semibold">
+        <label htmlFor="confirmation-reason" className="block text-sm font-semibold">
           Lý do
           <textarea
+            id="confirmation-reason"
+            aria-label="Lý do"
             autoFocus
             value={reason}
             onChange={(event) => setReason(event.target.value)}

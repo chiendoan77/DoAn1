@@ -31,14 +31,17 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenService tokens;
     private final RefreshTokenService refreshTokens;
     private final com.doan1.identity.repository.PasswordResetTokenRepository resetTokens;
+    private final PasswordResetEmailSender resetEmail;
 
     public AuthServiceImpl(AccountRepository accounts, JwtTokenService tokens,
             RefreshTokenService refreshTokens,
-            com.doan1.identity.repository.PasswordResetTokenRepository resetTokens) {
+            com.doan1.identity.repository.PasswordResetTokenRepository resetTokens,
+            PasswordResetEmailSender resetEmail) {
         this.accounts = accounts;
         this.tokens = tokens;
         this.refreshTokens = refreshTokens;
         this.resetTokens = resetTokens;
+        this.resetEmail = resetEmail;
     }
 
     @Override
@@ -170,9 +173,9 @@ public class AuthServiceImpl implements AuthService {
                 : accounts.findByPhoneNumber(normalizePhone(identifier)).orElse(null);
 
         // Enumeration protection: return identical generic message whether account exists or not
-        if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
-            return new com.doan1.identity.dto.response.ForgotPasswordResponse(
-                    "Nếu tài khoản tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", null);
+        String genericMessage = "Nếu tài khoản tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.";
+        if (account == null || account.getStatus() != AccountStatus.ACTIVE || !resetEmail.isEnabled()) {
+            return new com.doan1.identity.dto.response.ForgotPasswordResponse(genericMessage);
         }
 
         String rawToken = UUID.randomUUID().toString().replace("-", "");
@@ -180,8 +183,14 @@ public class AuthServiceImpl implements AuthService {
         java.time.Instant expiresAt = java.time.Instant.now().plus(java.time.Duration.ofHours(1));
 
         resetTokens.save(new com.doan1.identity.entity.PasswordResetToken(account.getId(), tokenHash, expiresAt));
-        return new com.doan1.identity.dto.response.ForgotPasswordResponse(
-                "Nếu tài khoản tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", rawToken);
+        try {
+            resetEmail.send(account.getEmail(), account.getFullName(), rawToken);
+        } catch (RuntimeException exception) {
+            resetTokens.deleteByTokenHash(tokenHash);
+            org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
+                    .warn("Password reset email could not be delivered.");
+        }
+        return new com.doan1.identity.dto.response.ForgotPasswordResponse(genericMessage);
     }
 
     @Override

@@ -27,10 +27,10 @@ Các lệnh và prerequisites nằm trong [Hướng dẫn phát triển](./DEVEL
 - Identity: register/login/validation, role, refresh rotation, revoke/replay.
 - Gateway: JWT edge validation, protected paths, CORS allow/deny.
 - Profile/Catalog: ownership, approval visibility, account/provider eligibility, input validation, idempotent rating projection.
-- Booking: package verification/snapshot, history privacy, assigned provider transitions, review eligibility.
+- Booking: package verification/snapshot, history privacy, assigned provider transitions, review eligibility, repeat quota/Admin hold/approve/reject and Admin-only prior-booking context.
 - Review/Notification: eligibility, duplicate prevention, outbox publishing/consumer idempotency.
 - Payment: adapter registry smoke test; lifecycle/webhook/saga tests chưa áp dụng vì Payment lifecycle được hoãn.
 - Database/infrastructure: Flyway upgrades trên MySQL backup, RabbitMQ runtime delivery, Compose health, OTEL/Prometheus/Grafana runtime.
 - Client integration: API contract regression và browser flow package → booking → completion → review/notification.
 
-Slot-overlap concurrency, repeat-booking quota/Admin review, Payment, Pact, browser E2E và production observability phải giữ `NOT_IMPLEMENTED` hoặc `NOT_RUN` trong CSV cho đến khi có implementation/test evidence phù hợp.
+Slot-overlap/repeat-booking Admin review đã có implementation tests; giữ trạng thái `NOT_RUN` cho các test mới tới khi Maven chạy thành công và có report. Payment, Pact và production observability vẫn `NOT_IMPLEMENTED` hoặc `NOT_RUN` đến khi có implementation/evidence tương ứng.

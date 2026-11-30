@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -267,6 +268,31 @@ class ProfileServiceApplicationTests {
                         .param("q", "Không tồn tại"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()", is(0)));
+    }
+
+    @Test
+    void searchProvidersAppliesSortBeforePagination() throws Exception {
+        ProviderProfile higherRated = new ProviderProfile(UUID.randomUUID(), "Điện lạnh Bách Khoa",
+                Set.of("repair"), "Hà Nội", "https://example.com/a.jpg", "Sửa chữa",
+                ProviderStatus.APPROVED);
+        higherRated.setRatingAndReviewCount(5.0, 10);
+        ProviderProfile moreReviewed = new ProviderProfile(UUID.randomUUID(), "An Phát",
+                Set.of("repair"), "Hà Nội", "https://example.com/b.jpg", "Sửa chữa",
+                ProviderStatus.APPROVED);
+        moreReviewed.setRatingAndReviewCount(4.8, 20);
+        providers.saveAll(List.of(higherRated, moreReviewed));
+
+        mockMvc.perform(get("/api/services/providers/search")
+                        .param("categoryId", "repair")
+                        .param("sort", "reviews"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].fullName", is("An Phát")));
+
+        mockMvc.perform(get("/api/services/providers/search")
+                        .param("categoryId", "repair")
+                        .param("sort", "rating"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].fullName", is("Điện lạnh Bách Khoa")));
     }
 
     @Test

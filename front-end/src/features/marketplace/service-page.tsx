@@ -115,7 +115,9 @@ export function ServicePage({ service }: Props) {
           description: description.trim().slice(0, 1000),
         }),
       });
-      setBookingMessage(`Đã gửi yêu cầu cho ${booking.providerName}.`);
+      setBookingMessage(booking.status === "PENDING_ADMIN_REVIEW"
+        ? "Lịch hẹn đang chờ quản trị viên duyệt trước khi chuyển tới nhà cung cấp."
+        : `Đã gửi yêu cầu cho ${booking.providerName}.`);
       toast.success("Đã gửi yêu cầu đặt lịch.");
       closeBooking();
     } catch (cause) {

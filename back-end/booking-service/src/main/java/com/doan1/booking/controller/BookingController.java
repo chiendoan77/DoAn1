@@ -3,6 +3,7 @@ package com.doan1.booking.controller;
 import com.doan1.booking.dto.request.CreateBookingRequest;
 import com.doan1.booking.dto.request.UpdateBookingStatusRequest;
 import com.doan1.booking.dto.response.BookingResponse;
+import com.doan1.booking.dto.response.AdminBookingReviewContext;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.booking.service.BookingService;
 
@@ -76,5 +77,22 @@ public class BookingController {
         int safeSize = Math.min(Math.max(size, 1), 100);
         int safePage = Math.max(page, 0);
         return bookings.adminBookings(status, safePage, safeSize);
+    }
+
+    @PatchMapping("/admin/bookings/{bookingId}/review")
+    public BookingResponse reviewRepeatedBooking(
+            HttpServletRequest request,
+            @PathVariable UUID bookingId,
+            @Valid @RequestBody com.doan1.booking.dto.request.ReviewRepeatedBookingRequest input) {
+        JwtPrincipalService.Principal admin = principals.requireRole(request, "ADMIN");
+        return bookings.reviewRepeatedBooking(admin.accountId(), bookingId, input.decision());
+    }
+
+    @GetMapping("/admin/bookings/{bookingId}/review-context")
+    public AdminBookingReviewContext adminBookingReviewContext(
+            HttpServletRequest request,
+            @PathVariable UUID bookingId) {
+        principals.requireRole(request, "ADMIN");
+        return bookings.adminBookingReviewContext(bookingId);
     }
 }

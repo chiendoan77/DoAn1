@@ -38,9 +38,9 @@
 
 ## DEC-007 — Slot overlap và booking lặp
 
-- **Trạng thái:** Core rule đã chọn; semantics một phần còn mở.
-- **Quyết định:** Provider chỉ bận ở slot bị trùng. Mỗi khách tối đa hai booking đang mở trong cùng category; lần thứ hai cảnh báo và chuyển Admin review dựa trên complaint context booking trước; lần thứ ba bị chặn.
-- **Còn mở:** Định nghĩa open/terminal status, slot boundary/timezone, Admin hold/approval behavior, complaint visibility.
+- **Trạng thái:** Đã xác nhận; hold booking thứ hai được người dùng chốt ngày 2026-11-30.
+- **Quyết định:** Provider chỉ bận ở slot bị trùng. Mỗi khách tối đa hai booking đang mở trong cùng category. Booking mở thứ hai chuyển `PENDING_ADMIN_REVIEW`, giữ chỗ và quota đến khi Admin approve (chuyển `REQUESTED`) hoặc reject (`REJECTED`); lần thứ ba bị chặn. `REQUESTED`, `PENDING_ADMIN_REVIEW`, `ACCEPTED` là open statuses; `REJECTED`, `CANCELLED`, `COMPLETED` giải phóng quota. Các request tạo đồng thời phải serialize quota theo customer/category và slot theo provider.
+- **Còn mở:** Slot timezone/boundaries; complaint workflow và dữ liệu/ngữ cảnh Admin được xem. Hiện chưa có complaint service; Admin review dùng thông tin booking hiện có.
 
 ## DEC-008 — Review là service riêng, eligibility thuộc Booking
 
@@ -92,7 +92,7 @@
 
 ## DEC-016 — Logout xóa mọi tài khoản Admin
 
-- **Trạng thái:** Đã xác nhận và triển khai.
+- **Trạng thái:** Superseded bởi DEC-020 (2026-11-30); nội dung dưới đây ghi quyết định lịch sử.
 - **Quyết định:** Logout bằng refresh token còn hiệu lực của tài khoản `ADMIN` sẽ thu hồi/xóa toàn bộ refresh-token sessions của chính account đó, sau đó xóa account trong cùng transaction. Logout bằng token không hợp lệ không xóa account; logout CUSTOMER/PROVIDER chỉ thu hồi family hiện tại như trước.
 - **Hệ quả:** Admin nào đăng xuất thì account đó bị xóa; Admin khác không bị ảnh hưởng và chỉ bị xóa khi chính họ đăng xuất. Cần bootstrap lại account đã bị xóa. Access JWT đã phát chưa bị denylist và còn hiệu lực tới hết TTL; account deletion không thu hồi tức thời access JWT ở các service chỉ xác minh chữ ký/claims.
 - **Lý do:** Theo yêu cầu xóa tài khoản Admin sau logout. Hành vi này cố ý áp dụng cho tất cả Admin, không chỉ tài khoản bootstrap.
@@ -126,3 +126,9 @@
   3. Xóa service `payment-service` khỏi `docker-compose.yml`.
   4. Xóa thư mục `back-end/payment-service/`.
 - **Lý do:** Payment lifecycle chưa có logic nghiệp vụ thật (chỉ có adapter skeleton) và chưa có nhu cầu sử dụng thực tế trong đồ án. Bỏ hẳn giúp hệ thống tập trung hoàn toàn vào core business: Identity, Profile, Catalog, Booking, Review và Notification. Khi nào triển khai cổng thanh toán thực sẽ thiết kế lại trực tiếp theo provider cụ thể.
+
+## DEC-020 — Admin logout giữ tài khoản
+
+- **Trạng thái:** Đã xác nhận (2026-11-30); thay thế hành vi DEC-016.
+- **Quyết định:** Logout bằng refresh token hợp lệ của Admin thu hồi mọi refresh session thuộc account đó, nhưng giữ account. Logout CUSTOMER/PROVIDER tiếp tục thu hồi token family hiện tại.
+- **Lý do:** Tránh xóa danh tính/quyền quản trị chỉ vì người dùng đăng xuất; hành vi này khớp source và regression tests hiện tại.

@@ -108,7 +108,7 @@ Invoke-RestMethod -Method Post `
   -Body $booking
 ```
 
-Booking đồng bộ xác thực package/provider qua Catalog/Profile và lưu snapshot tên, giá, thời lượng. Không có API hủy/đổi lịch hoặc thanh toán trong phạm vi hiện tại.
+Booking đồng bộ xác thực package/provider qua Catalog/Profile và lưu snapshot tên, giá, thời lượng. Booking mở thứ hai cùng customer/category chờ Admin review; lần ba bị chặn. Customer/provider/Admin có API hủy khi booking đang mở; reschedule và thanh toán chưa có.
 
 ## 5. Endpoint public qua Gateway
 
@@ -116,21 +116,23 @@ Path dưới đây được nối sau base URL. Quyền chi tiết, fields và t
 
 | Service owner | Path / method | Quyền |
 |---|---|---|
-| Identity | `POST /api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`; `GET /api/me` | Public trừ `/api/me` cần đăng nhập |
+| Identity | `POST /api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/forgot-password`, `/api/auth/reset-password`; `GET /api/me` | Public trừ `/api/me` cần đăng nhập |
 | Identity | `PATCH /api/admin/users/{accountId}/status` | ADMIN |
-| Profile | `GET /api/services/{categoryId}/providers`, `/api/services/{categoryId}/providers/page`, `/api/services/providers/{providerId}`, `/api/services/{categoryId}/providers/{providerId}` | Public |
+| Identity | `GET /api/admin/users?page=0&size=20` | ADMIN |
+| Profile | `GET /api/services/{categoryId}/providers`, `/api/services/{categoryId}/providers/page`, `/api/services/providers/search`, `/api/services/providers/{providerId}`, `/api/services/{categoryId}/providers/{providerId}` | Public |
 | Profile | `POST /api/provider/applications`; `GET/PUT /api/provider/profile` | PROVIDER |
 | Profile | `GET/PUT /api/customer/profile` | CUSTOMER |
 | Profile | `GET /api/admin/providers/pending`; `PATCH /api/admin/providers/{providerId}/approval`, `/suspension` | ADMIN |
 | Catalog | `GET /api/catalog/categories`, `/api/catalog/categories/{id}`, `/api/catalog/packages`, `/api/catalog/packages/{id}`; `GET /api/services/categories` | Public |
 | Catalog | `POST/GET/PUT/DELETE /api/provider/packages/**`; `POST /api/provider/packages/{id}/submit` | PROVIDER; owner đối với package cụ thể |
 | Catalog | `GET /api/admin/packages/**`; `POST /api/admin/packages/{id}/approve`, `/reject`, `/deactivate` | ADMIN |
-| Booking | `POST /api/bookings`; `GET /api/bookings/mine`; `PATCH /api/provider/bookings/{bookingId}/status` | CUSTOMER, authenticated, PROVIDER được gán tương ứng |
+| Booking | `POST /api/bookings`; `GET /api/bookings/mine`; `PATCH /api/provider/bookings/{bookingId}/status`; `PATCH /api/bookings/{bookingId}/cancel` | CUSTOMER, authenticated, PROVIDER được gán tương ứng |
+| Booking | `GET /api/admin/bookings`; `GET /api/admin/bookings/{bookingId}/review-context`; `PATCH /api/admin/bookings/{bookingId}/review` | ADMIN |
 | Review | `POST /api/reviews`; `GET /api/reviews/mine` | Authenticated; participant/eligibility được Booking xác minh |
 | Notification | `GET /api/notifications/mine` | Authenticated |
 | Payment | Chưa có transaction API | Không hỗ trợ thanh toán qua API hiện tại |
 
-Prefix `/api/admin/bookings/**`, `/api/payments/**` có route cấu hình ở Gateway nhưng service chưa cung cấp workflow/payment API tương ứng; route tồn tại không có nghĩa endpoint đã triển khai.
+Admin có thể tra cứu/lọc booking và review booking lặp bằng review context gồm booking hiện tại cùng booking mở trước đó. Payment chưa có transaction API; route/payment skeleton không đồng nghĩa endpoint giao dịch đã triển khai.
 
 ## 6. Versioning và lỗi
 

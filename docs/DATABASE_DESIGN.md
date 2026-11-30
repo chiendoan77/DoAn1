@@ -8,12 +8,12 @@ Mỗi service sở hữu schema riêng. Identity, Profile, Catalog, Marketplace,
 - Profile: `provider_profiles`, `provider_profile_categories`, `provider_rating_reviews`, `customer_profiles`.
 - Catalog: `categories`, `service_packages`, `package_history`, `outbox_events`.
 - Marketplace: `provider_reviews` và provider profile legacy chỉ là nguồn export migration.
-- Booking: `bookings` gồm participant/provider/package references, snapshot tên/category/giá/thời lượng, lịch, địa chỉ, mô tả và status; `booking_outbox_events`.
+- Booking: `bookings` gồm participant/provider/package references, snapshot tên/category/giá/thời lượng, lịch, địa chỉ, mô tả, status và Admin review actor/time; `booking_outbox_events`; `booking_creation_locks` serialize quota/slot checks.
 - Review: `reviews` và `review_outbox_events`.
 - Notification: `notifications` lưu inbox in-app với unique `event_id` để chống xử lý lặp.
 - Payment: `PaymentTransaction`/`PaymentAttempt` và provider references thuộc Payment service; schema cụ thể phụ thuộc gateway.
 - Feedback: review record thuộc Review; rating projection thuộc Profile; Booking cung cấp eligibility nội bộ.
-- Support: complaint workflow độc lập chưa được xác nhận; repeat booking Admin review có thể tham chiếu complaint context theo quyền.
+- Support: complaint workflow độc lập chưa được xác nhận và chưa có schema; Admin repeat-booking review hiện chỉ xem hai booking liên quan qua Booking API.
 
 ## Nguyên tắc
 
@@ -23,4 +23,4 @@ Mỗi service sở hữu schema riêng. Identity, Profile, Catalog, Marketplace,
 - Giá package là VND nguyên số trong Catalog; không có FK sang database Catalog.
 - Không có foreign key xuyên service. Profile migration gọi API Marketplace, không đọc database Marketplace trực tiếp.
 - Tests dùng H2. Marketplace/Booking baseline chưa được dry-run với bản sao MySQL existing; Payment chưa có schema.
-- Slot overlap/quota, saga và payment transaction schema chưa triển khai; không suy ra chúng từ các bảng hiện có.
+- Slot overlap/quota checks và repeat-booking Admin hold dùng bảng `bookings`; saga và payment transaction schema chưa triển khai.

@@ -6,6 +6,12 @@
 - **Playwright:** Thêm Chromium E2E mô phỏng qua API route để kiểm tra khách chọn nhà cung cấp, chọn gói và gửi yêu cầu đặt lịch; chạy đạt **1/1**. Bổ sung ảnh chụp trang chủ và đăng nhập bằng capture spec.
 - **k6:** Thêm script smoke trang chủ và tải lối vào trang đặt lịch dưới `tools/k6/`; CI chạy smoke trên production frontend sau build.
 - **CI:** Node 22 chạy Vitest và Playwright cùng lint/typecheck/build; sau build, k6 smoke kiểm tra production frontend; Docker Compose validation giữ nguyên. Xác minh cục bộ: production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, p95 82 ms với 5 VU trên Next.js dev server (không đại diện backend/production capacity).
+- **Đối chiếu audit:** Sửa số liệu test case, mô tả chính xác phạm vi E2E mock/k6 CI và phân biệt API tạo hộ provider đã có với giao diện còn thiếu.
+- **Admin & marketplace:** Nối tìm kiếm nhà cung cấp theo từ khóa/rating/sort với API server-side có phân trang; tải gói theo đúng provider; bổ sung danh sách tài khoản Admin, thao tác khóa/kích hoạt có lý do và giao diện Admin tra cứu/lọc booking chỉ đọc. Cập nhật docs theo hành vi code/test hiện tại: Admin logout thu hồi phiên nhưng giữ tài khoản.
+- **Password reset:** Ngừng trả reset token trong API response; thêm email reset qua SMTP cấu hình riêng và form quên/đặt lại mật khẩu. SMTP tắt mặc định cho đến khi người triển khai cấu hình thông tin gửi thư.
+- **Booking review:** Theo lựa chọn của người dùng, booking mở thứ hai/category/customer chuyển sang `PENDING_ADMIN_REVIEW`, giữ quota và slot; Admin xem request cùng booking mở trước đó rồi approve/reject. Lần ba bị chặn; khách được hủy trong lúc chờ. Thêm migration V6/V7, row locks cho quota/slot, API/UI review context, audit Admin actor/time và test.
+- **BFF & notification audit:** Đồng bộ các request refresh-token đồng thời để tránh rotate lặp cùng refresh token. Làm rõ email notification chưa có recipient lookup/SMTP và ngừng ghi subject/content/recipient vào log khi placeholder được bật.
+- **Chỉnh chính xác Giai đoạn 4:** `EmailNotificationChannel` khi được bật chỉ log payload, không gửi SMTP; phần mô tả MailHog/dispatch trong mục Giai đoạn 4 là quá mức và không chứng minh đã có email ngoài ứng dụng.
 
 ## 2026-11-30 — Giai đoạn 8: Bộ ảnh giao diện
 

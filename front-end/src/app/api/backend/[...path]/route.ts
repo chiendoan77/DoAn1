@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { rotateRefreshToken } from "@/lib/refresh-coordinator";
 
 const accessCookie = "nhatot_session";
 const refreshCookie = "nhatot_refresh";
@@ -68,14 +69,9 @@ async function proxy(
 
     let rotatedTokens: TokenResponse | undefined;
     if (upstream.status === 401 && refreshToken && !authPaths.has(pathKey)) {
-      const refreshed = await fetch(new URL("/api/auth/refresh", gatewayUrl), {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
-        cache: "no-store",
-      });
+      const refreshed = await rotateRefreshToken(refreshToken, gatewayUrl);
       if (refreshed.ok) {
-        rotatedTokens = await refreshed.json() as TokenResponse;
+        rotatedTokens = refreshed.tokens;
         if (!rotatedTokens.accessToken || !rotatedTokens.refreshToken) {
           return NextResponse.json({ message: "Phản hồi làm mới phiên từ máy chủ không hợp lệ." }, { status: 502 });
         }
@@ -90,7 +86,12 @@ async function proxy(
         return clearSession(await responseFrom(upstream));
       }
 
-      if (!refreshed.ok && refreshed.status !== 401) return await responseFrom(refreshed);
+      if (!refreshed.ok && refreshed.status !== 401) {
+        return new NextResponse(refreshed.body, {
+          status: refreshed.status,
+          headers: refreshed.contentType ? { "content-type": refreshed.contentType } : undefined,
+        });
+      }
     }
 
     if ((pathKey === "auth/login" || pathKey === "auth/refresh") && upstream.ok) {

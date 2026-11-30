@@ -33,6 +33,7 @@ public class CatalogController {
     @GetMapping("/packages")
     public PageResponse<PackageResponse> packages(
             @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) UUID providerId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) @DecimalMin("1") @Digits(integer = 10, fraction = 0) BigDecimal minPrice,
             @RequestParam(required = false) @DecimalMin("1") @Digits(integer = 10, fraction = 0) BigDecimal maxPrice,
@@ -40,7 +41,7 @@ public class CatalogController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "createdAt") String sort,
             @RequestParam(defaultValue = "DESC") String direction) {
-        return workflow.publicPackages(categoryId, q, minPrice, maxPrice, page, size, sort, direction);
+        return workflow.publicPackages(categoryId, providerId, q, minPrice, maxPrice, page, size, sort, direction);
     }
 
     @GetMapping("/packages/{id}")

@@ -56,9 +56,10 @@ public class ProfileController {
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Double minRating,
+            @RequestParam(defaultValue = "rating") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int limit) {
-        return profiles.searchProviders(categoryId, q, minRating, page, limit);
+        return profiles.searchProviders(categoryId, q, minRating, sort, page, limit);
     }
 
     @GetMapping("/services/providers/{providerId}")

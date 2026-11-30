@@ -40,13 +40,13 @@ class NotificationChannelTests {
     }
 
     @Test
-    void emailChannelLogsWhenEnabledAndSkipsWhenDisabled() {
-        EmailNotificationChannel enabledChannel = new EmailNotificationChannel(true, "localhost", 1025, "no-reply@nhatot.vn");
+    void emailChannelReportsMissingDeliveryWhenEnabledAndSkipsWhenDisabled() {
+        EmailNotificationChannel enabledChannel = new EmailNotificationChannel(true);
         org.junit.jupiter.api.Assertions.assertTrue(enabledChannel.isEnabled());
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
                 enabledChannel.send(UUID.randomUUID(), "CUSTOMER", "Test Subject", "Test Content"));
 
-        EmailNotificationChannel disabledChannel = new EmailNotificationChannel(false, "localhost", 1025, "no-reply@nhatot.vn");
+        EmailNotificationChannel disabledChannel = new EmailNotificationChannel(false);
         org.junit.jupiter.api.Assertions.assertFalse(disabledChannel.isEnabled());
         org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
                 disabledChannel.send(UUID.randomUUID(), "CUSTOMER", "Test Subject", "Test Content"));

@@ -14,9 +14,12 @@
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | `{email, phoneNumber, username, fullName, password, role}`; role `CUSTOMER` hoặc `PROVIDER`. |
 | POST | `/api/auth/login` | Public | `{identifier, password}`; trả access/refresh tokens, TTL và account DTO. |
+| POST | `/api/auth/forgot-password` | Public | `{identifier}`; gửi reset link qua SMTP khi được bật; response không chứa token. |
+| POST | `/api/auth/reset-password` | Public | `{token, newPassword}`; token SHA-256 one-time, thu hồi refresh sessions khi thành công. |
 | POST | `/api/auth/refresh` | Public | `{refreshToken}`; rotate refresh token. |
 | POST | `/api/auth/logout` | Public | `{refreshToken}`; revoke refresh-token family. |
 | GET | `/api/me` | Authenticated | Account hiện tại. |
+| GET | `/api/admin/users?page=0&size=20` | ADMIN | Trang tài khoản gồm thông tin liên hệ, vai trò, trạng thái và ngày tạo; không trả credential; `size` tối đa 100. |
 | PATCH | `/api/admin/users/{accountId}/status` | ADMIN | `{status: ACTIVE\|SUSPENDED, reason}`; audit khi đổi status. |
 
 ## Profile
@@ -25,6 +28,7 @@
 |---|---|---|---|
 | GET | `/api/services/{categoryId}/providers?limit=10` | Public | Provider đã duyệt ở trang đầu (tương thích cũ); mặc định 10, limit tối đa 12. |
 | GET | `/api/services/{categoryId}/providers/page?page=0&limit=10` | Public | Trang provider đã duyệt; response có `content`, `totalElements`, `totalPages`, `size`, `number`; mặc định 10, limit tối đa 12. |
+| GET | `/api/services/providers/search?categoryId=...&q=...&minRating=...&sort=rating&page=0&limit=10` | Public | Tìm provider theo từ khóa/điểm/category; sort `rating`, `reviews` hoặc `name`, có phân trang. |
 | GET | `/api/services/providers/{providerId}` | Public | Provider detail đã duyệt/không suspended. |
 | GET | `/api/services/{categoryId}/providers/{providerId}` | Public | Provider theo category. |
 | POST | `/api/provider/applications` | PROVIDER | Tạo provider application. |
@@ -40,7 +44,7 @@
 |---|---|---|---|
 | GET | `/api/catalog/categories`, `/api/services/categories` | Public | Danh mục. |
 | GET | `/api/catalog/categories/{id}` | Public | Chi tiết category. |
-| GET | `/api/catalog/packages` | Public | Lọc bằng `categoryId`, `q`, `minPrice`, `maxPrice`, `page`, `size`, `sort`, `direction`; chỉ package APPROVED. |
+| GET | `/api/catalog/packages` | Public | Lọc bằng `categoryId`, `providerId`, `q`, `minPrice`, `maxPrice`, `page`, `size`, `sort`, `direction`; chỉ package APPROVED. |
 | GET | `/api/catalog/packages/{id}` | Public | Package APPROVED. |
 | POST | `/api/provider/packages` | PROVIDER | Tạo DRAFT package; giá VND nguyên số. |
 | GET | `/api/provider/packages`, `/api/provider/packages/my` | PROVIDER | Danh sách package của mình. |
@@ -58,12 +62,15 @@
 |---|---|---|---|
 | POST | `/api/bookings` | CUSTOMER | `{packageId, scheduledAt, address, description}`; package phải APPROVED. Response có package/price snapshots. |
 | GET | `/api/bookings/mine` | Authenticated | Lịch sử của customer/provider hiện tại. |
+| GET | `/api/admin/bookings?page=0&size=20&status=REQUESTED` | ADMIN | Tra cứu booking, phân trang và lọc trạng thái. |
+| GET | `/api/admin/bookings/{bookingId}/review-context` | ADMIN | Xem booking pending cùng booking mở trước đó cùng customer/category. |
+| PATCH | `/api/admin/bookings/{bookingId}/review` | ADMIN | `{decision: "APPROVE" | "REJECT"}`; approve chuyển sang `REQUESTED`, reject chuyển sang `REJECTED`. |
 | PATCH | `/api/provider/bookings/{bookingId}/status` | PROVIDER được gán | `{status}`; trạng thái hợp lệ gồm `ACCEPTED`, `REJECTED`, `COMPLETED`. |
 | POST | `/api/reviews` | Authenticated participant | `{bookingId, rating, comment?}`; Booking xác minh eligibility; rating 1–5. |
 | GET | `/api/reviews/mine` | Authenticated | Review của account hiện tại. |
 | GET | `/api/notifications/mine` | Authenticated | Inbox in-app; field liên kết booking/package có thể null. |
 
-Slot conflict, repeat-booking quota, booking cancel/reschedule, Booking admin API, Review edit/moderation và notification read/delete chưa triển khai.
+Booking kiểm tra slot overlap; booking thứ hai cùng customer/category chờ Admin (`PENDING_ADMIN_REVIEW`) và giữ quota/slot, lần ba bị chặn. Admin xem booking mở trước đó rồi approve/reject; khách có thể hủy khi chờ. Slot timezone/boundaries và complaint workflow/context riêng còn mở. Reschedule, review moderation và notification read/delete chưa triển khai.
 
 ## Payment
 

@@ -4,6 +4,17 @@ server:
 spring:
   application:
     name: identity-service
+  mail:
+    host: ${IDENTITY_SMTP_HOST:localhost}
+    port: ${IDENTITY_SMTP_PORT:1025}
+    username: ${IDENTITY_SMTP_USERNAME:}
+    password: ${IDENTITY_SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${IDENTITY_SMTP_AUTH:false}
+          starttls:
+            enable: ${IDENTITY_SMTP_STARTTLS:false}
   datasource:
     url: ${IDENTITY_DB_URL:jdbc:mysql://localhost:3306/doan1_identity?serverTimezone=UTC}
     username: ${DB_USERNAME:root}
@@ -20,6 +31,12 @@ spring:
 service:
   api-keys:
     profile: ${PROFILE_IDENTITY_API_KEY:}
+
+identity:
+  password-reset-email:
+    enabled: ${PASSWORD_RESET_EMAIL_ENABLED:false}
+    from: ${IDENTITY_SMTP_FROM:no-reply@nhatot.vn}
+    public-url: ${PUBLIC_APP_URL:http://localhost:3000}
 
 security:
   jwt:

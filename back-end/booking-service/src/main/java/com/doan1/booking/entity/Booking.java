@@ -67,11 +67,17 @@ public class Booking {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(nullable = false, length = 32)
     private BookingStatus status;
 
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
+
+    @Column(name = "admin_reviewed_by_account_id")
+    private UUID adminReviewedByAccountId;
+
+    @Column(name = "admin_reviewed_at")
+    private Instant adminReviewedAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -189,5 +195,18 @@ public class Booking {
 
     public void setCancelReason(String cancelReason) {
         this.cancelReason = cancelReason;
+    }
+
+    public UUID getAdminReviewedByAccountId() {
+        return adminReviewedByAccountId;
+    }
+
+    public Instant getAdminReviewedAt() {
+        return adminReviewedAt;
+    }
+
+    public void markAdminReviewed(UUID adminAccountId) {
+        this.adminReviewedByAccountId = adminAccountId;
+        this.adminReviewedAt = Instant.now();
     }
 }

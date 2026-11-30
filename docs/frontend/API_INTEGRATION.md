@@ -7,4 +7,4 @@ Frontend gọi API qua Next.js BFF tại `/api/backend/[...path]`, BFF chuyển 
 - `src/lib/api.ts` tập trung DTO và xử lý lỗi; UI tải lại trạng thái chuẩn từ API sau thao tác.
 - BFF cần cấu hình Gateway URL; backend còn cần MySQL, RS256 keypair, RabbitMQ và API keys riêng cho từng tích hợp nội bộ.
 
-Các luồng hiện có: đăng ký/đăng nhập/refresh/logout, provider/customer profiles, browse provider/package, Provider package management, Admin moderation/history, tạo booking từ package, history/review và in-app booking/package notifications. Payment và policy booking nâng cao chưa có UI/API hoàn chỉnh.
+Các luồng hiện có: đăng ký/đăng nhập/refresh/logout, provider/customer profiles, browse provider/package, Provider package management, Admin moderation/history, tạo booking từ package, history/review và in-app booking/package notifications. Booking mở thứ hai chờ Admin review; Admin UI hiển thị booking mở trước đó và approve/reject. Payment chưa có transaction UI; complaint workflow riêng chưa có.

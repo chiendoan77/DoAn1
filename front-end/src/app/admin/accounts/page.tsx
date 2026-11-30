@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { AdminAccountsPage } from "@/features/admin/accounts-page";
 
-export default function AdminAccountsPage() {
-  redirect("/admin/providers");
+export default function Page() {
+  return <AdminAccountsPage />;
 }

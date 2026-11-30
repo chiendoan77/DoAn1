@@ -231,6 +231,13 @@ class CatalogServiceIntegrationTests {
                 .andExpect(jsonPath("$.content[0].categoryId").value(CATEGORY_ID))
                 .andExpect(jsonPath("$.content[0].providerPhone").value("+84907654321"))
                 .andExpect(jsonPath("$.number").value(0));
+        mvc.perform(get("/api/catalog/packages").param("providerId", PROVIDER_A_ID.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].providerId").value(PROVIDER_A_ID.toString()));
+        mvc.perform(get("/api/catalog/packages").param("providerId", PROVIDER_B_ID.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(0));
         mvc.perform(get("/api/catalog/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("cleaning"))

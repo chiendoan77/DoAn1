@@ -20,8 +20,8 @@ Các quyết định đã chốt được ghi rõ; câu hỏi còn mở không �
 | OQ-014 | Khu vực, tiền tệ và ngôn ngữ có giới hạn không? | Ảnh hưởng địa chỉ/amount/UI. |
 | OQ-015 | Target deployment và backup/monitoring/security requirements? | Cần trước khi triển khai thật. |
 | OQ-016 | CI nào và runtime Java nào dùng để triển khai? | Framework versions đã chọn; CI/deployment runtime còn mở. |
-| OQ-017 | “Booking đang mở” gồm status nào; booking lặp lần hai có bị giữ chờ Admin duyệt hay vẫn tiếp tục? Complaint context nào được Admin xem? | Cần state machine, privacy/access control và Admin queue contract. |
-| OQ-018 | Quota hai booking đang mở tính theo category ID nào; rejected/cancelled/completed booking có giải phóng quota không? | Cần định nghĩa countable/open state. |
+| OQ-017 | Complaint context nào được Admin xem khi review booking lặp? | Phần hold lần hai đã chốt 2026-11-30: `PENDING_ADMIN_REVIEW`, Admin approve/reject. Complaint workflow chưa có; Admin hiện xem chi tiết booking qua API Admin, chưa có complaint record/context riêng. |
+| OQ-018 | Quota hai booking đang mở tính theo category ID nào; rejected/cancelled/completed booking có giải phóng quota không? | Đã chốt 2026-11-30 theo source: category ID/customer; `REQUESTED`, `PENDING_ADMIN_REVIEW`, `ACCEPTED` đếm quota; `REJECTED`, `CANCELLED`, `COMPLETED` giải phóng. |
 | OQ-019 | Admin có thể tạo provider profile thay provider hay chỉ phê duyệt hồ sơ do provider đăng ký? | Người dùng xác nhận Admin “thêm/duyệt”; thao tác create-on-behalf cần phân biệt. |
 | OQ-020 | Provider review khách hàng có tiêu chí/rating projection nào; cần moderation/edit/delete không? | Review service riêng đã được chốt/triển khai; Booking xác minh completed/participant; mỗi participant một review. Moderation/edit/delete và rating criteria cho customer còn mở. |
 

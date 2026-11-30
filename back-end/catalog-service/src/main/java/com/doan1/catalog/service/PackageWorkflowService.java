@@ -221,6 +221,7 @@ public class PackageWorkflowService {
     @Transactional(readOnly = true)
     public PageResponse<PackageResponse> publicPackages(
             String categoryId,
+            UUID providerId,
             String query,
             BigDecimal minPrice,
             BigDecimal maxPrice,
@@ -232,7 +233,7 @@ public class PackageWorkflowService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "minPrice cannot exceed maxPrice.");
         }
         Pageable pageable = PageableFactory.create(page, size, sort, direction);
-        return page(search(PackageStatus.APPROVED, categoryId, null, query, minPrice, maxPrice, pageable));
+        return page(search(PackageStatus.APPROVED, categoryId, providerId, query, minPrice, maxPrice, pageable));
     }
 
     @Transactional(readOnly = true)

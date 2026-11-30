@@ -23,6 +23,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,12 +99,21 @@ public class ProfileService {
                 result.getNumber());
     }
 
-    public ProviderPageResponse searchProviders(String categoryId, String q, Double minRating, int page, int limit) {
+    public ProviderPageResponse searchProviders(String categoryId, String q, Double minRating, String sort, int page, int limit) {
         String normalizedCategory = categoryId != null && !categoryId.isBlank() ? normalizeCategory(categoryId) : null;
         String query = q != null && !q.isBlank() ? q.trim() : null;
+        Sort providerSort = switch (sort == null ? "rating" : sort) {
+            case "reviews" -> Sort.by(Sort.Direction.DESC, "reviewCount")
+                    .and(Sort.by(Sort.Direction.DESC, "rating"))
+                    .and(Sort.by(Sort.Direction.ASC, "fullName"));
+            case "name" -> Sort.by(Sort.Direction.ASC, "fullName");
+            default -> Sort.by(Sort.Direction.DESC, "rating")
+                    .and(Sort.by(Sort.Direction.DESC, "reviewCount"))
+                    .and(Sort.by(Sort.Direction.ASC, "fullName"));
+        };
         Page<ProviderProfile> result = providers.searchPublicProviders(
                 normalizedCategory, query, minRating, ProviderStatus.APPROVED,
-                PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE))));
+                  PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE)), providerSort));
         return new ProviderPageResponse(
                 result.getContent().stream().map(ProfileMapper::toResponse).toList(),
                 result.getTotalElements(),

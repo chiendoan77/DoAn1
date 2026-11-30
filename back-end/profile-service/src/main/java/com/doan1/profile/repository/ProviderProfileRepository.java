@@ -37,7 +37,6 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
                         or lower(provider.description) like lower(concat('%', :q, '%'))
                         or lower(provider.address) like lower(concat('%', :q, '%')))
               and (:minRating is null or provider.rating >= :minRating)
-            order by provider.rating desc, provider.reviewCount desc, provider.fullName asc
             """)
     Page<ProviderProfile> searchPublicProviders(
             @Param("categoryId") String categoryId,

@@ -8,9 +8,11 @@ import com.doan1.booking.dto.response.MarketplaceCategoryResponse;
 import com.doan1.booking.dto.response.ProviderDetailsResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
 import com.doan1.booking.dto.response.ReviewEligibilityResponse;
+import com.doan1.booking.dto.response.AdminBookingReviewContext;
 import com.doan1.booking.entity.Booking;
 import com.doan1.booking.entity.BookingOutboxEvent;
 import com.doan1.booking.enums.BookingStatus;
+import com.doan1.booking.enums.BookingReviewDecision;
 import com.doan1.booking.mapper.BookingMapper;
 import com.doan1.booking.repository.BookingRepository;
 import com.doan1.booking.repository.BookingOutboxEventRepository;
@@ -35,28 +37,26 @@ public class BookingServiceImpl implements BookingService {
     private final CatalogClient catalog;
     private final BookingOutboxEventRepository outbox;
     private final ObjectMapper objectMapper;
+    private final BookingCreationLockManager creationLocks;
 
     public BookingServiceImpl(
             BookingRepository bookings,
             ProfileClient profiles,
             CatalogClient catalog,
             BookingOutboxEventRepository outbox,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            BookingCreationLockManager creationLocks) {
         this.bookings = bookings;
         this.profiles = profiles;
         this.catalog = catalog;
         this.outbox = outbox;
         this.objectMapper = objectMapper;
+        this.creationLocks = creationLocks;
     }
 
     @Override
     @Transactional
     public BookingResponse create(UUID customerAccountId, String customerName, CreateBookingRequest input) {
-        if (bookings.existsByCustomerAccountIdAndPackageIdAndScheduledAtAndStatus(
-                customerAccountId, input.packageId(), input.scheduledAt(), BookingStatus.REQUESTED)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Bạn đã có yêu cầu đặt lịch trùng gói và thời gian.");
-        }
         PackageDetailsResponse servicePackage = catalog.getApprovedPackage(input.packageId());
         ProviderDetailsResponse provider =
                 profiles.getApprovedProvider(servicePackage.categoryId(), servicePackage.providerId());
@@ -64,8 +64,16 @@ public class BookingServiceImpl implements BookingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nhà cung cấp không phục vụ danh mục của gói.");
         }
 
-        // FR-BK-05: Check open booking quota per category (max 2 open bookings)
-        if (bookings.countOpenBookingsByCategory(customerAccountId, servicePackage.categoryId()) >= 2) {
+        // The second open booking is held for Admin review; a third is rejected.
+        creationLocks.lockCustomerCategory(customerAccountId, servicePackage.categoryId());
+        if (bookings.existsByCustomerAccountIdAndPackageIdAndScheduledAtAndStatusIn(
+                customerAccountId, input.packageId(), input.scheduledAt(),
+                List.of(BookingStatus.REQUESTED, BookingStatus.PENDING_ADMIN_REVIEW, BookingStatus.ACCEPTED))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Bạn đã có yêu cầu đặt lịch trùng gói và thời gian.");
+        }
+        long openBookingCount = bookings.countOpenBookingsByCategory(customerAccountId, servicePackage.categoryId());
+        if (openBookingCount >= 2) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Bạn đã có 2 lịch hẹn đang mở trong danh mục này. Vui lòng hoàn thành hoặc hủy bớt trước khi đặt lịch mới.");
         }
@@ -73,6 +81,7 @@ public class BookingServiceImpl implements BookingService {
         // FR-BK-04: Check slot overlap for provider [scheduledAt, endAt)
         int duration = servicePackage.durationMinutes() > 0 ? servicePackage.durationMinutes() : 60;
         OffsetDateTime newEnd = input.scheduledAt().plusMinutes(duration);
+        creationLocks.lockProviderSchedule(provider.identityAccountId());
         if (bookings.countOverlappingBookings(provider.identityAccountId(), input.scheduledAt(), newEnd) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Nhà cung cấp đã có lịch hẹn khác trong khung giờ này.");
@@ -84,7 +93,7 @@ public class BookingServiceImpl implements BookingService {
                 .findFirst()
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.BAD_REQUEST, "Danh mục không thuộc hồ sơ nhà cung cấp."));
-        Booking booking = bookings.save(new Booking(
+        Booking booking = new Booking(
                 customerAccountId,
                 provider.id(),
                 provider.identityAccountId(),
@@ -98,7 +107,11 @@ public class BookingServiceImpl implements BookingService {
                 servicePackage.durationMinutes(),
                 input.scheduledAt(),
                 input.address().trim(),
-                input.description().trim()));
+                input.description().trim());
+        if (openBookingCount == 1) {
+            booking.setStatus(BookingStatus.PENDING_ADMIN_REVIEW);
+        }
+        booking = bookings.save(booking);
         return BookingMapper.toResponse(booking);
     }
 
@@ -134,6 +147,40 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     @Transactional
+    public BookingResponse reviewRepeatedBooking(UUID adminAccountId, UUID bookingId, BookingReviewDecision decision) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
+        if (booking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.");
+        }
+        booking.setStatus(switch (decision) {
+            case APPROVE -> BookingStatus.REQUESTED;
+            case REJECT -> BookingStatus.REJECTED;
+        });
+        booking.markAdminReviewed(adminAccountId);
+        return BookingMapper.toResponse(booking);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AdminBookingReviewContext adminBookingReviewContext(UUID bookingId) {
+        Booking pendingBooking = bookings.findById(bookingId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
+        if (pendingBooking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.");
+        }
+        Booking previousBooking = bookings
+                .findFirstByCustomerAccountIdAndCategoryIdAndIdNotAndStatusInOrderByCreatedAtDesc(
+                        pendingBooking.getCustomerAccountId(), pendingBooking.getCategoryId(), pendingBooking.getId(),
+                        List.of(BookingStatus.REQUESTED, BookingStatus.PENDING_ADMIN_REVIEW, BookingStatus.ACCEPTED))
+                .orElse(null);
+        return new AdminBookingReviewContext(
+                BookingMapper.toResponse(pendingBooking),
+                previousBooking == null ? null : BookingMapper.toResponse(previousBooking));
+    }
+
+    @Override
+    @Transactional
     public BookingResponse updateStatus(UUID providerAccountId, UUID bookingId, BookingStatus status) {
         Booking booking = bookings.findById(bookingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
@@ -143,7 +190,7 @@ public class BookingServiceImpl implements BookingService {
         boolean validTransition = switch (booking.getStatus()) {
             case REQUESTED -> status == BookingStatus.ACCEPTED || status == BookingStatus.REJECTED;
             case ACCEPTED -> status == BookingStatus.COMPLETED;
-            case REJECTED, COMPLETED, CANCELLED -> false;
+            case PENDING_ADMIN_REVIEW, REJECTED, COMPLETED, CANCELLED -> false;
         };
         if (!validTransition) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Không thể chuyển trạng thái lịch hẹn này.");
@@ -166,7 +213,9 @@ public class BookingServiceImpl implements BookingService {
         if (!isCustomer && !isProvider && !isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền hủy lịch hẹn này.");
         }
-        if (booking.getStatus() != BookingStatus.REQUESTED && booking.getStatus() != BookingStatus.ACCEPTED) {
+        if (booking.getStatus() != BookingStatus.REQUESTED
+                && booking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW
+                && booking.getStatus() != BookingStatus.ACCEPTED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Chỉ có thể hủy lịch hẹn đang ở trạng thái chờ duyệt hoặc đã xác nhận.");
         }

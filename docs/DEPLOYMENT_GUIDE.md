@@ -13,6 +13,7 @@ Toàn bộ secret và thông tin xác thực đã được chuyển thành biế
 - **JWT Keypair:** `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64` (RS256 3072-bit sinh theo hướng dẫn tại [SECURITY.md](./SECURITY.md)).
 - **Inter-Service API Keys:** Khóa bảo vệ giao tiếp trực tiếp giữa các service (`PROFILE_IDENTITY_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.).
 - **Tắt Seed demo mặc định:** Hệ thống tắt mặc định toàn bộ dữ liệu mẫu / bootstrap account (`BOOTSTRAP_ADMIN_ENABLED=false`). Khi cần khởi tạo tài khoản quản trị viên cho môi trường phát triển cục bộ, bật `BOOTSTRAP_ADMIN_ENABLED=true` và cung cấp đầy đủ `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (tối thiểu 12 ký tự) và `BOOTSTRAP_ADMIN_FULL_NAME` trong `.env`.
+- **Password reset email:** Tính năng gửi mã reset mặc định tắt. Chỉ bật `PASSWORD_RESET_EMAIL_ENABLED=true` sau khi cấu hình `IDENTITY_SMTP_HOST`, `IDENTITY_SMTP_PORT`, `IDENTITY_SMTP_AUTH`, `IDENTITY_SMTP_STARTTLS`, `IDENTITY_SMTP_USERNAME`, `IDENTITY_SMTP_PASSWORD`, `IDENTITY_SMTP_FROM` và `PUBLIC_APP_URL` trong `.env`; không commit SMTP credentials. API không trả token trong response. Email notification của Notification service hiện chưa gửi SMTP.
 
 ## Khởi động và theo dõi
 

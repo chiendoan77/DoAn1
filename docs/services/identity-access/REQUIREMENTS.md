@@ -11,14 +11,14 @@ Identity owns accounts, credentials, roles, active/suspended account status, and
 - Opaque refresh token rotation; database stores SHA-256 hash and family revocation state.
 - `GET /api/me` and optional bootstrap Admin.
 - Login rejects non-ACTIVE accounts.
-- Admin `PATCH /api/admin/users/{accountId}/status` with required reason and audit record.
+- Admin paginated account listing (`GET /api/admin/users`) and `PATCH /api/admin/users/{accountId}/status` with required reason and audit record; `/admin/accounts` provides the corresponding interface.
 - Internal account-status lookup for Profile; Flyway-managed schema.
 
 ## Not implemented
 
-- Password recovery, email/phone verification, lockout and rate limiting.
+- Password reset qua SMTP có implementation nhưng mặc định tắt cho tới khi cấu hình; email/phone verification chưa triển khai.
 - Immediate access-token revocation (access tokens remain valid until TTL), mTLS/service-token authorization.
-- Full Admin user search and role-management workflow.
+- Admin user search and role-management workflow; Admin accounts are read-only from the status interface.
 
 ## Security rules
 

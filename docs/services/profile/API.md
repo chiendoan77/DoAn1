@@ -6,7 +6,7 @@ Public API qua Gateway; JWT role/ownership được kiểm tra trong Profile. En
 |---|---|---|---|
 | GET | `/api/services/{categoryId}/providers?limit=10` | Public | Danh sách provider đã duyệt ở trang đầu (tương thích cũ); mặc định 10, limit tối đa 12. |
 | GET | `/api/services/{categoryId}/providers/page?page=0&limit=10` | Public | Trang provider đã duyệt, gồm `content`, `totalElements`, `totalPages`, `size`, `number`; mặc định 10, limit tối đa 12. |
-| GET | `/api/services/providers/search?categoryId=...&q=...&minRating=...&page=0&limit=10` | Public | Tìm kiếm nâng cao nhà cung cấp theo từ khóa (tên, mô tả, địa chỉ), khoảng điểm đánh giá tối thiểu và danh mục; tối đa 12 kết quả/trang. |
+| GET | `/api/services/providers/search?categoryId=...&q=...&minRating=...&sort=rating&page=0&limit=10` | Public | Tìm kiếm theo từ khóa (tên, mô tả, địa chỉ), điểm đánh giá tối thiểu và danh mục; `sort` hỗ trợ `rating`, `reviews`, `name`; tối đa 12 kết quả/trang. |
 | GET | `/api/services/providers/{providerId}` | Public | Chi tiết provider đã duyệt, không bị suspension. |
 | GET | `/api/services/{categoryId}/providers/{providerId}` | Public | Provider đã duyệt thuộc category. |
 | POST | `/api/provider/applications` | PROVIDER | Tạo provider application. |

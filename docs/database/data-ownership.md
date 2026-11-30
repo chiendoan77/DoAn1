@@ -7,7 +7,7 @@
 | Rating projection | Profile | Nhận `ReviewSubmitted`; projection idempotent theo review ID. |
 | Category, service package, giá, moderation history | Catalog | Package workflow và Flyway đã triển khai. |
 | Provider/review records cũ | Marketplace | Legacy data/export phục vụ migration; không nhận review mới qua Gateway. |
-| Booking, participant/package snapshots, current status, outbox | Booking | Tạo booking gắn package, snapshot giá và `BookingCompleted` đã triển khai; slot/quota/history chưa có. |
+| Booking, participant/package snapshots, current status, outbox | Booking | Tạo booking, slot/quota checks, `PENDING_ADMIN_REVIEW`, Admin review context/action, cancellation và outbox đã triển khai; status history/reschedule chưa có. |
 | Review records và outbox | Review | Service/schema riêng; Booking xác minh eligibility qua API nội bộ. |
 | Payment transaction/provider attempts | Payment | Chưa có schema nghiệp vụ hoặc lifecycle; được hoãn. |
 | Notification inbox | Notification | In-app notifications từ package/booking events; không sở hữu booking/package. |

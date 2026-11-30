@@ -17,6 +17,14 @@ import java.util.Base64;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mail.javamail.JavaMailSender;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import java.util.Properties;
+import org.mockito.ArgumentCaptor;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
@@ -32,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false",
+        "identity.password-reset-email.enabled=true",
         "service.api-keys.profile=profile-internal-key-for-identity-tests"
 })
 @AutoConfigureMockMvc
@@ -49,6 +58,9 @@ class IdentityServiceApplicationTests {
 
     @Autowired
     private AccountStatusHistoryRepository statusHistory;
+
+    @MockBean
+    private JavaMailSender mailSender;
 
     @Test
     void registersAndAuthenticatesWithEmailAndPhoneWithoutReturningPasswordHash() throws Exception {
@@ -203,6 +215,31 @@ class IdentityServiceApplicationTests {
     }
 
     @Test
+    void adminCanListCustomerAndProviderAccountsWithoutSecretFields() throws Exception {
+        String customerId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        accounts.save(new Account("list-customer-" + customerId + "@example.com", "+8491" + customerId.substring(0, 8),
+                "list_customer_" + customerId, "Customer Example", "secret-hash", Role.CUSTOMER));
+        String providerId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        accounts.save(new Account("list-provider-" + providerId + "@example.com", "+8492" + providerId.substring(0, 8),
+                "list_provider_" + providerId, "Provider Example", "secret-hash", Role.PROVIDER));
+
+        String response = mockMvc.perform(get("/api/admin/users")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "ADMIN"))
+                        .param("page", "0")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.totalElements").isNumber())
+                .andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertTrue(response.contains("list-customer-" + customerId + "@example.com"));
+        org.junit.jupiter.api.Assertions.assertTrue(response.contains("list-provider-" + providerId + "@example.com"));
+
+        mockMvc.perform(get("/api/admin/users")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "CUSTOMER")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void rotatesRefreshTokensAndRevokesTheEntireFamilyWhenAnOldTokenIsReused() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -330,23 +367,26 @@ class IdentityServiceApplicationTests {
         accounts.save(new Account(email, "+8490" + identity.substring(0, 7),
                 "reset_" + identity, "Reset User", new BCryptPasswordEncoder().encode(oldPassword), Role.CUSTOMER));
 
-        // 1. Unknown identifier returns identical generic message and null resetToken (anti-probing)
+        when(mailSender.createMimeMessage()).thenReturn(new MimeMessage(Session.getInstance(new Properties())));
+
+        // Unknown and existing accounts receive the same generic response; the token is delivered by email only.
         mockMvc.perform(post("/api/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"identifier\":\"unknown@example.com\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message", containsString("Nếu tài khoản tồn tại")))
-                .andExpect(jsonPath("$.resetToken").value(org.hamcrest.Matchers.nullValue()));
+                .andExpect(jsonPath("$.resetToken").doesNotExist());
 
-        // 2. Existing user request forgot password returns token (for sandbox/dev email)
-        String forgotRes = mockMvc.perform(post("/api/auth/forgot-password")
+        mockMvc.perform(post("/api/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"identifier\":\"" + email + "\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.resetToken").isNotEmpty())
-                .andReturn().getResponse().getContentAsString();
-
-        String resetToken = forgotRes.replaceAll("(?s).*\"resetToken\":\"([^\"]+)\".*", "$1");
+                .andExpect(jsonPath("$.resetToken").doesNotExist());
+        ArgumentCaptor<MimeMessage> emailCaptor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(emailCaptor.capture());
+        String emailBody = emailCaptor.getValue().getContent().toString();
+        String resetToken = emailBody.replaceAll("(?s).*reset-password\\?token=([0-9a-f]{32}).*", "$1");
+        org.junit.jupiter.api.Assertions.assertEquals(32, resetToken.length());
 
         // 3. Reset password with valid token
         mockMvc.perform(post("/api/auth/reset-password")

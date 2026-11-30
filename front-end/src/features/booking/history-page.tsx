@@ -15,6 +15,7 @@ import { useToast } from "@/shared/ui/toast";
 
 const statusLabels: Record<Booking["status"], string> = {
   REQUESTED: "Chờ nhà cung cấp xác nhận",
+  PENDING_ADMIN_REVIEW: "Chờ quản trị viên duyệt",
   ACCEPTED: "Đã xác nhận",
   REJECTED: "Không thể nhận lịch",
   COMPLETED: "Đã hoàn thành",
@@ -354,7 +355,7 @@ export function HistoryPage() {
                     )}
                   </div>
                 )}
-                {account?.role === "CUSTOMER" && (booking.status === "REQUESTED" || booking.status === "ACCEPTED") && (
+                {account?.role === "CUSTOMER" && (booking.status === "REQUESTED" || booking.status === "PENDING_ADMIN_REVIEW" || booking.status === "ACCEPTED") && (
                   <div className={styles.style33}>
                     <button
                       className={styles.style35}

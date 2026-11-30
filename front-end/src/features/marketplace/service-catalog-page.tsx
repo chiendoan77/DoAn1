@@ -50,6 +50,9 @@ export function ServiceCatalogPage({ service }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [submittedSearch, setSubmittedSearch] = useState(searchParams.get("q") ?? "");
+  const [minimumRating, setMinimumRating] = useState("");
+  const [submittedMinimumRating, setSubmittedMinimumRating] = useState("");
   const [sort, setSort] = useState("rating");
   const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
   const [selectedPackage, setSelectedPackage] = useState<ServicePackage | null>(null);
@@ -75,23 +78,46 @@ export function ServiceCatalogPage({ service }: Props) {
 
   useEffect(() => {
     let active = true;
-    apiRequest<PageResult<Provider>>(`services/${service}/providers/page?page=${providerPage}&limit=12`)
-      .then((result) => { if (active) setProviderResult(result); })
-      .catch((cause: Error) => { if (active) setError(cause.message); })
-      .finally(() => { if (active) setLoading(false); });
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setLoading(true);
+      setError("");
+      const query = new URLSearchParams({ categoryId: service, page: String(providerPage), limit: "12", sort });
+      if (submittedSearch.trim()) query.set("q", submittedSearch.trim());
+      if (submittedMinimumRating) query.set("minRating", submittedMinimumRating);
+      const endpoint = submittedSearch.trim() || submittedMinimumRating || sort !== "rating"
+        ? `services/providers/search?${query}`
+        : `services/${service}/providers/page?page=${providerPage}&limit=12`;
+      return apiRequest<PageResult<Provider>>(endpoint)
+        .then((result) => { if (active) setProviderResult(result); })
+        .catch((cause: Error) => { if (active) setError(cause.message); })
+        .finally(() => { if (active) setLoading(false); });
+    });
     return () => { active = false; };
-  }, [service, providerPage]);
+  }, [service, providerPage, submittedSearch, submittedMinimumRating, sort]);
 
   useEffect(() => {
     let active = true;
-    apiRequest<PageResult<ServicePackage>>(
-      `catalog/packages?categoryId=${encodeURIComponent(service)}&page=0&size=8&sort=price&direction=ASC`,
-    )
-      .then((result) => { if (active) setPackages(result.content); })
-      .catch((cause: Error) => { if (active) setPackagesError(cause.message); })
-      .finally(() => { if (active) setPackagesLoading(false); });
+    const providerId = selectedProvider?.id;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      if (!providerId) {
+        setPackages([]);
+        setPackagesLoading(false);
+        setPackagesError("");
+        return;
+      }
+      setPackagesLoading(true);
+      setPackagesError("");
+      return apiRequest<PageResult<ServicePackage>>(
+        `catalog/packages?categoryId=${encodeURIComponent(service)}&providerId=${encodeURIComponent(providerId)}&page=0&size=100&sort=price&direction=ASC`,
+      )
+        .then((result) => { if (active) setPackages(result.content); })
+        .catch((cause: Error) => { if (active) setPackagesError(cause.message); })
+        .finally(() => { if (active) setPackagesLoading(false); });
+    });
     return () => { active = false; };
-  }, [service]);
+  }, [service, selectedProvider?.id]);
 
   useEffect(() => {
     if (!bookingOpen) return;
@@ -139,30 +165,21 @@ export function ServiceCatalogPage({ service }: Props) {
   }, [bookingOpen, closeBooking, confirmOpen]);
 
   const providers = useMemo(() => {
-    const value = search.trim().toLowerCase();
-    const filtered = (providerResult?.content ?? []).filter((provider) =>
-      !value
-      || provider.fullName.toLowerCase().includes(value)
-      || provider.address.toLowerCase().includes(value)
-      || provider.description.toLowerCase().includes(value),
-    );
+    const filtered = providerResult?.content ?? [];
     if (sort === "rating") return [...filtered].sort((a, b) => b.rating - a.rating);
     if (sort === "reviews") return [...filtered].sort((a, b) => b.reviewCount - a.reviewCount);
     return [...filtered].sort((a, b) => a.fullName.localeCompare(b.fullName, "vi"));
-  }, [providerResult, search, sort]);
+  }, [providerResult, sort]);
 
   const visiblePackages = useMemo(() => {
-    const value = search.trim().toLowerCase();
-    return packages.filter((item) =>
-      item.providerId === selectedProvider?.id
-      && (!value
-        || item.name.toLowerCase().includes(value)
-        || item.description.toLowerCase().includes(value)),
-    );
-  }, [packages, search, selectedProvider]);
+    return packages.filter((item) => item.providerId === selectedProvider?.id);
+  }, [packages, selectedProvider]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setProviderPage(0);
+    setSubmittedSearch(search.trim());
+    setSubmittedMinimumRating(minimumRating);
   }
 
   function deselectProvider() {
@@ -184,7 +201,7 @@ export function ServiceCatalogPage({ service }: Props) {
     setBookingSubmitting(true);
     setBookingError("");
     try {
-      await apiRequest<Booking>("bookings", {
+      const booking = await apiRequest<Booking>("bookings", {
         method: "POST",
         body: JSON.stringify({
           packageId: selectedPackage.id,
@@ -193,7 +210,9 @@ export function ServiceCatalogPage({ service }: Props) {
           description: description.trim().slice(0, 1000),
         }),
       });
-      toast.success("Đã gửi yêu cầu đặt lịch.");
+      toast.success(booking.status === "PENDING_ADMIN_REVIEW"
+        ? "Lịch hẹn đang chờ quản trị viên duyệt trước khi chuyển tới nhà cung cấp."
+        : "Đã gửi yêu cầu đặt lịch.");
       closeBooking();
     } catch (cause) {
       setBookingError(cause instanceof Error ? cause.message : "Không thể tạo lịch hẹn.");
@@ -267,6 +286,12 @@ export function ServiceCatalogPage({ service }: Props) {
                 />
               </div>
             </form>
+            <label htmlFor="service-min-rating" className="mt-5 block text-xs font-bold text-muted">Đánh giá tối thiểu</label>
+            <select id="service-min-rating" value={minimumRating} onChange={(event) => setMinimumRating(event.target.value)} className="mt-2 h-11 w-full rounded-md border border-border bg-surface px-3 text-sm outline-none">
+              <option value="">Mọi đánh giá</option>
+              <option value="4">Từ 4 sao</option>
+              <option value="4.5">Từ 4,5 sao</option>
+            </select>
             <label htmlFor="service-sort" className="mt-5 block text-xs font-bold text-muted">Sắp xếp</label>
             <select
               id="service-sort"
@@ -278,7 +303,7 @@ export function ServiceCatalogPage({ service }: Props) {
               <option value="reviews">Nhiều đánh giá nhất</option>
               <option value="name">Tên A-Z</option>
             </select>
-            <button type="button" onClick={() => { setSearch(""); setSort("rating"); }} className="mt-4 h-11 w-full rounded-md border border-border text-sm font-semibold text-text hover:bg-brand-50">
+            <button type="button" onClick={() => { setSearch(""); setSubmittedSearch(""); setMinimumRating(""); setSubmittedMinimumRating(""); setProviderPage(0); setSort("rating"); }} className="mt-4 h-11 w-full rounded-md border border-border text-sm font-semibold text-text hover:bg-brand-50">
               Đặt lại
             </button>
           </aside>

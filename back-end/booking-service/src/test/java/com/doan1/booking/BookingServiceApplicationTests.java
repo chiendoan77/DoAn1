@@ -24,9 +24,14 @@ import java.time.OffsetDateTime;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -277,14 +282,90 @@ class BookingServiceApplicationTests {
                                 """.formatted(packageId, start.plusMinutes(30))))
                 .andExpect(status().isConflict());
 
-        // 3. Second open booking for customer in same category succeeds (distinct time)
+        UUID secondCustomer = UUID.randomUUID();
+        String pendingBookingId = null;
+        for (int bookingIndex = 0; bookingIndex < 2; bookingIndex++) {
+            String created = mockMvc.perform(post("/api/bookings")
+                            .header("Authorization", "Bearer " + token(secondCustomer, "CUSTOMER"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lịch lặp"}
+                                    """.formatted(packageId, start.plusHours(8 + bookingIndex * 2))))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            if (bookingIndex == 1) {
+                pendingBookingId = created.replaceAll("(?s).*\"id\":\"([^\"]+)\".*", "$1");
+            }
+        }
+        mockMvc.perform(get("/api/admin/bookings/" + pendingBookingId + "/review-context")
+                        .header("Authorization", "Bearer " + token(secondCustomer, "CUSTOMER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/bookings/" + pendingBookingId + "/review-context")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendingBooking.status", is("PENDING_ADMIN_REVIEW")))
+                .andExpect(jsonPath("$.previousOpenBooking.status", is("REQUESTED")));
+        mockMvc.perform(patch("/api/admin/bookings/" + pendingBookingId + "/review")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"decision":"REJECT"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("REJECTED")));
+        Booking rejectedBooking = bookings.findById(UUID.fromString(pendingBookingId)).orElseThrow();
+        assertNotNull(rejectedBooking.getAdminReviewedByAccountId());
+        assertNotNull(rejectedBooking.getAdminReviewedAt());
         mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(secondCustomer, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Quota đã được giải phóng"}
+                                """.formatted(packageId, start.plusHours(12))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("PENDING_ADMIN_REVIEW")));
+
+        // 3. Second open booking succeeds, but waits for Admin review.
+        String secondBooking = mockMvc.perform(post("/api/bookings")
                         .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lần 2"}
                                 """.formatted(packageId, start.plusHours(2))))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("PENDING_ADMIN_REVIEW")))
+                .andReturn().getResponse().getContentAsString();
+        String secondBookingId = secondBooking.replaceAll("(?s).*\"id\":\"([^\"]+)\".*", "$1");
+
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(anotherCustomer, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Pending slot conflict"}
+                                """.formatted(packageId, start.plusHours(2).plusMinutes(30))))
+                .andExpect(status().isConflict());
+
+        // Provider cannot accept it before Admin approval.
+        mockMvc.perform(patch("/api/provider/bookings/" + secondBookingId + "/status")
+                        .header("Authorization", "Bearer " + token(providerAccountId, "PROVIDER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"status":"ACCEPTED"}"""))
+                .andExpect(status().isConflict());
+
+        // Only Admin can approve; approval releases the booking to the provider.
+        UUID reviewingAdminId = UUID.randomUUID();
+        mockMvc.perform(patch("/api/admin/bookings/" + secondBookingId + "/review")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"decision":"APPROVE"}"""))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(patch("/api/admin/bookings/" + secondBookingId + "/review")
+                        .header("Authorization", "Bearer " + token(reviewingAdminId, "ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""{"decision":"APPROVE"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("REQUESTED")));
+        Booking approvedBooking = bookings.findById(UUID.fromString(secondBookingId)).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(reviewingAdminId, approvedBooking.getAdminReviewedByAccountId());
+        assertNotNull(approvedBooking.getAdminReviewedAt());
 
         // 4. Third open booking in same category for same customer is blocked (quota = 2)
         mockMvc.perform(post("/api/bookings")
@@ -353,6 +434,60 @@ class BookingServiceApplicationTests {
                                 {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Mới 2"}
                                 """.formatted(packageId, start.plusHours(4))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void concurrentQuotaAndProviderSlotChecksAreSerialized() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        UUID providerAccountId = UUID.randomUUID();
+        UUID providerProfileId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        when(catalog.getApprovedPackage(packageId))
+                .thenReturn(new PackageDetailsResponse(packageId, providerProfileId, "cleaning", "Dọn dẹp",
+                        new BigDecimal("100000"), 60, "APPROVED"));
+        when(profiles.getApprovedProvider("cleaning", providerProfileId))
+                .thenReturn(new ProviderDetailsResponse(providerProfileId, providerAccountId, "Thợ Giỏi",
+                        List.of("cleaning"),
+                        List.of(new MarketplaceCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")), "APPROVED"));
+
+        OffsetDateTime start = OffsetDateTime.now().plusDays(5).withNano(0);
+        createBookingStatus(customerId, packageId, start);
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            CompletableFuture<Integer> first = CompletableFuture.supplyAsync(
+                    () -> createBookingStatus(customerId, packageId, start.plusHours(2)), executor);
+            CompletableFuture<Integer> second = CompletableFuture.supplyAsync(
+                    () -> createBookingStatus(customerId, packageId, start.plusHours(4)), executor);
+            List<Integer> results = List.of(first.join(), second.join());
+            assertTrue(results.contains(200));
+            assertTrue(results.contains(409));
+        }
+
+        UUID firstCustomer = UUID.randomUUID();
+        UUID secondCustomer = UUID.randomUUID();
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            CompletableFuture<Integer> first = CompletableFuture.supplyAsync(
+                    () -> createBookingStatus(firstCustomer, packageId, start.plusHours(8)), executor);
+            CompletableFuture<Integer> second = CompletableFuture.supplyAsync(
+                    () -> createBookingStatus(secondCustomer, packageId, start.plusHours(8)), executor);
+            List<Integer> results = List.of(first.join(), second.join());
+            assertTrue(results.contains(200));
+            assertTrue(results.contains(409));
+        }
+    }
+
+    private int createBookingStatus(UUID customerId, UUID packageId, OffsetDateTime scheduledAt) {
+        try {
+            return mockMvc.perform(post("/api/bookings")
+                            .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Dọn nhà"}
+                                    """.formatted(packageId, scheduledAt)))
+                    .andReturn().getResponse().getStatus();
+        } catch (Exception exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 
     private static String token(UUID id, String role) {

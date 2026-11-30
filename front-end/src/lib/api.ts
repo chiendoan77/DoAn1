@@ -7,6 +7,11 @@ export type Account = {
   role: "CUSTOMER" | "PROVIDER" | "ADMIN";
 };
 
+export type AdminAccount = Account & {
+  status: "ACTIVE" | "SUSPENDED";
+  createdAt: string;
+};
+
 export type ServiceCategory = {
   id: string;
   name: string;
@@ -90,7 +95,7 @@ export type Booking = {
   endAt?: string;
   address: string;
   description: string;
-  status: "REQUESTED" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "CANCELLED";
+  status: "REQUESTED" | "PENDING_ADMIN_REVIEW" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "CANCELLED";
   cancelReason?: string | null;
   createdAt: string;
 };

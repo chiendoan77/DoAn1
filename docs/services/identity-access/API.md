@@ -6,14 +6,15 @@ Public API đi qua Gateway. Token được frontend gửi tới BFF; password ha
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | `{email, phoneNumber, username, fullName, password, role}`; role chỉ `CUSTOMER` hoặc `PROVIDER`. |
 | POST | `/api/auth/login` | Public | `{identifier, password}`; identifier là email hoặc số điện thoại. Trả access token, refresh token, TTL và account DTO. |
-| POST | `/api/auth/forgot-password` | Public | `{identifier}`; sinh mã đặt lại mật khẩu một lần (chống brute force dò tài khoản bằng phản hồi đồng nhất; lưu SHA-256 hash). |
+| POST | `/api/auth/forgot-password` | Public | `{identifier}`; trả phản hồi chung và chỉ gửi token một lần qua email khi `PASSWORD_RESET_EMAIL_ENABLED=true`; lưu SHA-256 hash, hết hạn sau 1 giờ. Không trả token trong JSON. |
 | POST | `/api/auth/reset-password` | Public | `{token, newPassword}`; xác thực mã hash chưa dùng và còn hạn; cập nhật mật khẩu mới và thu hồi toàn bộ phiên đăng nhập cũ. |
 | POST | `/api/auth/refresh` | Public | `{refreshToken}`; rotate refresh token và phát cặp token mới. |
-| POST | `/api/auth/logout` | Public | `{refreshToken}`; thu hồi refresh-token family. Với refresh token hợp lệ của tài khoản `ADMIN`, Identity thu hồi/xóa refresh-token của mọi phiên và xóa tài khoản Admin trong cùng transaction. |
+| POST | `/api/auth/logout` | Public | `{refreshToken}`; thu hồi refresh-token family. Với refresh token hợp lệ của tài khoản `ADMIN`, Identity thu hồi mọi refresh session của tài khoản đó; tài khoản vẫn tồn tại. |
 | GET | `/api/me` | Authenticated | Trả account DTO hiện tại. |
+| GET | `/api/admin/users?page=0&size=20` | ADMIN | Trang tài khoản với trạng thái và ngày tạo; không trả password hash hay refresh tokens; `size` tối đa 100. |
 | PATCH | `/api/admin/users/{accountId}/status` | ADMIN | Body `{ "status": "ACTIVE|SUSPENDED", "reason": "..." }`; ghi audit khi status đổi. |
 | GET | `/internal/accounts/{accountId}/status` | Profile API key | Trả active status; endpoint không qua Gateway. |
 
 Login từ chối account không ACTIVE. JWT dùng RS256 với `JWT_PRIVATE_KEY_BASE64` ở Identity và `JWT_PUBLIC_KEY_BASE64` ở Gateway/services; token có issuer/audience, access TTL mặc định 900 giây và refresh TTL mặc định 30 ngày. Logout xóa Admin không lập tức vô hiệu access JWT đã phát; token này vẫn có thể được service xác minh chữ ký đến khi hết TTL. Profile gọi internal status endpoint với API key riêng.
 
-Bootstrap Admin tùy chọn bằng `BOOTSTRAP_ADMIN_ENABLED` và các biến `BOOTSTRAP_ADMIN_*`. Đăng xuất bằng phiên hợp lệ sẽ xóa mọi tài khoản role `ADMIN`, không chỉ Admin bootstrap; cần tạo lại Admin qua bootstrap để tiếp tục quản trị. Email/phone verification, reset password và chống brute force chưa triển khai.
+Bootstrap Admin tùy chọn bằng `BOOTSTRAP_ADMIN_ENABLED` và các biến `BOOTSTRAP_ADMIN_*`. Admin logout thu hồi mọi refresh session của tài khoản đó nhưng không xóa account. Email/phone verification chưa triển khai. Password reset cần cấu hình SMTP Identity và `PUBLIC_APP_URL` trước khi bật.
