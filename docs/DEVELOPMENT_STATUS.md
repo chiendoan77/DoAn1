@@ -44,9 +44,9 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 ## Kiểm thử và xác minh
 
 - **Docker Compose runtime & RabbitMQ:** Toàn bộ 13 containers khởi động thành công và healthy (MAN-013). Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana đã được cấu hình credential `admin / admin123`.
-- `mvn compile` toàn bộ reactor sau khi xóa marketplace, payment và gom security-test-support: BUILD SUCCESS.
-- Lần `mvn clean test` toàn reactor trước audit: API Gateway (6/6 PASS), Identity (11/11 PASS gồm lockout), Profile (10/10 PASS), Catalog (7/7 PASS), Review (4/4 PASS), Booking (6/6 PASS), Notification (8/8 PASS), tổng 53/53. Identity/Admin API tests mới, mail reset test và Booking repeated-review and concurrent-lock integration tests chưa chạy vì môi trường hiện không có Maven.
-- [TEST_CASES.csv](./TEST_CASES.csv) có 109 test cases: 62 `PASS`, 18 `NOT_RUN`, 2 `NOT_IMPLEMENTED`, 27 `PLANNED`.
+- Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn -f back-end/pom.xml test` toàn reactor: BUILD SUCCESS, 55 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
+- Số test theo module: API Gateway 6, Identity 12, Profile 11, Catalog 7, Review 4, Booking 7 (gồm 2 contract tests), Notification 8; không có failure/error/skip. Test Identity tắt mail health indicator trong test context vì sender được mock.
+- [TEST_CASES.csv](./TEST_CASES.csv) có 109 test cases: 68 `PASS`, 12 `NOT_RUN`, 2 `NOT_IMPLEMENTED`, 27 `PLANNED`. Các case backend mới vừa chạy đã được cập nhật; các mục còn lại cần browser/runtime/SMTP evidence riêng.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
 - Frontend lint/typecheck lần audit pass; production build trước audit đã pass với 18 routes. Chưa build lại routes mới vì tiến trình Next.js khác giữ `.next/capture-server.err.log` (EBUSY).
 - Vitest: lần kiểm tra audit chạy 29 tests, 29 PASS; gồm auth forms, UI dùng chung, booking, Admin account/booking và password reset forms.

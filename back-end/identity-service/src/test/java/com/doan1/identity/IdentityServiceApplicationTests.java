@@ -41,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.flyway.enabled=false",
         "identity.password-reset-email.enabled=true",
+        "management.health.mail.enabled=false",
         "service.api-keys.profile=profile-internal-key-for-identity-tests"
 })
 @AutoConfigureMockMvc

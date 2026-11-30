@@ -308,7 +308,7 @@ class BookingServiceApplicationTests {
         mockMvc.perform(patch("/api/admin/bookings/" + pendingBookingId + "/review")
                         .header("Authorization", "Bearer " + token(UUID.randomUUID(), "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"decision":"REJECT"}"""))
+                        .content("{\"decision\":\"REJECT\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status", is("REJECTED")));
         Booking rejectedBooking = bookings.findById(UUID.fromString(pendingBookingId)).orElseThrow();
@@ -347,7 +347,7 @@ class BookingServiceApplicationTests {
         mockMvc.perform(patch("/api/provider/bookings/" + secondBookingId + "/status")
                         .header("Authorization", "Bearer " + token(providerAccountId, "PROVIDER"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"status":"ACCEPTED"}"""))
+                        .content("{\"status\":\"ACCEPTED\"}"))
                 .andExpect(status().isConflict());
 
         // Only Admin can approve; approval releases the booking to the provider.
@@ -355,12 +355,12 @@ class BookingServiceApplicationTests {
         mockMvc.perform(patch("/api/admin/bookings/" + secondBookingId + "/review")
                         .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"decision":"APPROVE"}"""))
+                        .content("{\"decision\":\"APPROVE\"}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(patch("/api/admin/bookings/" + secondBookingId + "/review")
                         .header("Authorization", "Bearer " + token(reviewingAdminId, "ADMIN"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"decision":"APPROVE"}"""))
+                        .content("{\"decision\":\"APPROVE\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status", is("REQUESTED")));
         Booking approvedBooking = bookings.findById(UUID.fromString(secondBookingId)).orElseThrow();

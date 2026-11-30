@@ -16,11 +16,11 @@
 - Screenshot capture chạy đạt 1/1 và tạo bộ ảnh trong `docs/screenshots/`. Booking E2E dùng API mock; assertion báo 1/1 nhưng runner bị ngắt ở teardown, chưa xác nhận exit sạch hoặc tích hợp backend thật.
 - k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server. Scripts chỉ đo response trang web, không tạo booking ghi dữ liệu.
 - CI đã được cấu hình tự chạy k6 smoke trên production build frontend sau khi build trong pipeline push/PR.
-- Chưa chạy lại backend Maven tests cho endpoint account, provider search sort, SMTP reset, notification channel và booking review vì máy hiện không có Maven/Maven Wrapper. Production build chưa hoàn thành do tiến trình khác đang khóa `.next/capture-server.err.log`.
+- Backend Maven reactor đã chạy lại sau khi cài Maven 3.10.2: BUILD SUCCESS, 55/55 tests pass trên 7 module có test (Gateway 6, Identity 12, Profile 11, Catalog 7, Review 4, Booking 7, Notification 8). Các test account, provider search sort, password reset với mocked SMTP, lọc package theo provider và booking review/concurrency đã được chạy. SMTP thật và Notification email thật vẫn chưa xác minh. Production build chưa hoàn thành do tiến trình khác đang khóa `.next/capture-server.err.log`.
 - Chưa cấu hình SMTP trong `.env` cục bộ; mẫu biến đã thêm nhưng gửi email reset chỉ hoạt động sau khi điền host/port/auth/from và bật `PASSWORD_RESET_EMAIL_ENABLED=true`.
 - Notification email vẫn là placeholder do chưa có API tra cứu email người nhận từ Identity; bật `NOTIFICATION_EMAIL_ENABLED` không gửi thư.
 - Admin booking UI hỗ trợ xem booking trước đó và approve/reject booking lặp; Admin tạo provider qua UI còn thiếu.
-- Tìm kiếm theo rating/sort đã nối với API nhưng backend integration test chưa chạy.
+- Tìm kiếm theo rating/sort đã nối với API và backend integration test pass.
 - Đã chốt và triển khai DEC-007: booking thứ hai cùng customer/category có status PENDING_ADMIN_REVIEW và giữ quota/slot; Admin approve để chuyển REQUESTED hoặc reject; booking thứ ba bị chặn. Complaint workflow/context riêng và timezone/boundaries vẫn mở.
 - Chưa có baseline tải/capacity production hay số liệu các API backend booking; kết quả dev server không dùng để kết luận sức tải production.
 - Payment lifecycle/saga, push/SMS, centralized logs, reschedule và status history vẫn ngoài phạm vi các nhóm G7–G9 này.

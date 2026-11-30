@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Xác minh backend sau khi cài Maven
+
+- Cài Apache Maven 3.10.2 cho user trên máy phát triển và chạy `mvn -f back-end/pom.xml test`: toàn reactor BUILD SUCCESS, 55/55 tests pass, không có failure/error/skip.
+- Cập nhật bằng chứng trong `docs/TEST_CASES.csv`, gồm password reset với mail sender mock, danh sách Admin, provider sort, lọc package theo provider, booking Admin review và kiểm tra đồng thời.
+- Sửa cấu hình test Identity để tắt mail health indicator khi dùng sender mock và sửa JSON test fixtures Booking sang chuỗi Java hợp lệ.
+
 ## 2026-11-30 — Giai đoạn 7: Kiểm thử frontend và tải
 
 - **Vitest:** Cấu hình Vitest, Testing Library và môi trường jsdom; bổ sung kiểm thử auth form, UI dùng chung (Button/FormField/ConfirmDialog) và booking history.
