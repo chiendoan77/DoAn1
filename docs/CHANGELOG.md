@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01 — Sửa khóa nội bộ Catalog–Profile
+
+- Khóa placeholder `CATALOG_PROFILE_API_KEY` dài 29 ký tự, không đạt yêu cầu tối thiểu 32 ký tự của Profile; cập nhật `.env.example` và hướng dẫn cấu hình.
+- Thay placeholder trong `.env` local (Git ignore) bằng khóa ngẫu nhiên 32 byte dùng chung cho Catalog và Profile. Hai service healthy; probe nội bộ qua được xác thực API key và đi tới bước kiểm tra Identity. Không thay đổi database hoặc volume.
+
 ## 2026-12-01 — Sửa khóa nội bộ Profile–Identity
 
 - Placeholder `PROFILE_IDENTITY_API_KEY` trong `.env.example` chỉ dài 30 ký tự, thấp hơn mức tối thiểu 32 ký tự mà Profile yêu cầu. Đã cập nhật placeholder và hướng dẫn cấu hình.
