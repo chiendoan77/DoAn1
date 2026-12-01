@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Giai đoạn 2: Giao diện Admin đánh giá và nhà cung cấp
+
+- Thêm `/admin/reviews` với phân trang, hiển thị đánh giá ẩn/hiện, hộp thoại bắt buộc lý do và liên kết điều hướng Admin.
+- Mở rộng `/admin/providers`: danh sách mọi hồ sơ có trạng thái suspension, xác nhận khóa/mở khóa và form tạo hồ sơ từ tài khoản provider đang hoạt động; validation backend hiển thị theo trường.
+- Bổ sung `GET /api/admin/providers` trong Profile service vì endpoint suspension sẵn có không có API liệt kê hồ sơ đã duyệt/đang khóa. Không thêm migration.
+- Xác minh `mvn test` toàn reactor 57/57 PASS; frontend lint/typecheck PASS và Vitest 38/38 trên 9 test files.
+
 ## 2026-12-01 — Giai đoạn 1: Đồng bộ Gateway route với Catalog controller
 
 - Bỏ route `/api/admin/categories/**` vì Catalog hiện chỉ có Admin package moderation, không có Admin category controller.

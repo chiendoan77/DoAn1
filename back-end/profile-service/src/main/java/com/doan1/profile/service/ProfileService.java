@@ -4,6 +4,8 @@ import com.doan1.profile.dto.request.ProviderApplicationRequest;
 import com.doan1.profile.dto.request.ProviderDecisionRequest;
 import com.doan1.profile.dto.request.CustomerProfileRequest;
 import com.doan1.profile.dto.response.CategoryResponse;
+import com.doan1.profile.dto.response.AdminProviderPageResponse;
+import com.doan1.profile.dto.response.AdminProviderResponse;
 import com.doan1.profile.dto.response.InternalProviderResponse;
 import com.doan1.profile.dto.response.ProviderEligibilityResponse;
 import com.doan1.profile.dto.response.ProviderPageResponse;
@@ -186,6 +188,21 @@ public class ProfileService {
     public List<ProviderResponse> pendingProviders() {
         return providers.findByStatusOrderByCreatedAtAsc(ProviderStatus.PENDING)
                 .stream().map(ProfileMapper::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AdminProviderPageResponse adminProviders(int page, int size) {
+        Page<ProviderProfile> result = providers.findAll(PageRequest.of(
+                Math.max(0, page), Math.max(1, Math.min(size, 100)), Sort.by("fullName").ascending()));
+        List<AdminProviderResponse> content = result.getContent().stream().map(profile -> {
+            ProviderResponse provider = ProfileMapper.toResponse(profile);
+            return new AdminProviderResponse(provider.id(), provider.fullName(), provider.categoryIds(),
+                    provider.categories(), provider.address(), provider.imageUrl(), provider.description(),
+                    provider.status(), profile.isSuspended(), provider.rating(), provider.reviewCount(),
+                    provider.rejectionReason());
+        }).toList();
+        return new AdminProviderPageResponse(content, result.getTotalElements(), result.getTotalPages(),
+                result.getSize(), result.getNumber());
     }
 
     @Transactional

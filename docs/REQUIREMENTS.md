@@ -14,7 +14,7 @@ Trạng thái **Đã xác nhận** phản ánh quyết định người dùng đ
 | ID-FR-002 | Hệ thống phân biệt quyền khách hàng, nhà cung cấp và Admin. | Đã xác nhận trong MVP |
 | MARKET-FR-001 | Khách hàng duyệt/tìm dịch vụ, xem giá và nhà cung cấp. | Đã xác nhận; provider/package browse, tìm từ khóa, lọc rating và sort có phân trang |
 | MARKET-FR-002 | Nhà cung cấp khai báo hồ sơ và dịch vụ/gói có giá. | Đã xác nhận; Profile/Catalog workflow và Booking package snapshots có |
-| MARKET-FR-003 | Admin quản lý/duyệt/khởi tạo hồ sơ nhà cung cấp và quản lý catalog. | Đã xác nhận; provider/package approval và API Admin tạo hộ provider đã có; giao diện tạo hộ chưa có |
+| MARKET-FR-003 | Admin quản lý/duyệt/khởi tạo hồ sơ nhà cung cấp và quản lý catalog. | Đã xác nhận; provider approval/suspension, danh sách phân trang, UI tạo hộ provider và package moderation đã có |
 | BOOK-FR-001 | Khách hàng tạo booking với thời gian, địa chỉ và mô tả công việc. | Đã xác nhận trong MVP |
 | BOOK-FR-002 | Nhà cung cấp xử lý booking; chỉ slot trùng mới làm provider không khả dụng. | Đã xác nhận; biên interval/time zone còn mở |
 | BOOK-FR-003 | Mỗi khách tối đa hai booking đang mở cùng danh mục; lần hai chờ Admin duyệt, lần ba bị chặn. | Đã xác nhận; REQUESTED/PENDING_ADMIN_REVIEW/ACCEPTED tính quota |

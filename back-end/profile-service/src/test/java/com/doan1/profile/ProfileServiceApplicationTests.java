@@ -29,6 +29,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.hamcrest.Matchers.containsString;
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:profile;DB_CLOSE_DELAY=-1",
@@ -92,6 +94,32 @@ class ProfileServiceApplicationTests {
         mockMvc.perform(get("/api/services/cleaning/providers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").doesNotExist());
+    }
+
+    @Test
+    void adminCanListAllProvidersWithSuspensionStateAndPagination() throws Exception {
+        ProviderProfile active = providers.save(new ProviderProfile(UUID.randomUUID(), "Provider Active",
+                Set.of("cleaning"), "Hà Nội", "https://example.com/active.jpg", "Mô tả",
+                ProviderStatus.APPROVED));
+        ProviderProfile suspended = new ProviderProfile(UUID.randomUUID(), "Provider Suspended",
+                Set.of("repair"), "Hồ Chí Minh", "https://example.com/suspended.jpg", "Mô tả",
+                ProviderStatus.APPROVED);
+        suspended.setSuspended(true);
+        providers.save(suspended);
+
+        mockMvc.perform(get("/api/admin/providers?page=0&size=20")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()", is(2)))
+                .andExpect(jsonPath("$.totalElements", is(2)))
+                .andExpect(jsonPath("$.totalPages", is(1)))
+                .andExpect(content().string(containsString(active.getId().toString())))
+                .andExpect(content().string(containsString(suspended.getId().toString())))
+                .andExpect(content().string(containsString("\"suspended\":true")));
+
+        mockMvc.perform(get("/api/admin/providers?page=0&size=20")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "CUSTOMER")))
+                .andExpect(status().isForbidden());
     }
 
     @Test

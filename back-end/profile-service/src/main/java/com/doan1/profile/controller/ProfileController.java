@@ -4,6 +4,7 @@ import com.doan1.profile.dto.request.ProviderApplicationRequest;
 import com.doan1.profile.dto.request.ProviderDecisionRequest;
 import com.doan1.profile.dto.request.CustomerProfileRequest;
 import com.doan1.profile.dto.response.CategoryResponse;
+import com.doan1.profile.dto.response.AdminProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.security.JwtPrincipalService;
@@ -91,6 +92,14 @@ public class ProfileController {
     public List<ProviderResponse> pendingProviders(HttpServletRequest request) {
         principals.requireRole(request, "ADMIN");
         return profiles.pendingProviders();
+    }
+
+    @GetMapping("/admin/providers")
+    public AdminProviderPageResponse adminProviders(HttpServletRequest request,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        principals.requireRole(request, "ADMIN");
+        return profiles.adminProviders(page, size);
     }
 
     @PatchMapping("/admin/providers/{providerId}/approval")

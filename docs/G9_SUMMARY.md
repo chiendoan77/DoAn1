@@ -8,7 +8,7 @@
 - Rà soát FE/BE: tìm kiếm provider dùng API server-side với phân trang, rating và sort; tải gói theo provider đã chọn; thêm trang Admin quản lý trạng thái tài khoản và tra cứu/lọc/review booking lặp.
 - Bổ sung form quên/đặt lại mật khẩu, email reset SMTP configurable; không trả reset token trong API response. Admin logout giữ tài khoản và thu hồi session theo quyết định DEC-020.
 - Sửa tài liệu API/trạng thái lệch source và số liệu test case; bỏ nội dung notification khỏi log khi email placeholder bật.
-- Frontend audit checks: typecheck, lint và Vitest đều pass; Vitest 29/29, gồm kiểm thử Admin xem context và approve booking lặp. BFF đồng bộ refresh-token rotation cho các request 401 đồng thời.
+- Frontend audit checks: typecheck, lint và Vitest đều pass; sau G2 Vitest 38/38 trên 9 test files, gồm Admin reviews, provider suspension/create form và xử lý validation theo trường. BFF đồng bộ refresh-token rotation cho các request 401 đồng thời.
 - Playwright booking-flow E2E hiện báo test body 1/1 với API mock; Playwright/Next dev server không thoát sau test, phải ngắt tiến trình teardown nên chưa xác nhận command exit sạch.
 
 ## Chưa làm hoặc chưa xác minh
@@ -16,7 +16,7 @@
 - Screenshot capture chạy đạt 1/1 và tạo bộ ảnh trong `docs/screenshots/`. Booking E2E dùng API mock; assertion báo 1/1 nhưng runner bị ngắt ở teardown, chưa xác nhận exit sạch hoặc tích hợp backend thật.
 - k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server. Scripts chỉ đo response trang web, không tạo booking ghi dữ liệu.
 - CI đã được cấu hình tự chạy k6 smoke trên production build frontend sau khi build trong pipeline push/PR.
-- Backend Maven reactor đã chạy lại sau khi cài Maven 3.10.2: BUILD SUCCESS, 55/55 tests pass trên 7 module có test (Gateway 6, Identity 12, Profile 11, Catalog 7, Review 4, Booking 7, Notification 8). Các test account, provider search sort, password reset với mocked SMTP, lọc package theo provider và booking review/concurrency đã được chạy. SMTP thật và Notification email thật vẫn chưa xác minh. Production build chưa hoàn thành do tiến trình khác đang khóa `.next/capture-server.err.log`.
+- Backend Maven reactor mới nhất: BUILD SUCCESS, 57/57 tests pass trên 7 module có test (Gateway 7, Identity 12, Profile 12, Catalog 7, Review 4, Booking 7, Notification 8). Các test account, provider search sort, password reset với mocked SMTP, lọc package theo provider, booking review/concurrency và Admin provider list đã được chạy. SMTP thật và Notification email thật vẫn chưa xác minh. Production build chưa hoàn thành do tiến trình khác đang khóa `.next/capture-server.err.log`.
 - Chưa cấu hình SMTP trong `.env` cục bộ; mẫu biến đã thêm nhưng gửi email reset chỉ hoạt động sau khi điền host/port/auth/from và bật `PASSWORD_RESET_EMAIL_ENABLED=true`.
 - Notification email vẫn là placeholder do chưa có API tra cứu email người nhận từ Identity; bật `NOTIFICATION_EMAIL_ENABLED` không gửi thư.
 - Admin booking UI hỗ trợ xem booking trước đó và approve/reject booking lặp; Admin tạo provider qua UI còn thiếu.

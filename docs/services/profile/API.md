@@ -15,9 +15,10 @@ Public API qua Gateway; JWT role/ownership được kiểm tra trong Profile. En
 | GET | `/api/customer/profile` | CUSTOMER | Xem hồ sơ khách hàng. |
 | PUT | `/api/customer/profile` | CUSTOMER | Tạo/cập nhật `{displayName, phoneNumber, defaultAddress, avatarUrl}`; avatar là URL HTTPS tùy chọn. |
 | GET | `/api/admin/providers/pending` | ADMIN | Hồ sơ chờ duyệt. |
+| GET | `/api/admin/providers?page=0&size=20` | ADMIN | Danh sách mọi hồ sơ nhà cung cấp, gồm trạng thái duyệt và `suspended`; tối đa 100 hồ sơ/trang. |
 | POST | `/api/admin/providers` | ADMIN | ADMIN tạo hộ hồ sơ nhà cung cấp ở trạng thái APPROVED ngay lập tức (`identityAccountId`, `fullName`, `categoryIds`, `address`, `imageUrl`, `description`). |
 | PATCH | `/api/admin/providers/{providerId}/approval` | ADMIN | Approve/reject hồ sơ đang `PENDING`, hỗ trợ lưu lý do từ chối `reason`. |
-| PATCH | `/api/admin/providers/{providerId}/suspension` | ADMIN | Suspend/unsuspend provider profile. |
+| PATCH | `/api/admin/providers/{providerId}/suspension` | ADMIN | Suspend/unsuspend provider profile (`{suspended}`). |
 | GET | `/internal/providers/{providerId}?categoryId=...` | Booking API key | Provider đủ điều kiện cho booking. |
 | GET | `/internal/profiles/providers/{accountId}/eligibility` | Catalog API key | Kiểm tra provider account/profile đã active và approved. |
 | POST | `/internal/profiles/providers/{providerId}/rating-reviews` | Review service API key | Nhận rating projection được tiêu thụ từ event `ReviewSubmitted`; duplicate ID là idempotent. |

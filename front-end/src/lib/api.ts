@@ -80,6 +80,8 @@ export type Provider = {
   rejectionReason?: string | null;
 };
 
+export type AdminProvider = Provider & { suspended: boolean };
+
 export type Booking = {
   id: string;
   categoryId: string;
@@ -116,19 +118,35 @@ export type Review = {
   rating: number;
   comment: string;
   createdAt: string;
+  reviewerAccountId?: string;
+  targetId?: string;
+  hidden?: boolean;
+  hiddenReason?: string | null;
+  updatedAt?: string;
 };
 
-function getValidationMessages(payload: unknown): string[] {
+export type ApiFieldErrors = Record<string, string>;
+
+export class ApiRequestError extends Error {
+  constructor(message: string, readonly status: number, readonly fieldErrors: ApiFieldErrors = {}) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
+function getValidationErrors(payload: unknown): ApiFieldErrors {
   if (!payload || typeof payload !== "object" || !("errors" in payload)) {
-    return [];
+    return {};
   }
   const errors = payload.errors;
   if (!errors || typeof errors !== "object") {
-    return [];
+    return {};
   }
-  return Object.values(errors)
-    .flatMap((value) => Array.isArray(value) ? value : [value])
-    .filter((value): value is string => typeof value === "string");
+  return Object.fromEntries(Object.entries(errors).flatMap(([field, value]) => {
+    const messages = (Array.isArray(value) ? value : [value])
+      .filter((item): item is string => typeof item === "string");
+    return messages.length ? [[field, messages.join(" ")]] : [];
+  }));
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -151,7 +169,8 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   }
 
   if (!response.ok) {
-    const validationMessages = getValidationMessages(payload);
+    const fieldErrors = getValidationErrors(payload);
+    const validationMessages = Object.values(fieldErrors);
     const error = validationMessages.length > 0
       ? validationMessages.join("\n")
       : payload && typeof payload === "object" && "detail" in payload
@@ -159,7 +178,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
         : payload && typeof payload === "object" && "message" in payload
           ? String(payload.message)
           : "Yêu cầu không thành công.";
-    throw new Error(error);
+    throw new ApiRequestError(error, response.status, fieldErrors);
   }
   if (text && typeof payload === "string") {
     throw new Error("Máy chủ trả về dữ liệu không đúng định dạng.");
