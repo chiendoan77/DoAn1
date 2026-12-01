@@ -69,6 +69,40 @@ describe('AuthForm — mode login', () => {
     })
   })
 
+  it('CUSTOMER được chuyển về trang chủ sau khi đăng nhập thành công', async () => {
+    mockApiRequest.mockResolvedValueOnce({
+      account: { role: 'CUSTOMER' },
+      accessToken: 'tok',
+    })
+
+    render(<AuthForm mode="login" />)
+    await userEvent.type(getLoginIdentifierInput(), 'customer@example.com')
+    await userEvent.type(getPasswordInput(), 'Password123')
+    await userEvent.click(screen.getByRole('button', { name: /đăng nhập/i }))
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/')
+    })
+  })
+
+  it('giữ lại đường dẫn next hợp lệ sau khi đăng nhập', async () => {
+    window.history.replaceState({}, '', '/login?next=%2Faccount')
+    mockApiRequest.mockResolvedValueOnce({
+      account: { role: 'CUSTOMER' },
+      accessToken: 'tok',
+    })
+
+    render(<AuthForm mode="login" />)
+    await userEvent.type(getLoginIdentifierInput(), 'customer@example.com')
+    await userEvent.type(getPasswordInput(), 'Password123')
+    await userEvent.click(screen.getByRole('button', { name: /đăng nhập/i }))
+
+    await waitFor(() => {
+      expect(mockPush).toHaveBeenCalledWith('/account')
+    })
+    window.history.replaceState({}, '', '/login')
+  })
+
   it('ADMIN được điều hướng tới /admin/providers sau đăng nhập', async () => {
     mockApiRequest.mockResolvedValueOnce({
       account: { role: 'ADMIN' },

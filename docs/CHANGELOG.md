@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01 — Đưa người dùng về trang chủ sau đăng nhập
+
+- Đăng nhập thành công mặc định điều hướng CUSTOMER/PROVIDER về trang chủ; vẫn ưu tiên đường dẫn `next` hợp lệ, ADMIN tiếp tục vào `/admin/providers`.
+- Thêm kiểm thử hồi quy cho điều hướng sau đăng nhập và giữ `next` hợp lệ. Frontend lint, typecheck, production build đều pass; Vitest 60/60 trên 14 test files.
+
 ## 2026-12-01 — Loại bỏ request phiên 401 và CSS preload thừa
 
 - `SessionProvider` kiểm tra cookie phiên qua `GET /api/session` trước khi gọi `/me`; khi không có cookie, khách truy cập được xem như ẩn danh mà không phát request 401. Endpoint chỉ trả boolean, không tiết lộ cookie/token.

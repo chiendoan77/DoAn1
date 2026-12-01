@@ -156,7 +156,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/history");
+      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.";
       setError(registrationCreated
