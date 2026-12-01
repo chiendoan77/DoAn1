@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-01 — Sửa khóa nội bộ Profile–Identity
+
+- Placeholder `PROFILE_IDENTITY_API_KEY` trong `.env.example` chỉ dài 30 ký tự, thấp hơn mức tối thiểu 32 ký tự mà Profile yêu cầu. Đã cập nhật placeholder và hướng dẫn cấu hình.
+- Thay khóa placeholder trong `.env` local (file Git ignore) bằng khóa ngẫu nhiên 32 byte; Identity và Profile nhận cùng giá trị. Hai service healthy sau khi recreate; API nội bộ Identity xác thực khóa thành công (UUID không tồn tại trả 404, không phải 401/503). Chưa chạy lại thao tác gửi hồ sơ provider end-to-end.
+
 ## 2026-12-01 — Đưa người dùng về trang chủ sau đăng nhập
 
 - Sau đăng nhập, cập nhật SessionProvider để header nhận đúng trạng thái tài khoản; CUSTOMER/PROVIDER mặc định về trang chủ, vẫn ưu tiên đường dẫn `next` hợp lệ, ADMIN tiếp tục vào `/admin/providers`.
