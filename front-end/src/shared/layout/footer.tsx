@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Headphones, Mail, MapPin } from "lucide-react";
+import { supportEmailComposeUrl } from "@/shared/support";
 
 export function Footer() {
   return (
@@ -34,7 +35,9 @@ export function Footer() {
           <h2 className="text-sm font-bold text-text">Hỗ trợ</h2>
           <div className="mt-4 grid gap-3 text-sm text-muted">
             <span className="flex items-center gap-2"><Headphones className="h-4 w-4" /> Hỗ trợ 24/7</span>
-            <span className="flex items-center gap-2"><Mail className="h-4 w-4" /> support@nhatot.vn</span>
+            <a href={supportEmailComposeUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-brand-700">
+              <Mail className="h-4 w-4" /> support@nhatot.vn
+            </a>
             <span className="flex items-center gap-2"><MapPin className="h-4 w-4" /> Hoạt động tại Việt Nam</span>
           </div>
         </div>

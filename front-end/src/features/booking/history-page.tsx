@@ -5,12 +5,9 @@ import styles from "./history-page.module.css";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Image as ImageIcon, MapPin, Sparkles } from "lucide-react";
-import { Account, Booking, CustomerProfile, Provider, Review, ServiceCategory, apiRequest } from "@/lib/api";
+import { Account, Booking, Review, apiRequest } from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
-import { FormField } from "@/shared/ui/form-field";
-import { Input } from "@/shared/ui/input";
 import { useToast } from "@/shared/ui/toast";
 
 const statusLabels: Record<Booking["status"], string> = {
@@ -21,11 +18,6 @@ const statusLabels: Record<Booking["status"], string> = {
   COMPLETED: "Đã hoàn thành",
   CANCELLED: "Đã hủy",
 };
-const serviceCategories: ServiceCategory[] = [
-  { id: "cleaning", name: "Dọn dẹp nhà", description: "" },
-  { id: "repair", name: "Sửa chữa gia đình", description: "" },
-];
-
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
@@ -35,15 +27,6 @@ export function HistoryPage() {
   const toast = useToast();
   const [account, setAccount] = useState<Account | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [profile, setProfile] = useState<Provider | null>(null);
-  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
-  const [needsProviderProfile, setNeedsProviderProfile] = useState(false);
-  const [application, setApplication] = useState({
-    categoryIds: ["cleaning"],
-    address: "",
-    imageUrl: "",
-    description: "",
-  });
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewingBookingId, setReviewingBookingId] = useState<string | null>(null);
   const [reviewRating, setReviewRating] = useState("5");
@@ -67,33 +50,6 @@ export function HistoryPage() {
       const results = await apiRequest<Booking[]>("bookings/mine");
       setBookings(results);
       setReviews(await apiRequest<Review[]>("reviews/mine"));
-      if (current.role === "CUSTOMER") {
-        try {
-          setCustomerProfile(await apiRequest<CustomerProfile>("customer/profile"));
-        } catch (cause) {
-          if (cause instanceof Error && cause.message.includes("Hồ sơ khách hàng")) {
-            setCustomerProfile({
-              displayName: current.fullName,
-              phoneNumber: current.phoneNumber,
-              defaultAddress: "",
-            });
-          } else {
-            throw cause;
-          }
-        }
-      }
-      if (current.role === "PROVIDER") {
-        try {
-          setProfile(await apiRequest<Provider>("provider/profile"));
-          setNeedsProviderProfile(false);
-        } catch (cause) {
-          if (cause instanceof Error && cause.message.includes("chưa gửi hồ sơ")) {
-            setNeedsProviderProfile(true);
-          } else {
-            throw cause;
-          }
-        }
-      }
     } catch (cause) {
       if (cause instanceof Error && cause.message.includes("đăng nhập")) {
         router.replace("/login?next=/history");
@@ -165,33 +121,6 @@ export function HistoryPage() {
     }
   }
 
-  async function submitProviderProfile() {
-    setError("");
-    try {
-      const profile = await apiRequest<Provider>("provider/applications", {
-        method: "POST",
-        body: JSON.stringify(application),
-      });
-      setProfile(profile);
-      setNeedsProviderProfile(false);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không gửi được hồ sơ nhà cung cấp.");
-    }
-  }
-
-  async function submitCustomerProfile() {
-    if (!customerProfile) return;
-    setError("");
-    try {
-      setCustomerProfile(await apiRequest<CustomerProfile>("customer/profile", {
-        method: "PUT",
-        body: JSON.stringify(customerProfile),
-      }));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không cập nhật được hồ sơ khách hàng.");
-    }
-  }
-
   return (
     <main className={styles.style1}>
       <SiteHeader />
@@ -199,118 +128,6 @@ export function HistoryPage() {
         <p className={styles.style3}>Tài khoản</p>
         <h1 className={styles.style4}>Lịch sử hoạt động</h1>
         {account && <p className={styles.style5}>Xin chào {account.fullName} · {account.role === "CUSTOMER" ? "Khách hàng" : "Nhà cung cấp"}</p>}
-
-        {profile && (
-          <div className={styles.style6}>
-            <p className={styles.style7}>Hồ sơ nhà cung cấp</p>
-            <p className={styles.style8}>{profile.categories.map((category) => category.name).join(" · ")} · {profile.address}</p>
-            <p className={styles.style9}>
-              {profile.status === "PENDING" ? "Đang chờ Admin duyệt" : profile.status === "APPROVED" ? "Đã được duyệt" : "Hồ sơ chưa được duyệt"}
-            </p>
-          </div>
-        )}
-        {account?.role === "CUSTOMER" && customerProfile && (
-          <form
-            className={styles.style10}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitCustomerProfile();
-            }}
-          >
-            <h2 className={styles.style7}>Hồ sơ khách hàng</h2>
-            <label className={styles.style11}>
-              Tên hiển thị
-              <input required maxLength={120} value={customerProfile.displayName}
-                onChange={(event) => setCustomerProfile({ ...customerProfile, displayName: event.target.value })}
-                className={styles.style12} />
-            </label>
-            <label className={styles.style11}>
-              Số điện thoại
-              <input required type="tel" value={customerProfile.phoneNumber}
-                onChange={(event) => setCustomerProfile({ ...customerProfile, phoneNumber: event.target.value })}
-                className={styles.style12} />
-            </label>
-            <label className={styles.style11}>
-              Địa chỉ mặc định
-              <input required maxLength={500} value={customerProfile.defaultAddress}
-                onChange={(event) => setCustomerProfile({ ...customerProfile, defaultAddress: event.target.value })}
-                className={styles.style12} />
-            </label>
-            <button className={styles.style13}>
-              Lưu hồ sơ
-            </button>
-          </form>
-        )}
-        {account?.role === "PROVIDER" && needsProviderProfile && (
-          <section className={styles.style14}>
-            <h2 className={styles.style15}>Hoàn tất hồ sơ nhà cung cấp</h2>
-            <p className={styles.style8}>Hồ sơ cần được Admin duyệt trước khi khách hàng có thể tìm thấy bạn.</p>
-            <form className={styles.style16} onSubmit={(event) => {
-              event.preventDefault();
-              void submitProviderProfile();
-            }}>
-              <fieldset>
-                <legend className={styles.style17}>Dịch vụ bạn cung cấp</legend>
-                <div className={styles.style18}>
-                  {serviceCategories.map((category) => (
-                    <label key={category.id} className={styles.style19}>
-                      <input
-                        type="checkbox"
-                        checked={application.categoryIds.includes(category.id)}
-                        onChange={() => setApplication((current) => {
-                          if (current.categoryIds.includes(category.id) && current.categoryIds.length === 1) return current;
-                          return {
-                            ...current,
-                            categoryIds: current.categoryIds.includes(category.id)
-                              ? current.categoryIds.filter((item) => item !== category.id)
-                              : [...current.categoryIds, category.id],
-                          };
-                        })}
-                      />
-                      {category.name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <FormField htmlFor="provider-application-address" label="Địa chỉ/khu vực hoạt động">
-                <Input
-                  id="provider-application-address"
-                  required
-                  maxLength={500}
-                  value={application.address}
-                  icon={<MapPin />}
-                  onChange={(event) => setApplication({ ...application, address: event.target.value })}
-                />
-              </FormField>
-              <FormField htmlFor="provider-application-image" label="Liên kết ảnh đại diện (HTTPS)">
-                <Input
-                  id="provider-application-image"
-                  required
-                  type="url"
-                  pattern="https://.+"
-                  value={application.imageUrl}
-                  icon={<ImageIcon />}
-                  onChange={(event) => setApplication({ ...application, imageUrl: event.target.value })}
-                />
-              </FormField>
-              <FormField htmlFor="provider-application-description" label="Giới thiệu dịch vụ">
-                <div className="group relative">
-                  <Sparkles aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted transition-colors group-focus-within:text-brand-600" />
-                  <textarea
-                    id="provider-application-description"
-                    required
-                    maxLength={1000}
-                    rows={3}
-                    value={application.description}
-                    onChange={(event) => setApplication({ ...application, description: event.target.value })}
-                    className="w-full resize-y rounded-md border border-border bg-surface py-3 pl-11 pr-3.5 text-base text-text outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-                  />
-                </div>
-              </FormField>
-              <button type="submit" className={styles.style20}>Gửi hồ sơ chờ duyệt</button>
-            </form>
-          </section>
-        )}
 
         {error && <p role="alert" className={styles.style21}>{error}</p>}
         {loading ? (

@@ -33,4 +33,28 @@ describe('booking history', () => {
     await user.click(screen.getByRole('button', { name: 'Xác nhận hủy' }))
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('bookings/booking-1/cancel', expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ reason: 'Tôi cần đổi kế hoạch hôm nay' }) })))
   })
+
+  it('keeps customer profile management separate from booking history', async () => {
+    render(<HistoryPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Lịch sử hoạt động' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Hồ sơ khách hàng' })).not.toBeInTheDocument()
+    expect(apiRequest).not.toHaveBeenCalledWith('customer/profile')
+  })
+
+  it('keeps provider profile management separate from booking history', async () => {
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === 'me') return { id: 'provider-1', role: 'PROVIDER', fullName: 'Minh' }
+      if (path === 'bookings/mine') return []
+      if (path === 'reviews/mine') return []
+      return {}
+    })
+
+    render(<HistoryPage />)
+
+    expect(await screen.findByRole('heading', { name: 'Lịch sử hoạt động' })).toBeInTheDocument()
+    expect(screen.queryByText('Hồ sơ nhà cung cấp')).not.toBeInTheDocument()
+    expect(apiRequest).not.toHaveBeenCalledWith('provider/profile')
+    expect(apiRequest).not.toHaveBeenCalledWith('provider/applications', expect.anything())
+  })
 })

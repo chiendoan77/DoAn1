@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, Wrench, Sparkles, CalendarCheck, Headphones, X } from "lucide-react";
 import { useSession } from "@/shared/state/session";
+import { supportEmailComposeUrl } from "@/shared/support";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 
 export function SiteHeader() {
@@ -43,6 +44,7 @@ export function SiteHeader() {
       : [
           { href: "/#services", label: "Dịch vụ" },
           { href: "/history", label: "Lịch hẹn" },
+          { href: "/account", label: "Hồ sơ cá nhân" },
           { href: "/notifications", label: "Thông báo" },
         ];
 
@@ -86,7 +88,7 @@ export function SiteHeader() {
               <CalendarCheck className="h-5 w-5" /> Đơn đặt lịch
             </Link>
           )}
-          <a href="mailto:support@nhatot.vn" className="hidden min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-muted hover:bg-brand-50 xl:flex">
+          <a href={supportEmailComposeUrl} target="_blank" rel="noopener noreferrer" className="hidden min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-muted hover:bg-brand-50 xl:flex">
             <Headphones className="h-5 w-5" /> Hỗ trợ
           </a>
           {account ? (
@@ -164,8 +166,8 @@ export function SiteHeader() {
           <p className="px-2 py-1 text-sm font-bold">{account.fullName}</p>
           <p className="px-2 pb-3 text-xs text-muted">{account.email}</p>
           <Link href="/history" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-brand-50">Lịch hẹn</Link>
-          {account.role === "CUSTOMER" && <Link href="/history" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-brand-50">Hồ sơ cá nhân</Link>}
-          {account.role === "PROVIDER" && <Link href="/history" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-brand-50">Hồ sơ nhà cung cấp</Link>}
+          {account.role === "CUSTOMER" && <Link href="/account" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-brand-50">Hồ sơ cá nhân</Link>}
+          {account.role === "PROVIDER" && <Link href="/provider/profile" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-brand-50">Hồ sơ nhà cung cấp</Link>}
           <button type="button" onClick={() => setLogoutOpen(true)} className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-danger hover:bg-danger-bg">
             <LogOut className="h-4 w-4" /> Đăng xuất
           </button>

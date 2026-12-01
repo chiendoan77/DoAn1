@@ -1,12 +1,19 @@
 # Changelog
 
+## 2026-12-01 — Tách hồ sơ khách hàng khỏi lịch sử hoạt động
+
+- Thêm trang `/account` để khách hàng xem và cập nhật hồ sơ riêng; `/history` chỉ còn lịch hẹn, thao tác đặt lịch và đánh giá. Hồ sơ nhà cung cấp tiếp tục quản lý tại `/provider/profile`.
+- Liên kết hỗ trợ mở màn hình soạn thư Gmail tới `support@nhatot.vn` trong tab mới thay vì phụ thuộc ứng dụng xử lý `mailto:` của hệ điều hành. Người dùng cần đăng nhập Gmail để gửi; chưa gửi hoặc kiểm chứng email thực tế.
+- Bổ sung kiểm thử hồi quy cho trang hồ sơ, tách hồ sơ khỏi lịch sử và liên kết hỗ trợ.
+- Xác minh frontend: lint, typecheck, production build đều pass; Vitest 51/51 trên 12 test files. Container frontend healthy, trang chủ trả HTTP 200 và `/account` chuyển khách chưa đăng nhập tới trang login. Không đụng tới volume/database.
+
 ## 2026-12-01 — Giai đoạn 5: Xác minh tích hợp và chốt tài liệu
 
-- Chạy lại `mvn test` toàn reactor: BUILD SUCCESS, 62/62 tests; frontend lint, typecheck, Vitest 42/42 và production build đều pass.
+- Chạy lại `mvn test` toàn reactor: BUILD SUCCESS, 62/62 tests; frontend lint, typecheck, Vitest 51/51 trên 12 test files và production build đều pass.
 - `docker compose --profile mail up --build -d` thành công trên project cô lập mới với thông tin DB tạm thời nhất quán; 14 container khởi động, các container có healthcheck đều healthy. Gateway, frontend và Mailpit trả HTTP 200.
 - Xác minh password-reset qua SMTP Mailpit: nhận email, reset mật khẩu, đăng nhập bằng mật khẩu mới và từ chối token đã dùng lần hai.
 - Ghi nhận luồng đăng ký/duyệt provider và gói, hoàn tất/hủy booking, gửi và Admin ẩn review, inbox/email notification; cập nhật 6 ảnh mới và bộ ảnh 13 trạng thái. Screenshot capture chạy lại 1/1; cảnh báo hydration ban đầu không tái hiện.
-- Playwright E2E chạy 2/2 pass và teardown/CLI thoát mã 0 ở cả local lẫn `CI=true`. Lần chạy lại stack cũ trước đó lỗi xác thực MySQL do credential không được giữ; volume cũ không bị xóa, còn stack xác minh mới dùng project/volume riêng.
+- Hai Playwright E2E test body báo pass nhưng teardown không kết thúc sạch; trạng thái xác minh tổng thể là **NOT_RUN**, không tính là đạt. Lần chạy lại stack cũ trước đó lỗi xác thực MySQL do credential không được giữ; volume cũ không bị xóa, còn stack xác minh mới dùng project/volume riêng.
 
 ## 2026-12-01 — Giai đoạn 4: Email demo và Notification SMTP
 

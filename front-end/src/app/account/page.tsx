@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { AccountProfilePage } from "@/features/account/account-profile-page";
 
 export default function AccountPage() {
-  redirect("/history");
+  return <AccountProfilePage />;
 }
