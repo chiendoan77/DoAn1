@@ -6,6 +6,7 @@
 - Thêm trường số điện thoại nullable bằng migration Profile V7; chỉ endpoint hồ sơ riêng của provider trả trường này, không thêm vào dữ liệu công khai.
 - Form gói dịch vụ lấy số điện thoại từ hồ sơ và khóa nhập thủ công; không cho tạo gói khi hồ sơ chưa có số điện thoại hoặc chưa được duyệt.
 - Xác minh: `mvn test` toàn reactor BUILD SUCCESS (65 tests); frontend lint/typecheck, Vitest 68/68 trên 16 test files và production build đều pass.
+- Rebuild Compose áp dụng Flyway V7 lên schema MySQL đang dùng; Profile và frontend healthy, homepage HTTP 200. Không xóa database volume.
 
 ## 2026-12-02 — Hiển thị lỗi validation khi tạo gói dịch vụ
 
