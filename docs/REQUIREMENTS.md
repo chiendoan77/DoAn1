@@ -20,7 +20,7 @@ Trạng thái **Đã xác nhận** phản ánh quyết định người dùng đ
 | BOOK-FR-003 | Mỗi khách tối đa hai booking đang mở cùng danh mục; lần hai chờ Admin duyệt, lần ba bị chặn. | Đã xác nhận; REQUESTED/PENDING_ADMIN_REVIEW/ACCEPTED tính quota |
 | BOOK-FR-004 | Admin tra cứu và xử lý booking theo quyền. | Đã xác nhận trong MVP |
 | PAY-FR-001 | Payment service cung cấp nhiều provider adapters có thể hoạt động đồng thời. | Đã xác nhận kiến trúc; gateway/flow cụ thể còn mở |
-| FEEDBACK-FR-001 | Khách hàng và provider đánh giá nhau sau khi booking hoàn tất, tối đa một review mỗi bên/booking. | Đã xác nhận; Review service/outbox có, sửa/xóa/moderation còn mở |
+| FEEDBACK-FR-001 | Khách hàng và provider đánh giá nhau sau khi booking hoàn tất, tối đa một review mỗi bên/booking. | Đã xác nhận; Review service/outbox và Admin moderation đã triển khai; quy tắc sửa/xóa còn mở |
 | SUPPORT-FR-001 | Khách hàng gửi khiếu nại và theo dõi xử lý. | Chưa xác nhận MVP |
 | NOTIFY-FR-001 | Gửi thông báo khi booking đổi trạng thái quan trọng. | `BookingCompleted` và package in-app notifications có; email/push/SMS còn mở |
 

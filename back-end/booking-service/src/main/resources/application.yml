@@ -31,7 +31,7 @@ security:
 service:
   api-keys:
     profile: ${BOOKING_PROFILE_API_KEY:}
-    marketplace: ${MARKETPLACE_BOOKING_API_KEY:}
+    review: ${REVIEW_BOOKING_API_KEY:}
     catalog: ${BOOKING_CATALOG_API_KEY:}
 
 services:

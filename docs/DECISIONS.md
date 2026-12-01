@@ -34,7 +34,7 @@
 
 - **Trạng thái:** Người dùng đã chọn.
 - **Quyết định:** Khách hàng và provider đánh giá nhau sau khi booking hoàn tất; mỗi bên tối đa một review cho mỗi booking.
-- **Còn mở:** Edit/delete/moderation. Ownership đã được chốt tại DEC-008.
+- **Còn mở:** Edit/delete. Admin moderation đã được triển khai theo yêu cầu bổ sung; ownership đã được chốt tại DEC-008.
 
 ## DEC-007 — Slot overlap và booking lặp
 

@@ -68,9 +68,11 @@
 | PATCH | `/api/provider/bookings/{bookingId}/status` | PROVIDER được gán | `{status}`; trạng thái hợp lệ gồm `ACCEPTED`, `REJECTED`, `COMPLETED`. |
 | POST | `/api/reviews` | Authenticated participant | `{bookingId, rating, comment?}`; Booking xác minh eligibility; rating 1–5. |
 | GET | `/api/reviews/mine` | Authenticated | Review của account hiện tại. |
+| GET | `/api/admin/reviews?page=0&size=20` | ADMIN | Danh sách review có phân trang, gồm trạng thái ẩn/hiện. |
+| PATCH | `/api/admin/reviews/{reviewId}/moderation` | ADMIN | `{hidden, reason}`; ẩn/hiện review, lý do bắt buộc. |
 | GET | `/api/notifications/mine` | Authenticated | Inbox in-app; field liên kết booking/package có thể null. |
 
-Booking kiểm tra slot overlap; booking thứ hai cùng customer/category chờ Admin (`PENDING_ADMIN_REVIEW`) và giữ quota/slot, lần ba bị chặn. Admin xem booking mở trước đó rồi approve/reject; khách có thể hủy khi chờ. Slot timezone/boundaries và complaint workflow/context riêng còn mở. Reschedule, review moderation và notification read/delete chưa triển khai.
+Booking kiểm tra slot overlap; booking thứ hai cùng customer/category chờ Admin (`PENDING_ADMIN_REVIEW`) và giữ quota/slot, lần ba bị chặn. Admin xem booking mở trước đó rồi approve/reject; khách có thể hủy khi chờ. Slot timezone/boundaries và complaint workflow/context riêng còn mở. Reschedule và notification read/delete chưa triển khai.
 
 ## Payment
 
@@ -82,7 +84,7 @@ Payment service chỉ có adapter-registry skeleton. Chưa có endpoint tạo/tr
 |---|---|---|
 | Booking → Catalog | `GET /internal/catalog/packages/{id}` | Service API key; chỉ trả package hợp lệ để tạo booking. |
 | Booking → Profile | Provider eligibility lookup | Service API key; xác minh provider/category/account. |
-| Review → Booking | `GET /internal/bookings/{bookingId}/review-eligibility?reviewerAccountId=...&reviewerRole=...` | Service API key; completion, participant và target verification. |
+| Review → Booking | `GET /internal/bookings/{bookingId}/review-eligibility?reviewerAccountId=...&reviewerRole=...` | `REVIEW_BOOKING_API_KEY` must be configured identically in Review and Booking; verifies completion, participant and target. |
 | Profile → Identity | `GET /internal/accounts/{accountId}/status` | Service API key; xác minh account active. |
 | Marketplace → Profile/Review | Legacy export endpoints `/internal/migration/provider-profiles`, `/internal/migration/reviews` | Migration key; chỉ phục vụ import/đối soát legacy. |
 

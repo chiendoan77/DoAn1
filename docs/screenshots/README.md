@@ -11,6 +11,12 @@
 | 5 | [Đăng nhập](./login.png) | `/login` | Form đăng nhập |
 | 6 | [ADMIN duyệt hồ sơ](./admin-provider-approval.png) | `/admin/providers` | Danh sách hồ sơ chờ duyệt |
 | 7 | [Xác nhận duyệt](./admin-provider-approval-confirm.png) | `/admin/providers` | Hộp thoại xác nhận duyệt hồ sơ |
+| 8 | [ADMIN kiểm duyệt đánh giá](./admin-reviews.png) | `/admin/reviews` | Danh sách đánh giá cần kiểm duyệt |
+| 9 | [ADMIN quản lý tài khoản](./admin-accounts.png) | `/admin/accounts` | Tài khoản và trạng thái |
+| 10 | [ADMIN tra cứu lịch hẹn](./admin-bookings.png) | `/admin/bookings` | Danh sách lịch hẹn |
+| 11 | [Lịch sử hoạt động](./history.png) | `/history` | Lịch hẹn và hồ sơ khách hàng |
+| 12 | [Hồ sơ nhà cung cấp](./provider-profile.png) | `/provider/profile` | Hồ sơ và trạng thái phê duyệt |
+| 13 | [Quên mật khẩu](./forgot-password.png) | `/forgot-password` | Form yêu cầu gửi hướng dẫn đặt lại mật khẩu |
 
 ## Xem nhanh
 
@@ -33,3 +39,17 @@
 ![Màn hình ADMIN duyệt hồ sơ nhà cung cấp](./admin-provider-approval.png)
 
 ![Hộp thoại xác nhận duyệt hồ sơ](./admin-provider-approval-confirm.png)
+
+### Quản trị và tài khoản
+
+![Màn hình ADMIN kiểm duyệt đánh giá](./admin-reviews.png)
+
+![Màn hình ADMIN quản lý tài khoản](./admin-accounts.png)
+
+![Màn hình ADMIN tra cứu lịch hẹn](./admin-bookings.png)
+
+![Lịch sử hoạt động khách hàng](./history.png)
+
+![Hồ sơ nhà cung cấp](./provider-profile.png)
+
+![Form quên mật khẩu](./forgot-password.png)

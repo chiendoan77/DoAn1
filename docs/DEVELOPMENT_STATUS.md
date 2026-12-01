@@ -43,14 +43,13 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 
 ## Kiểm thử và xác minh
 
-- **Docker Compose runtime & RabbitMQ:** Toàn bộ 13 containers khởi động thành công và healthy (MAN-013). Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana đã được cấu hình credential `admin / admin123`.
-- Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn test` toàn reactor tại G4: BUILD SUCCESS, 62 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
+- **Docker Compose runtime & RabbitMQ:** Project cô lập G5 được build và khởi động cùng profile `mail`: 14 containers chạy; mọi container có healthcheck đều healthy. Gateway health, frontend và Mailpit trả HTTP 200. Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana đã được cấu hình credential `admin / admin123`.
+- Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn test` toàn reactor mới nhất: BUILD SUCCESS, 62 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
 - Số test theo module: API Gateway 7, Identity 13, Profile 12, Catalog 7, Review 4, Booking 7 (gồm 2 contract tests), Notification 12; không có failure/error/skip. Mail health indicator bị tắt vì SMTP là kênh tùy chọn, không phải readiness dependency.
-- Frontend G4: lint và typecheck pass; Vitest 42/42 trên 10 test files. [TEST_CASES.csv](./TEST_CASES.csv) là sổ theo dõi test cases; browser/runtime/SMTP evidence được ghi riêng theo từng case.
+- Frontend G5: lint, typecheck, Vitest 42/42 trên 10 test files và production build đều pass; screenshot capture chạy 1/1, tạo bộ 13 ảnh. [TEST_CASES.csv](./TEST_CASES.csv) là sổ theo dõi test cases; browser/runtime/SMTP evidence được ghi riêng theo từng case.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
-- Frontend lint/typecheck lần audit pass; production build trước audit đã pass với 18 routes. Chưa build lại routes mới vì tiến trình Next.js khác giữ `.next/capture-server.err.log` (EBUSY).
-- Vitest: lần kiểm tra audit chạy 29 tests, 29 PASS; gồm auth forms, UI dùng chung, booking, Admin account/booking và password reset forms.
-- Playwright Chromium E2E: hai test body (booking mock và redirect khi truy cập Admin không đăng nhập) đều báo pass; runner/Next dev server không kết thúc sau 45 giây và bị ngắt, nên CLI exit status/teardown không được xác minh. Screenshot capture chạy đạt 1/1 và tạo ảnh tại `docs/screenshots/` (2026-11-30).
+- Production build frontend G5 pass; các route mới được biên dịch cùng ứng dụng.
+- Playwright Chromium E2E: hai test body (booking mock và redirect khi truy cập Admin không đăng nhập) báo pass, nhưng runner/Next dev server không kết thúc sau 45 giây; CLI exit status/teardown chưa được xác minh nên các case này vẫn là `NOT_RUN`. Screenshot capture chạy đạt 1/1 và tạo 13 ảnh tại `docs/screenshots/` (2026-12-01).
 - k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server cục bộ (2026-11-30). Đây là kiểm tra response trang web, không đo backend hay production capacity. CI chạy smoke trên production build frontend sau mỗi push/PR; k6 booking-load chưa được tích hợp vào CI.
 
 ## Chưa triển khai hoặc chưa xác minh
@@ -61,7 +60,7 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - Next.js Proxy cần `JWT_PUBLIC_KEY_BASE64`; Compose lấy giá trị từ `.env`. Khi chưa cấu hình public key, protected route trả 503 fail-closed thay vì tin JWT chưa xác minh.
 - Slot overlap và repeat quota/hold đã được chốt và triển khai theo DEC-007. Slot timezone/boundaries và complaint workflow/context riêng còn mở; xem OQ-005/010/017.
 - Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright chỉ xác minh UI với API mock, chưa xác minh tích hợp backend thực.
-- Full runtime Compose, MySQL migration rehearsal, production deployment, và runtime Prometheus/Grafana/Jaeger chưa được xác minh.
+- Compose runtime đã được xác minh trên project cô lập với profile `mail`; MySQL migration rehearsal, production deployment, và runtime metrics/tracing qua Prometheus/Grafana/Jaeger chưa được xác minh.
 - Chưa có baseline/capacity benchmark thực tế cho backend hoặc production; k6 hiện đo response trang frontend, không gửi booking.
 
 Không xem cấu hình, route hoặc skeleton là bằng chứng feature đã hoàn tất; các policy booking còn mở vẫn cần chốt/triển khai riêng.

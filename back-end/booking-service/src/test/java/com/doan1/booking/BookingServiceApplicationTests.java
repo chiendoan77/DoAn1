@@ -48,11 +48,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.flyway.enabled=false",
         "app.outbox.enabled=false",
         "service.api-keys.profile=test-booking-profile-key",
-        "service.api-keys.marketplace=internal-marketplace-booking-api-key-for-tests"
+        "service.api-keys.review=internal-review-booking-api-key-for-tests"
 })
 @AutoConfigureMockMvc
 class BookingServiceApplicationTests {
-    private static final String MARKETPLACE_BOOKING_API_KEY = "internal-marketplace-booking-api-key-for-tests";
+    private static final String REVIEW_BOOKING_API_KEY = "internal-review-booking-api-key-for-tests";
 
     @DynamicPropertySource
     static void jwtKeys(DynamicPropertyRegistry registry) {
@@ -141,7 +141,7 @@ class BookingServiceApplicationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status", is("ACCEPTED")));
         mockMvc.perform(get("/internal/bookings/" + bookingId + "/review-eligibility")
-                        .header("X-Service-Api-Key", MARKETPLACE_BOOKING_API_KEY)
+                        .header("X-Service-Api-Key", REVIEW_BOOKING_API_KEY)
                         .param("reviewerAccountId", customerId.toString())
                         .param("reviewerRole", "CUSTOMER"))
                 .andExpect(status().isOk())
@@ -157,14 +157,14 @@ class BookingServiceApplicationTests {
         org.junit.jupiter.api.Assertions.assertEquals(1, outboxEvents.count());
 
         mockMvc.perform(get("/internal/bookings/" + bookingId + "/review-eligibility")
-                        .header("X-Service-Api-Key", MARKETPLACE_BOOKING_API_KEY)
+                        .header("X-Service-Api-Key", REVIEW_BOOKING_API_KEY)
                         .param("reviewerAccountId", customerId.toString())
                         .param("reviewerRole", "CUSTOMER"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eligible", is(true)))
                 .andExpect(jsonPath("$.targetRole", is("PROVIDER")));
         mockMvc.perform(get("/internal/bookings/" + bookingId + "/review-eligibility")
-                        .header("X-Service-Api-Key", MARKETPLACE_BOOKING_API_KEY)
+                        .header("X-Service-Api-Key", REVIEW_BOOKING_API_KEY)
                         .param("reviewerAccountId", providerAccountId.toString())
                         .param("reviewerRole", "PROVIDER"))
                 .andExpect(status().isOk())
