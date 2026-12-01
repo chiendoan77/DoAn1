@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Account, CustomerProfile, Provider, ServiceCategory, apiRequest } from "@/lib/api";
 import { AuthLayout } from "@/shared/layout/auth-layout";
+import { useSession } from "@/shared/state/session";
 import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
 import { Input } from "@/shared/ui/input";
@@ -34,6 +35,7 @@ const categories: ServiceCategory[] = [
 
 export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
   const router = useRouter();
+  const { refresh } = useSession();
   const [role, setRole] = useState<"CUSTOMER" | "PROVIDER">(defaultRole);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -124,6 +126,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
           password: form.password,
         }),
       });
+      if (mode === "login") await refresh();
 
       if (mode === "register" && role === "PROVIDER") {
         const profile = await apiRequest<Provider>("provider/applications", {

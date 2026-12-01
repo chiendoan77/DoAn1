@@ -2,7 +2,7 @@
 
 ## 2026-12-01 — Đưa người dùng về trang chủ sau đăng nhập
 
-- Đăng nhập thành công mặc định điều hướng CUSTOMER/PROVIDER về trang chủ; vẫn ưu tiên đường dẫn `next` hợp lệ, ADMIN tiếp tục vào `/admin/providers`.
+- Sau đăng nhập, cập nhật SessionProvider để header nhận đúng trạng thái tài khoản; CUSTOMER/PROVIDER mặc định về trang chủ, vẫn ưu tiên đường dẫn `next` hợp lệ, ADMIN tiếp tục vào `/admin/providers`.
 - Thêm kiểm thử hồi quy cho điều hướng sau đăng nhập và giữ `next` hợp lệ. Frontend lint, typecheck, production build đều pass; Vitest 60/60 trên 14 test files.
 
 ## 2026-12-01 — Loại bỏ request phiên 401 và CSS preload thừa

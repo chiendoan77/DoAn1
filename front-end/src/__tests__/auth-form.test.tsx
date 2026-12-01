@@ -25,6 +25,11 @@ vi.mock('@/lib/api', () => ({
   apiRequest: (...args: unknown[]) => mockApiRequest(...args),
 }))
 
+const mockRefresh = vi.fn()
+vi.mock('@/shared/state/session', () => ({
+  useSession: () => ({ refresh: mockRefresh }),
+}))
+
 import { AuthForm } from '../features/auth/auth-form'
 
 // helper: lấy password input bằng id
@@ -83,6 +88,7 @@ describe('AuthForm — mode login', () => {
     await waitFor(() => {
       expect(mockPush).toHaveBeenCalledWith('/')
     })
+    expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
   it('giữ lại đường dẫn next hợp lệ sau khi đăng nhập', async () => {
