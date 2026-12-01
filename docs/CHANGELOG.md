@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Đồng bộ API key nội bộ
+
+- Thay toàn bộ 7 khóa nội bộ local đang dùng bằng giá trị ngẫu nhiên đúng 32 ký tự; các biến môi trường ở hai đầu của từng cặp được xác minh khớp nhau. Cập nhật `.env.example` dùng placeholder 32 ký tự và hướng dẫn yêu cầu mọi khóa dài tối thiểu 32 ký tự.
+- Recreate Identity, Profile, Catalog, Booking, Review và Notification; cả sáu service healthy. Probe các API nội bộ xác nhận khóa hợp lệ vượt qua bước xác thực. Không thay đổi database hoặc volume; chưa xác minh gửi email SMTP.
+- Xác minh `docker compose config -q`, backend `mvn test` (62/62), frontend lint/typecheck và Vitest (60/60) đều thành công.
+
 ## 2026-12-01 — Sửa khóa nội bộ Catalog–Profile
 
 - Khóa placeholder `CATALOG_PROFILE_API_KEY` dài 29 ký tự, không đạt yêu cầu tối thiểu 32 ký tự của Profile; cập nhật `.env.example` và hướng dẫn cấu hình.

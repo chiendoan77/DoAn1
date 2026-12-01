@@ -11,7 +11,7 @@ Toàn bộ secret và thông tin xác thực đã được chuyển thành biế
 - **Database (MySQL):** `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`. Mặc định không còn cho phép root password rỗng (`MYSQL_ALLOW_EMPTY_PASSWORD`).
 - **Message Broker & Monitoring:** `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`.
 - **JWT Keypair:** `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64` (RS256 3072-bit sinh theo hướng dẫn tại [SECURITY.md](./SECURITY.md)).
-- **Inter-Service API Keys:** Khóa bảo vệ giao tiếp trực tiếp giữa các service (`PROFILE_IDENTITY_API_KEY`, `CATALOG_PROFILE_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.). `PROFILE_IDENTITY_API_KEY` và `CATALOG_PROFILE_API_KEY` phải dài ít nhất 32 ký tự, cùng giá trị ở cả hai service tham gia; thay placeholder trong `.env` trước khi chạy.
+- **Inter-Service API Keys:** Mỗi khóa bảo vệ một giao tiếp nội bộ riêng (`PROFILE_IDENTITY_API_KEY`, `CATALOG_PROFILE_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.) và phải dài ít nhất 32 ký tự. Dùng cùng một giá trị ở hai service của từng cặp, nhưng không dùng chung khóa giữa các cặp; thay toàn bộ placeholder trong `.env` trước khi chạy.
 - **Tắt Seed demo mặc định:** Hệ thống tắt mặc định toàn bộ dữ liệu mẫu / bootstrap account (`BOOTSTRAP_ADMIN_ENABLED=false`). Khi cần khởi tạo tài khoản quản trị viên cho môi trường phát triển cục bộ, bật `BOOTSTRAP_ADMIN_ENABLED=true` và cung cấp đầy đủ `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (tối thiểu 12 ký tự) và `BOOTSTRAP_ADMIN_FULL_NAME` trong `.env`.
 - **Email:** Password reset và Notification email đều tắt mặc định. SMTP credentials và `NOTIFICATION_IDENTITY_API_KEY` chỉ đặt trong `.env`, không commit. API password reset không trả token trong response.
 
@@ -21,7 +21,7 @@ Mailpit chạy riêng trong Docker profile `mail`, không được bật mặc �
 
 1. Tạo `.env` từ `.env.example`; giữ `PASSWORD_RESET_EMAIL_ENABLED=false` và `NOTIFICATION_EMAIL_ENABLED=false` cho tới khi cấu hình xong.
 2. Với SMTP local, đặt `IDENTITY_SMTP_HOST=mailpit`, `IDENTITY_SMTP_PORT=1025`, `IDENTITY_SMTP_AUTH=false`, `IDENTITY_SMTP_STARTTLS=false`. Notification dùng các biến `NOTIFICATION_SMTP_*` tương ứng.
-3. Nếu bật Notification email, sinh một khóa nội bộ riêng (32 byte ngẫu nhiên) và đặt cùng giá trị vào `NOTIFICATION_IDENTITY_API_KEY`; bật `NOTIFICATION_EMAIL_ENABLED=true`. Không dùng lại `PROFILE_IDENTITY_API_KEY`.
+3. Nếu bật Notification email, sinh một khóa nội bộ riêng (ít nhất 32 ký tự ngẫu nhiên) và đặt cùng giá trị vào `NOTIFICATION_IDENTITY_API_KEY`; bật `NOTIFICATION_EMAIL_ENABLED=true`. Không dùng lại `PROFILE_IDENTITY_API_KEY`.
 4. Khởi động stack với `docker compose --profile mail up --build -d`. Mailpit chỉ bind vào loopback máy local:
    - SMTP: `localhost:1025`
    - Inbox: `http://localhost:8025`
