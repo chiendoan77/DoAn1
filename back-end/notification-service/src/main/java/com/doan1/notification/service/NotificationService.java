@@ -4,6 +4,8 @@ import com.doan1.notification.channel.NotificationChannel;
 import com.doan1.notification.dto.NotificationResponse;
 import com.doan1.notification.entity.Notification;
 import com.doan1.notification.repository.NotificationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.PageRequest;
@@ -13,6 +15,7 @@ import java.util.UUID;
 
 @Service
 public class NotificationService {
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
     private final NotificationRepository notifications;
     private final List<NotificationChannel> channels;
@@ -69,7 +72,9 @@ public class NotificationService {
                 if (channel.isEnabled()) {
                     channel.send(recipientId, recipientRole, title, content);
                 }
-            } catch (Exception ignored) {
+            } catch (RuntimeException exception) {
+                log.warn("Notification delivery through {} channel failed ({}).",
+                        channel.name(), exception.getClass().getSimpleName());
             }
         }
     }

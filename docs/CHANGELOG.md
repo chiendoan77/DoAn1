@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Giai đoạn 4: Email demo và Notification SMTP
+
+- Thêm Mailpit vào Compose profile `mail` (mặc định không chạy), bind SMTP 1025 và inbox 8025 vào loopback; cấu hình SMTP Identity/Notification và hướng dẫn Gmail App Password chỉ ở dạng placeholder.
+- Thêm Identity internal API chỉ trả email, bảo vệ bằng `NOTIFICATION_IDENTITY_API_KEY` riêng; Notification tra cứu qua HTTP có timeout, gửi plain-text SMTP và retry tối đa 3 lần. Lỗi email được log, không làm mất inbox notification; email vẫn opt-in.
+- Kiểm chứng trên stack Compose cô lập: password-reset email tới Mailpit, reset token được chấp nhận và login bằng mật khẩu mới thành công; sự kiện BookingCompleted gửi hai email qua Identity lookup tới Mailpit.
+- Xác minh `mvn test` BUILD SUCCESS, 62/62 backend tests; frontend lint/typecheck pass và Vitest 42/42. `docker compose --profile mail config -q` hợp lệ, Mailpit không được liệt kê khi profile tắt.
+
 ## 2026-12-01 — Giai đoạn 3: Bảo vệ route và error boundaries frontend
 
 - Thêm Next.js Proxy xác minh chữ ký JWT RS256, issuer, audience, hạn dùng và role trước khi render route Admin, Provider, lịch sử và tài khoản; refresh token được rotation qua helper BFF hiện có và token vẫn chỉ nằm trong HttpOnly cookies.
@@ -55,8 +62,8 @@
 ## 2026-11-29 — Giai đoạn 4: Thông báo ngoài ứng dụng
 
 - **NotificationChannel Interface:** Thêm interface `NotificationChannel` (`name()`, `isEnabled()`, `send(...)`) trong `notification-service` cho phép cắm nhiều kênh thông báo ra bên ngoài mà không phá vỡ logic lưu trữ thông báo nội bộ.
-- **EmailNotificationChannel & MailHog Compatibility:** Triển khai kênh thông báo email `EmailNotificationChannel`, cấu hình bật/tắt linh hoạt qua biến môi trường `NOTIFICATION_EMAIL_ENABLED`, hỗ trợ host, port (mặc định tương thích cổng 1025 của sandbox MailHog) và địa chỉ người gửi. Tự động chuyển tiếp thông báo sự kiện lịch hẹn (`BookingCompleted`, `BookingCancelled`) và gói dịch vụ ra kênh email khi được kích hoạt.
-- **Kiểm thử tự động:** Bổ sung unit tests `NotificationChannelTests` xác minh thông báo được chuyển tiếp chính xác đến các kênh đang bật và bỏ qua các kênh đang tắt. Nâng tổng số backend tests lên 49/49 tests PASS 100%.
+- **Trạng thái lúc đó:** `EmailNotificationChannel` mới là placeholder; bật `NOTIFICATION_EMAIL_ENABLED` chưa gửi SMTP. Kết nối tra cứu Identity, gửi thư và demo Mailpit được triển khai sau trong mục Giai đoạn 4 ngày 2026-12-01.
+- **Kiểm thử tự động:** Unit test lúc đó chỉ xác minh dispatch tới adapter đang bật; không phải bằng chứng gửi thư ngoài ứng dụng.
 
 ## 2026-11-29 — Giai đoạn 3: Tài khoản, đánh giá, tìm kiếm nâng cao
 

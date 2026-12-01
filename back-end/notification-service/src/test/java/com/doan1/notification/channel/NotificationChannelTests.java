@@ -40,15 +40,21 @@ class NotificationChannelTests {
     }
 
     @Test
-    void emailChannelReportsMissingDeliveryWhenEnabledAndSkipsWhenDisabled() {
-        EmailNotificationChannel enabledChannel = new EmailNotificationChannel(true);
-        org.junit.jupiter.api.Assertions.assertTrue(enabledChannel.isEnabled());
-        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
-                enabledChannel.send(UUID.randomUUID(), "CUSTOMER", "Test Subject", "Test Content"));
+    void keepsInboxNotificationWhenAnOptionalChannelFails() {
+        NotificationRepository repository = mock(NotificationRepository.class);
+        NotificationChannel failingChannel = mock(NotificationChannel.class);
+        when(failingChannel.isEnabled()).thenReturn(true);
+        when(failingChannel.name()).thenReturn("TEST");
+        doThrow(new IllegalStateException("delivery failed"))
+                .when(failingChannel).send(any(), any(), any(), any());
+        NotificationService service = new NotificationService(repository, List.of(failingChannel));
+        UUID eventId = UUID.randomUUID();
 
-        EmailNotificationChannel disabledChannel = new EmailNotificationChannel(false);
-        org.junit.jupiter.api.Assertions.assertFalse(disabledChannel.isEnabled());
-        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() ->
-                disabledChannel.send(UUID.randomUUID(), "CUSTOMER", "Test Subject", "Test Content"));
+        when(repository.existsByEventId(eventId)).thenReturn(false);
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.saveBookingNotification(
+                eventId, UUID.randomUUID(), "CUSTOMER", "BookingCompleted",
+                UUID.randomUUID(), "BOOKING", "Lịch hẹn đã hoàn tất."));
+
+        verify(repository).save(any(Notification.class));
     }
 }

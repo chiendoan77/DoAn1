@@ -13,7 +13,32 @@ Toàn bộ secret và thông tin xác thực đã được chuyển thành biế
 - **JWT Keypair:** `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64` (RS256 3072-bit sinh theo hướng dẫn tại [SECURITY.md](./SECURITY.md)).
 - **Inter-Service API Keys:** Khóa bảo vệ giao tiếp trực tiếp giữa các service (`PROFILE_IDENTITY_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.).
 - **Tắt Seed demo mặc định:** Hệ thống tắt mặc định toàn bộ dữ liệu mẫu / bootstrap account (`BOOTSTRAP_ADMIN_ENABLED=false`). Khi cần khởi tạo tài khoản quản trị viên cho môi trường phát triển cục bộ, bật `BOOTSTRAP_ADMIN_ENABLED=true` và cung cấp đầy đủ `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (tối thiểu 12 ký tự) và `BOOTSTRAP_ADMIN_FULL_NAME` trong `.env`.
-- **Password reset email:** Tính năng gửi mã reset mặc định tắt. Chỉ bật `PASSWORD_RESET_EMAIL_ENABLED=true` sau khi cấu hình `IDENTITY_SMTP_HOST`, `IDENTITY_SMTP_PORT`, `IDENTITY_SMTP_AUTH`, `IDENTITY_SMTP_STARTTLS`, `IDENTITY_SMTP_USERNAME`, `IDENTITY_SMTP_PASSWORD`, `IDENTITY_SMTP_FROM` và `PUBLIC_APP_URL` trong `.env`; không commit SMTP credentials. API không trả token trong response. Email notification của Notification service hiện chưa gửi SMTP.
+- **Email:** Password reset và Notification email đều tắt mặc định. SMTP credentials và `NOTIFICATION_IDENTITY_API_KEY` chỉ đặt trong `.env`, không commit. API password reset không trả token trong response.
+
+## Thử email local với Mailpit
+
+Mailpit chạy riêng trong Docker profile `mail`, không được bật mặc định. Từ repository root:
+
+1. Tạo `.env` từ `.env.example`; giữ `PASSWORD_RESET_EMAIL_ENABLED=false` và `NOTIFICATION_EMAIL_ENABLED=false` cho tới khi cấu hình xong.
+2. Với SMTP local, đặt `IDENTITY_SMTP_HOST=mailpit`, `IDENTITY_SMTP_PORT=1025`, `IDENTITY_SMTP_AUTH=false`, `IDENTITY_SMTP_STARTTLS=false`. Notification dùng các biến `NOTIFICATION_SMTP_*` tương ứng.
+3. Nếu bật Notification email, sinh một khóa nội bộ riêng (32 byte ngẫu nhiên) và đặt cùng giá trị vào `NOTIFICATION_IDENTITY_API_KEY`; bật `NOTIFICATION_EMAIL_ENABLED=true`. Không dùng lại `PROFILE_IDENTITY_API_KEY`.
+4. Khởi động stack với `docker compose --profile mail up --build -d`. Mailpit chỉ bind vào loopback máy local:
+   - SMTP: `localhost:1025`
+   - Inbox: `http://localhost:8025`
+5. Bật `PASSWORD_RESET_EMAIL_ENABLED=true`, đăng ký hoặc dùng tài khoản local có email, mở `http://localhost:3000/forgot-password`, gửi yêu cầu quên mật khẩu. Mở Mailpit để đọc thư và theo liên kết đặt mật khẩu mới.
+6. Để kiểm tra email thông báo, bật `NOTIFICATION_EMAIL_ENABLED=true` sau khi cấu hình service key; phát sinh một sự kiện nghiệp vụ có notification và kiểm tra email trong cùng Inbox.
+
+Có thể tạo khóa service trong PowerShell (đầu ra chỉ để điền vào `.env` local):
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+$rng.Dispose()
+```
+
+Gmail SMTP dùng `smtp.gmail.com:587`, `AUTH=true`, `STARTTLS=true`; điền username và **Google App Password** vào các biến Identity/Notification tương ứng. Không dùng mật khẩu Gmail thường và không đưa App Password vào Git.
 
 ## Khởi động và theo dõi
 

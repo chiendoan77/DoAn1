@@ -35,6 +35,16 @@ services:
     networks:
       - backend
 
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    profiles:
+      - mail
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks:
+      - backend
+
   jaeger:
     image: jaegertracing/all-in-one:1.63.0
     ports:
@@ -85,6 +95,7 @@ services:
       JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:-doan1-local-profile-identity-key-change-me}
+      NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:-}
       BOOTSTRAP_ADMIN_ENABLED: ${BOOTSTRAP_ADMIN_ENABLED:-false}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
@@ -92,7 +103,7 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
       BOOTSTRAP_ADMIN_FULL_NAME: ${BOOTSTRAP_ADMIN_FULL_NAME:-Quản trị Nhà Tốt}
       PASSWORD_RESET_EMAIL_ENABLED: ${PASSWORD_RESET_EMAIL_ENABLED:-false}
-      IDENTITY_SMTP_HOST: ${IDENTITY_SMTP_HOST:-localhost}
+      IDENTITY_SMTP_HOST: ${IDENTITY_SMTP_HOST:-mailpit}
       IDENTITY_SMTP_PORT: ${IDENTITY_SMTP_PORT:-1025}
       IDENTITY_SMTP_USERNAME: ${IDENTITY_SMTP_USERNAME:-}
       IDENTITY_SMTP_PASSWORD: ${IDENTITY_SMTP_PASSWORD:-}
@@ -282,12 +293,26 @@ services:
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      IDENTITY_SERVICE_URL: http://identity-service:8081
+      NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:-}
+      NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
+      NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-no-reply@nhatot.vn}
+      NOTIFICATION_EMAIL_MAX_ATTEMPTS: ${NOTIFICATION_EMAIL_MAX_ATTEMPTS:-3}
+      NOTIFICATION_EMAIL_RETRY_DELAY_MS: ${NOTIFICATION_EMAIL_RETRY_DELAY_MS:-250}
+      NOTIFICATION_SMTP_HOST: ${NOTIFICATION_SMTP_HOST:-mailpit}
+      NOTIFICATION_SMTP_PORT: ${NOTIFICATION_SMTP_PORT:-1025}
+      NOTIFICATION_SMTP_USERNAME: ${NOTIFICATION_SMTP_USERNAME:-}
+      NOTIFICATION_SMTP_PASSWORD: ${NOTIFICATION_SMTP_PASSWORD:-}
+      NOTIFICATION_SMTP_AUTH: ${NOTIFICATION_SMTP_AUTH:-false}
+      NOTIFICATION_SMTP_STARTTLS: ${NOTIFICATION_SMTP_STARTTLS:-false}
     ports:
       - "127.0.0.1:${NOTIFICATION_PORT:-8087}:8087"
     depends_on:
       mysql:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      identity-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8087/actuator/health || exit 1"]

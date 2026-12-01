@@ -3,6 +3,20 @@ server:
 spring:
   application:
     name: notification-service
+  mail:
+    host: ${NOTIFICATION_SMTP_HOST:localhost}
+    port: ${NOTIFICATION_SMTP_PORT:1025}
+    username: ${NOTIFICATION_SMTP_USERNAME:}
+    password: ${NOTIFICATION_SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${NOTIFICATION_SMTP_AUTH:false}
+          starttls:
+            enable: ${NOTIFICATION_SMTP_STARTTLS:false}
+          connectiontimeout: 3000
+          timeout: 3000
+          writetimeout: 3000
   datasource:
     url: ${NOTIFICATION_DB_URL:jdbc:mysql://localhost:3306/doan1_notification?serverTimezone=UTC}
     username: ${DB_USERNAME:root}
@@ -33,8 +47,21 @@ notification:
   channels:
     email:
       enabled: ${NOTIFICATION_EMAIL_ENABLED:false}
+      from: ${NOTIFICATION_EMAIL_FROM:no-reply@nhatot.vn}
+      retry:
+        max-attempts: ${NOTIFICATION_EMAIL_MAX_ATTEMPTS:3}
+        delay-ms: ${NOTIFICATION_EMAIL_RETRY_DELAY_MS:250}
+services:
+  identity:
+    url: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+service:
+  api-keys:
+    identity: ${NOTIFICATION_IDENTITY_API_KEY:}
 
 management:
+  health:
+    mail:
+      enabled: false
   tracing:
     sampling:
       probability: ${TRACING_SAMPLING_PROBABILITY:0.1}

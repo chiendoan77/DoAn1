@@ -13,8 +13,9 @@ Public API đi qua Gateway. Token được frontend gửi tới BFF; password ha
 | GET | `/api/me` | Authenticated | Trả account DTO hiện tại. |
 | GET | `/api/admin/users?page=0&size=20` | ADMIN | Trang tài khoản với trạng thái và ngày tạo; không trả password hash hay refresh tokens; `size` tối đa 100. |
 | PATCH | `/api/admin/users/{accountId}/status` | ADMIN | Body `{ "status": "ACTIVE|SUSPENDED", "reason": "..." }`; ghi audit khi status đổi. |
-| GET | `/internal/accounts/{accountId}/status` | Profile API key | Trả active status; endpoint không qua Gateway. |
+| GET | `/internal/accounts/{accountId}/status` | `PROFILE_IDENTITY_API_KEY` | Trả account status; endpoint không qua Gateway. |
+| GET | `/internal/accounts/{accountId}/email` | `NOTIFICATION_IDENTITY_API_KEY` | Chỉ trả `{ "email": "..." }` cho Notification service; endpoint không qua Gateway. |
 
-Login từ chối account không ACTIVE. JWT dùng RS256 với `JWT_PRIVATE_KEY_BASE64` ở Identity và `JWT_PUBLIC_KEY_BASE64` ở Gateway/services; token có issuer/audience, access TTL mặc định 900 giây và refresh TTL mặc định 30 ngày. Logout xóa Admin không lập tức vô hiệu access JWT đã phát; token này vẫn có thể được service xác minh chữ ký đến khi hết TTL. Profile gọi internal status endpoint với API key riêng.
+Login từ chối account không ACTIVE. JWT dùng RS256 với `JWT_PRIVATE_KEY_BASE64` ở Identity và `JWT_PUBLIC_KEY_BASE64` ở Gateway/services; token có issuer/audience, access TTL mặc định 900 giây và refresh TTL mặc định 30 ngày. Logout xóa Admin không lập tức vô hiệu access JWT đã phát; token này vẫn có thể được service xác minh chữ ký đến khi hết TTL. Profile và Notification dùng hai service API key riêng cho các endpoint nội bộ; không expose các key này ra frontend.
 
 Bootstrap Admin tùy chọn bằng `BOOTSTRAP_ADMIN_ENABLED` và các biến `BOOTSTRAP_ADMIN_*`. Admin logout thu hồi mọi refresh session của tài khoản đó nhưng không xóa account. Email/phone verification chưa triển khai. Password reset cần cấu hình SMTP Identity và `PUBLIC_APP_URL` trước khi bật.

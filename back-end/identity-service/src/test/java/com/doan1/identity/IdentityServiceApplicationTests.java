@@ -42,7 +42,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.flyway.enabled=false",
         "identity.password-reset-email.enabled=true",
         "management.health.mail.enabled=false",
-        "service.api-keys.profile=profile-internal-key-for-identity-tests"
+        "service.api-keys.profile=profile-internal-key-for-identity-tests",
+        "service.api-keys.notification=notification-internal-key-for-identity-tests"
 })
 @AutoConfigureMockMvc
 class IdentityServiceApplicationTests {
@@ -213,6 +214,27 @@ class IdentityServiceApplicationTests {
 
         mockMvc.perform(get("/internal/accounts/" + account.getId() + "/status"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sharesOnlyAccountEmailWithNotificationServiceApiKey() throws Exception {
+        Account account = accounts.save(new Account(
+                "notification-recipient@example.com", "+84903334444",
+                "notification_recipient", "Notification Recipient", "test-hash", Role.CUSTOMER));
+
+        mockMvc.perform(get("/internal/accounts/" + account.getId() + "/email"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/internal/accounts/" + account.getId() + "/email")
+                        .header("X-Service-Api-Key", "profile-internal-key-for-identity-tests"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/internal/accounts/" + account.getId() + "/email")
+                        .header("X-Service-Api-Key", "notification-internal-key-for-identity-tests"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email", is("notification-recipient@example.com")))
+                .andExpect(jsonPath("$.id").doesNotExist())
+                .andExpect(jsonPath("$.phoneNumber").doesNotExist());
     }
 
     @Test
