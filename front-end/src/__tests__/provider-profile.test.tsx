@@ -89,6 +89,31 @@ describe("provider profile management", () => {
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
 
+  it("shows the profile photo and approval notice in an accessible summary", async () => {
+    await renderPage();
+
+    const photo = await screen.findByRole("img", { name: "Ảnh hồ sơ nhà cung cấp" });
+    const summary = screen.getByRole("complementary", { name: "Tên hồ sơ hiện tại" });
+    expect(summary).toContainElement(photo);
+    expect(await screen.findByRole("status")).toHaveTextContent("Hồ sơ đã được phê duyệt");
+  });
+
+  it("shows rejection feedback in an accessible status notice", async () => {
+    const rejectionReason = "Vui lòng bổ sung thông tin khu vực hoạt động.";
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return account;
+      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "provider/profile") {
+        return { ...profile, status: "REJECTED", rejectionReason };
+      }
+      return {};
+    });
+
+    await renderPage();
+
+    expect(await screen.findByRole("status")).toHaveTextContent(rejectionReason);
+  });
+
   it("uses the registered account phone when a legacy profile has no phone", async () => {
     mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
       if (path === "me") return account;
@@ -113,6 +138,10 @@ describe("provider profile management", () => {
       target: { value: "https://example.com/new-provider.jpg" },
     });
 
+    expect(screen.getByRole("heading", { name: "Tên mới" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Ảnh hồ sơ nhà cung cấp" }))
+      .toHaveAttribute("src", "https://example.com/new-provider.jpg");
+
     const form = screen.getByLabelText(/Tên nhà cung cấp/).closest("form");
     expect(form).toBeValid();
     fireEvent.click(screen.getByRole("button", { name: "Lưu và gửi duyệt lại" }));
@@ -129,7 +158,7 @@ describe("provider profile management", () => {
       phoneNumber: "0987654321",
       imageUrl: "https://example.com/new-provider.jpg",
     });
-    expect(await screen.findByText("Hồ sơ đang chờ duyệt (PENDING)")).toBeInTheDocument();
+    expect(await screen.findByText("Hồ sơ đang chờ Admin duyệt")).toBeInTheDocument();
   });
 
   it("treats a missing profile as an application form, not a login failure", async () => {

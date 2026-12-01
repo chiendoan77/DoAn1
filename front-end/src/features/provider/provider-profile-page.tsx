@@ -9,7 +9,17 @@ import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { SafeImage } from "@/shared/ui/safe-image";
 import { useToast } from "@/shared/ui/toast";
-import { ArrowLeft, AlertTriangle, CheckCircle, Clock, XCircle } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Briefcase,
+  CheckCircle,
+  Clock,
+  Image as ImageIcon,
+  MapPin,
+  Phone,
+  XCircle,
+} from "lucide-react";
 
 type ProfileFormData = {
   fullName: string;
@@ -162,243 +172,311 @@ export function ProviderProfilePage() {
     }
   }
 
+  const statusNotice = loading
+    ? {
+        className: styles.noticeInfo,
+        icon: <Clock aria-hidden="true" />,
+        label: "Đang tải",
+        title: "Đang tải hồ sơ",
+        message: "Vui lòng đợi trong giây lát.",
+        detail: "",
+      }
+    : !profile
+      ? {
+          className: styles.noticeInfo,
+          icon: <ImageIcon aria-hidden="true" />,
+          label: "Bắt đầu",
+          title: "Hoàn thiện hồ sơ nhà cung cấp",
+          message: "Cập nhật thông tin để khách hàng hiểu rõ dịch vụ của bạn.",
+          detail: "",
+        }
+      : profile.status === "APPROVED"
+        ? {
+            className: styles.noticeApproved,
+            icon: <CheckCircle aria-hidden="true" />,
+            label: "Đã duyệt",
+            title: "Hồ sơ đã được phê duyệt",
+            message: "Hồ sơ đang hiển thị với khách hàng và có thể nhận yêu cầu đặt lịch.",
+            detail: "",
+          }
+        : profile.status === "PENDING"
+          ? {
+              className: styles.noticePending,
+              icon: <Clock aria-hidden="true" />,
+              label: "Đang xét duyệt",
+              title: "Hồ sơ đang chờ Admin duyệt",
+              message: "Hồ sơ tạm ẩn khỏi tìm kiếm công khai trong thời gian xét duyệt.",
+              detail: "",
+            }
+          : {
+              className: styles.noticeRejected,
+              icon: <XCircle aria-hidden="true" />,
+              label: "Cần cập nhật",
+              title: "Hồ sơ cần chỉnh sửa",
+              message: "Hãy xem lại thông tin và gửi hồ sơ để Admin duyệt lại.",
+              detail: profile.rejectionReason
+                ? `Lý do từ Admin: ${profile.rejectionReason}`
+                : "Admin chưa cung cấp lý do cụ thể.",
+            };
+
+  const selectedCategoryNames = categories
+    .filter((category) => form.categoryIds.includes(category.id))
+    .map((category) => category.name);
+
   return (
     <div className={styles.container}>
       <SiteHeader />
       <main className={styles.wrapper}>
-        <Link href="/provider/packages" className={styles.backLink}>
-          <ArrowLeft className="h-4 w-4" />
-          <span>Về quản lý gói dịch vụ</span>
-        </Link>
+        <header className={styles.pageHeader}>
+          <Link href="/provider/packages" className={styles.backLink}>
+            <ArrowLeft aria-hidden="true" />
+            <span>Về quản lý gói dịch vụ</span>
+          </Link>
+          <p className={styles.badgeHeader}>Nhà cung cấp dịch vụ</p>
+          <h1 className={styles.title}>Hồ sơ nhà cung cấp</h1>
+          <p className={styles.subtitle}>
+            Cập nhật thông tin giới thiệu, hình ảnh và khu vực hoạt động của bạn.
+          </p>
+        </header>
 
-        <p className={styles.badgeHeader}>Nhà cung cấp dịch vụ</p>
-        <h1 className={styles.title}>Hồ sơ nhà cung cấp</h1>
-        <p className={styles.subtitle}>
-          Quản lý thông tin giới thiệu, danh mục hoạt động và trạng thái phê duyệt của bạn.
-        </p>
-
-        {error && <div className={styles.errorBox}>{error}</div>}
-
-        {profile && (
-          <>
-            {profile.status === "REJECTED" && (
-              <div className={styles.rejectedBox}>
-                <div className="flex items-start gap-3">
-                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#b91c1c]" />
-                  <div>
-                    <h2 className="font-semibold text-[#b91c1c]">Hồ sơ đã bị từ chối phê duyệt</h2>
-                    <p className="mt-1">
-                      {profile.rejectionReason
-                        ? `Lý do từ chối từ Quản trị viên: "${profile.rejectionReason}"`
-                        : "Quản trị viên chưa cung cấp lý do cụ thể. Vui lòng kiểm tra lại thông tin và cập nhật hồ sơ."}
-                    </p>
-                    <p className="mt-1 text-xs opacity-80">
-                      Hãy chỉnh sửa lại các thông tin chưa phù hợp bên dưới và nhấn &quot;Lưu và gửi duyệt lại&quot;.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {profile.status === "PENDING" && (
-              <div className={styles.pendingBox}>
-                <div className="flex items-start gap-3">
-                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#1e40af]" />
-                  <div>
-                    <h2 className="font-semibold text-[#1e40af]">Hồ sơ đang chờ duyệt (PENDING)</h2>
-                    <p className="mt-1">
-                      Hồ sơ của bạn đã được gửi tới Ban quản trị. Trong thời gian chờ xét duyệt, hồ sơ tạm ẩn khỏi danh sách tìm kiếm công khai.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {profile.status === "APPROVED" && (
-              <div className={styles.approvedBox}>
-                <div className="flex items-start gap-3">
-                  <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#166534]" />
-                  <div>
-                    <h2 className="font-semibold text-[#166534]">Hồ sơ đã được phê duyệt (APPROVED)</h2>
-                    <p className="mt-1">
-                      Hồ sơ của bạn đang hoạt động bình thường trên hệ thống và hiển thị cho khách hàng đặt lịch.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        <div className={styles.warningBox}>
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#9a3412]" />
-            <div>
-              <h2 className="font-semibold text-[#9a3412]">Quy định xét duyệt hồ sơ (DEC-009)</h2>
-              <p className="mt-1 text-xs sm:text-sm">
-                Mỗi khi bạn thực hiện cập nhật thông tin hồ sơ, hệ thống sẽ tự động chuyển trạng thái về <strong>Đang chờ duyệt (PENDING)</strong>. Toàn bộ hồ sơ sẽ tạm thời ẩn khỏi tìm kiếm công khai cho đến khi Quản trị viên duyệt lại.
-              </p>
+        <div className={styles.profileLayout}>
+          <aside className={styles.profileAside} aria-labelledby="provider-summary-title">
+            <div className={styles.imageFrame}>
+              <SafeImage
+                src={form.imageUrl}
+                alt="Ảnh hồ sơ nhà cung cấp"
+                className={styles.profileImage}
+              />
+              <span className={styles.imageLabel}>Ảnh hồ sơ</span>
             </div>
+            <div className={styles.profileSummary}>
+              <p className={styles.summaryEyebrow}>Hồ sơ hiển thị</p>
+              <h2 id="provider-summary-title" className={styles.profileName}>
+                {form.fullName || "Tên nhà cung cấp"}
+              </h2>
+              <p className={styles.profileIntro}>
+                Thông tin xem trước sẽ cập nhật khi bạn chỉnh sửa biểu mẫu.
+              </p>
+              <div className={styles.profileFacts}>
+                <div className={styles.profileFact}>
+                  <Phone aria-hidden="true" />
+                  <div>
+                    <span>Số liên hệ</span>
+                    <strong>{form.phoneNumber || "Chưa có số điện thoại"}</strong>
+                  </div>
+                </div>
+                <div className={styles.profileFact}>
+                  <MapPin aria-hidden="true" />
+                  <div>
+                    <span>Khu vực hoạt động</span>
+                    <strong>{form.address || "Chưa cập nhật địa chỉ"}</strong>
+                  </div>
+                </div>
+                <div className={styles.profileFact}>
+                  <Briefcase aria-hidden="true" />
+                  <div>
+                    <span>Dịch vụ</span>
+                    <strong>
+                      {selectedCategoryNames.length > 0
+                        ? selectedCategoryNames.join(", ")
+                        : "Chưa chọn danh mục"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div className={styles.profileContent}>
+            <section
+              className={`${styles.statusNotice} ${statusNotice.className}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className={styles.noticeIcon}>{statusNotice.icon}</span>
+              <div className={styles.noticeContent}>
+                <span className={styles.noticeLabel}>{statusNotice.label}</span>
+                <h2>{statusNotice.title}</h2>
+                <p>{statusNotice.message}</p>
+                {statusNotice.detail && <p className={styles.noticeDetail}>{statusNotice.detail}</p>}
+              </div>
+            </section>
+
+            {error && (
+              <div className={styles.errorBox} role="alert">
+                <AlertTriangle aria-hidden="true" />
+                <p>{error}</p>
+              </div>
+            )}
+
+            {profile?.status === "APPROVED" && (
+              <aside className={styles.policyNotice} aria-labelledby="approval-policy-title">
+                <AlertTriangle aria-hidden="true" />
+                <div>
+                  <h2 id="approval-policy-title">Lưu ý khi cập nhật hồ sơ</h2>
+                  <p>
+                    Theo quy định xét duyệt, lưu thay đổi sẽ chuyển hồ sơ về trạng thái chờ duyệt
+                    (PENDING) và tạm ẩn hồ sơ cho đến khi Admin duyệt lại.
+                  </p>
+                </div>
+              </aside>
+            )}
+
+            <section className={styles.formCard} aria-labelledby="profile-form-title" aria-busy={loading}>
+              <div className={styles.formHeader}>
+                <div>
+                  <p className={styles.formEyebrow}>Thông tin của bạn</p>
+                  <h2 id="profile-form-title">
+                    {profile ? "Chỉnh sửa hồ sơ" : "Tạo hồ sơ nhà cung cấp"}
+                  </h2>
+                </div>
+                <span className={styles.requiredNote}>* Bắt buộc</span>
+              </div>
+
+              {loading ? (
+                <div className={styles.loadingState}>
+                  <span className={styles.loadingBar} />
+                  <span className={styles.loadingBar} />
+                  <span className={styles.loadingBar} />
+                  <p>Đang tải thông tin hồ sơ...</p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className={styles.formGrid}>
+                  <div className={styles.field}>
+                    <label htmlFor="provider-full-name" className={styles.label}>
+                      Tên nhà cung cấp <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="provider-full-name"
+                      type="text"
+                      required
+                      maxLength={120}
+                      value={form.fullName}
+                      onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                      className={styles.input}
+                      placeholder="Tên hiển thị với khách hàng"
+                    />
+                  </div>
+
+                  <div className={styles.field}>
+                    <label htmlFor="provider-phone-number" className={styles.label}>
+                      Số điện thoại liên hệ <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="provider-phone-number"
+                      type="tel"
+                      required
+                      maxLength={32}
+                      pattern="(?=(?:\D*\d){8,15}\D*$)[+0-9() .-]{8,32}"
+                      title="Nhập 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."
+                      value={form.phoneNumber}
+                      onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+                      className={styles.input}
+                      aria-describedby="provider-phone-help"
+                    />
+                    <span id="provider-phone-help" className={styles.fieldHint}>
+                      Số đã đăng ký được dùng sẵn nếu hồ sơ cũ chưa có số.
+                    </span>
+                  </div>
+
+                  <div className={`${styles.field} ${styles.fieldWide}`}>
+                    <span className={styles.label} id="provider-category-label">
+                      Danh mục dịch vụ cung cấp <span aria-hidden="true">*</span>
+                    </span>
+                    <div className={styles.categoryGroup} role="group" aria-labelledby="provider-category-label">
+                      {categories.map((cat) => {
+                        const selected = form.categoryIds.includes(cat.id);
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleCategory(cat.id)}
+                            className={`${styles.categoryButton} ${
+                              selected
+                                ? styles.categoryButtonSelected
+                                : styles.categoryButtonUnselected
+                            }`}
+                          >
+                            {cat.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <span className={styles.fieldHint}>
+                      Chọn những dịch vụ bạn có thể phục vụ.
+                    </span>
+                  </div>
+
+                  <div className={`${styles.field} ${styles.fieldWide}`}>
+                    <label htmlFor="address" className={styles.label}>
+                      Khu vực phục vụ <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="address"
+                      type="text"
+                      required
+                      value={form.address}
+                      onChange={(e) => setForm({ ...form, address: e.target.value })}
+                      className={styles.input}
+                      placeholder="Ví dụ: Quận Cầu Giấy, Hà Nội"
+                      maxLength={500}
+                    />
+                  </div>
+
+                  <div className={`${styles.field} ${styles.fieldWide}`}>
+                    <label htmlFor="imageUrl" className={styles.label}>
+                      URL hình ảnh đại diện / cơ sở <span aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="imageUrl"
+                      type="url"
+                      required
+                      value={form.imageUrl}
+                      onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                      className={styles.input}
+                      placeholder="https://example.com/avatar.jpg"
+                      maxLength={2048}
+                      aria-describedby="provider-image-help"
+                    />
+                    <span id="provider-image-help" className={styles.fieldHint}>
+                      Ảnh xem trước nằm bên trái; dùng ảnh rõ nét, phù hợp với dịch vụ của bạn.
+                    </span>
+                  </div>
+
+                  <div className={`${styles.field} ${styles.fieldWide}`}>
+                    <label htmlFor="description" className={styles.label}>
+                      Giới thiệu kinh nghiệm và dịch vụ <span aria-hidden="true">*</span>
+                    </label>
+                    <textarea
+                      id="description"
+                      required
+                      rows={4}
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      className={styles.textarea}
+                      placeholder="Giới thiệu năng lực, kinh nghiệm, cam kết chất lượng..."
+                      maxLength={1000}
+                    />
+                  </div>
+
+                  <div className={`${styles.actions} ${styles.fieldWide}`}>
+                    <button type="button" onClick={() => router.back()} className={styles.cancelBtn}>
+                      Hủy bỏ
+                    </button>
+                    <button type="submit" disabled={saving} className={styles.submitBtn}>
+                      {saving
+                        ? "Đang lưu..."
+                        : profile
+                          ? "Lưu và gửi duyệt lại"
+                          : "Gửi hồ sơ đăng ký"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
           </div>
         </div>
-
-        <section className={styles.card}>
-          <h2 className={styles.cardTitle}>
-            {profile ? "Chỉnh sửa thông tin hồ sơ" : "Tạo hồ sơ nhà cung cấp"}
-          </h2>
-
-          {loading ? (
-            <p className="mt-6 text-sm text-[#6c7971]">Đang tải thông tin hồ sơ...</p>
-          ) : (
-            <form onSubmit={handleSubmit} className={styles.formGrid}>
-              <div>
-                <label htmlFor="provider-full-name" className={styles.label}>
-                  Tên nhà cung cấp <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="provider-full-name"
-                  type="text"
-                  required
-                  maxLength={120}
-                  value={form.fullName}
-                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                  className={styles.input}
-                  placeholder="Tên hiển thị với khách hàng"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="provider-phone-number" className={styles.label}>
-                  Số điện thoại liên hệ <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="provider-phone-number"
-                  type="tel"
-                  required
-                  maxLength={32}
-                  pattern="(?=(?:\D*\d){8,15}\D*$)[+0-9() .-]{8,32}"
-                  title="Nhập 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."
-                  value={form.phoneNumber}
-                  onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
-                  className={styles.input}
-                />
-                <span className="mt-1 block text-xs text-[#719071]">
-                  Thay đổi tên hoặc số điện thoại sẽ gửi lại toàn bộ hồ sơ để Admin duyệt.
-                </span>
-              </div>
-
-              <div>
-                <label className={styles.label}>
-                  Danh mục dịch vụ cung cấp <span className="text-red-500">*</span>
-                </label>
-                <div className={styles.categoryGroup}>
-                  {categories.map((cat) => {
-                    const selected = form.categoryIds.includes(cat.id);
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => toggleCategory(cat.id)}
-                        className={`${styles.categoryButton} ${
-                          selected
-                            ? styles.categoryButtonSelected
-                            : styles.categoryButtonUnselected
-                        }`}
-                      >
-                        {selected ? "✓ " : "+ "}
-                        {cat.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                <span className="mt-1 block text-xs text-[#719071]">
-                  Nhấp để chọn hoặc bỏ chọn danh mục bạn có thể phục vụ.
-                </span>
-              </div>
-
-              <div>
-                <label htmlFor="address" className={styles.label}>
-                  Địa chỉ hoạt động / Khu vực phục vụ <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="address"
-                  type="text"
-                  required
-                  value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
-                  className={styles.input}
-                  placeholder="Ví dụ: Quận Cầu Giấy, Hà Nội"
-                  maxLength={500}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="imageUrl" className={styles.label}>
-                  URL hình ảnh đại diện / cơ sở <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="imageUrl"
-                  type="url"
-                  required
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  className={styles.input}
-                  placeholder="https://example.com/avatar.jpg"
-                  maxLength={2048}
-                />
-                {form.imageUrl && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="h-16 w-16 overflow-hidden rounded-2xl border border-[#dce5dc]">
-                      <SafeImage
-                        src={form.imageUrl}
-                        alt="Preview"
-                        className="h-full w-full"
-                      />
-                    </div>
-                    <span className="text-xs text-[#6c7971]">Xem trước hình ảnh đại diện</span>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="description" className={styles.label}>
-                  Mô tả giới thiệu kinh nghiệm & dịch vụ <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  id="description"
-                  required
-                  rows={4}
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className={styles.textarea}
-                  placeholder="Giới thiệu năng lực, kinh nghiệm, cam kết chất lượng..."
-                  maxLength={1000}
-                />
-              </div>
-
-              <div className={styles.actions}>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className={styles.submitBtn}
-                >
-                  {saving
-                    ? "Đang lưu..."
-                    : profile
-                    ? "Lưu và gửi duyệt lại"
-                    : "Gửi hồ sơ đăng ký"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => router.back()}
-                  className={styles.cancelBtn}
-                >
-                  Hủy bỏ
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
       </main>
 
       <ConfirmDialog

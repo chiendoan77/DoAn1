@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 — Thiết kế lại hồ sơ nhà cung cấp
+
+- Bố trí ảnh xem trước, tên, số liên hệ, khu vực và danh mục ở cột riêng; biểu mẫu chỉnh sửa nằm bên cạnh trên desktop và xếp dọc trên màn hình nhỏ.
+- Thiết kế lại thông báo trạng thái duyệt, lý do từ chối, lỗi lưu và cảnh báo quy định duyệt lại theo từng trạng thái.
+- Xác minh: frontend lint/typecheck pass, Vitest 72/72; `next build --webpack` và Docker Compose production build pass. Frontend healthy, homepage HTTP 200.
+
 ## 2026-12-02 — Đồng bộ số điện thoại hồ sơ nhà cung cấp và gói dịch vụ
 
 - Cho phép provider sửa tên, số điện thoại và ảnh trong hồ sơ; thay đổi vẫn chuyển hồ sơ về `PENDING` và cần Admin duyệt lại.
