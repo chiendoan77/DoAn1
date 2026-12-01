@@ -149,6 +149,20 @@ class CatalogServiceIntegrationTests {
     }
 
     @Test
+    void reportsFieldErrorsForInvalidPackageCreation() throws Exception {
+        mvc.perform(post("/api/provider/packages")
+                        .header("Authorization", bearer(PROVIDER_A_ACCOUNT, "PROVIDER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createBody(null).replace("+84901234567", "1234")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Vui lòng kiểm tra lại thông tin gói dịch vụ."))
+                .andExpect(jsonPath("$.errors.providerPhone").value(
+                        "Số điện thoại cần 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."));
+
+        org.assertj.core.api.Assertions.assertThat(packages.count()).isZero();
+    }
+
+    @Test
     void exposesOpenApiAndSwaggerUi() throws Exception {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

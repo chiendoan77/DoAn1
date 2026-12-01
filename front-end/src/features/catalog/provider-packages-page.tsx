@@ -171,15 +171,28 @@ export function ProviderPackagesPage() {
             </label>
             <label className={styles.style11}>
               Giá cố định (VND)
-              <input required min="1" step="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className={styles.style12} />
+              <input required min="1" max={9999999999} step="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className={styles.style12} />
             </label>
             <label className={styles.style11}>
               Thời lượng (phút)
-              <input required min="1" step="1" type="number" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} className={styles.style12} />
+              <input required min="1" max={1440} step="1" type="number" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} className={styles.style12} />
             </label>
             <label className={styles.style13}>
               Số điện thoại hiển thị sau khi duyệt
-              <input required maxLength={24} value={form.providerPhone} onChange={(event) => setForm({ ...form, providerPhone: event.target.value })} className={styles.style12} />
+              <input
+                required
+                type="tel"
+                maxLength={32}
+                pattern="(?=(?:\D*\d){8,15}\D*$)[+0-9() .-]{8,32}"
+                title="Nhập 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."
+                aria-describedby="provider-phone-hint"
+                value={form.providerPhone}
+                onChange={(event) => setForm({ ...form, providerPhone: event.target.value })}
+                className={styles.style12}
+              />
+              <span id="provider-phone-hint" className={styles.style6}>
+                Nhập 8-15 chữ số; có thể dùng dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang.
+              </span>
             </label>
             <label className={styles.style13}>
               Mô tả

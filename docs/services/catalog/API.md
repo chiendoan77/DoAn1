@@ -25,4 +25,6 @@ Public API qua Gateway; provider/Admin routes yêu cầu JWT đúng role. Packag
 
 `price` là VND nguyên số, `providerPhone` bắt buộc. Stale `expectedVersion` trả conflict. Category IDs là string codes, không phải UUID.
 
+Body tạo/cập nhật gói không hợp lệ trả HTTP 400 theo Problem Detail, gồm `detail` và map `errors` theo tên field để client hiển thị lỗi cụ thể, ví dụ `{ "detail": "Vui lòng kiểm tra lại thông tin gói dịch vụ.", "errors": { "providerPhone": "Số điện thoại cần 8-15 chữ số." } }`.
+
 Internal package lookup uses `CATALOG_BOOKING_API_KEY`, which must match Booking's `BOOKING_CATALOG_API_KEY`; Booking uses this contract when creating a booking and stores package/price snapshots.

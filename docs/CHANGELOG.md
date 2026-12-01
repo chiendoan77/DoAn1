@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 — Hiển thị lỗi validation khi tạo gói dịch vụ
+
+- Catalog trả HTTP 400 với `detail` và lỗi theo từng trường cho request tạo/cập nhật gói không hợp lệ; thông báo validation của request tạo gói được Việt hóa.
+- Form provider giới hạn điện thoại, thời lượng và giá theo DTO Catalog, tránh gửi các giá trị chắc chắn bị từ chối.
+- Xác minh `mvn test` toàn reactor: 63/63; frontend lint/typecheck pass và Vitest 63/63 trên 15 test files. Chưa chạy lại production build.
+
 ## 2026-12-01 — Đồng bộ API key nội bộ
 
 - Thay toàn bộ 7 khóa nội bộ local đang dùng bằng giá trị ngẫu nhiên đúng 32 ký tự; các biến môi trường ở hai đầu của từng cặp được xác minh khớp nhau. Cập nhật `.env.example` dùng placeholder 32 ký tự và hướng dẫn yêu cầu mọi khóa dài tối thiểu 32 ký tự.
