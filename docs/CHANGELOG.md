@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Giai đoạn 1: Đồng bộ Gateway route với Catalog controller
+
+- Bỏ route `/api/admin/categories/**` vì Catalog hiện chỉ có Admin package moderation, không có Admin category controller.
+- Thêm regression test xác nhận route Admin packages còn hoạt động và route Admin categories không bị bắt nhầm; ghi bảng path ↔ controller trong API Gateway docs.
+- Xác minh `mvn clean test` toàn reactor: 56/56 PASS; frontend `npm run lint`, `npm run typecheck` và `npm test` đều pass (Vitest 29/29).
+
 ## 2026-11-30 — Xác minh backend sau khi cài Maven
 
 - Cài Apache Maven 3.10.2 cho user trên máy phát triển và chạy `mvn -f back-end/pom.xml test`: toàn reactor BUILD SUCCESS, 55/55 tests pass, không có failure/error/skip.

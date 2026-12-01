@@ -1,6 +1,8 @@
 package com.doan1.gateway;
 
 import com.doan1.security.test.JwtTestKeys;
+import org.springframework.cloud.gateway.route.Route;
+import org.springframework.cloud.gateway.route.RouteLocator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
@@ -9,8 +11,14 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import reactor.core.publisher.Mono;
 
 import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {})
@@ -23,6 +31,9 @@ class ApiGatewayApplicationTests {
 
     @Autowired
     private WebTestClient webTestClient;
+
+    @Autowired
+    private RouteLocator routeLocator;
 
     @LocalServerPort
     private int port;
@@ -64,6 +75,22 @@ class ApiGatewayApplicationTests {
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isForbidden();
+    }
+
+    @Test
+    void catalogGatewayRouteMatchesImplementedAdminPackagesButNotCategories() {
+        var routes = routeLocator.getRoutes().collectList().block();
+        org.junit.jupiter.api.Assertions.assertNotNull(routes);
+
+        Route catalogRoute = routes.stream()
+                .filter(route -> route.getId().equals("catalog-categories"))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(Mono.from(catalogRoute.getPredicate().apply(MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/admin/packages/pending").build()))).block());
+        assertFalse(Mono.from(catalogRoute.getPredicate().apply(MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/admin/categories").build()))).block());
     }
 
     @Test

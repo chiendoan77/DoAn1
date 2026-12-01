@@ -5,7 +5,7 @@
 - Public API entry point là API Gateway. Local base URL: `http://localhost:8080`; mọi path dưới đây được nối sau base URL.
 - Browser app gọi Next.js BFF; client/service bên ngoài gọi Gateway, không gọi trực tiếp microservice.
 - JSON request dùng `Content-Type: application/json`. API cần đăng nhập dùng `Authorization: Bearer <accessToken>`; service xác minh role và quyền sở hữu.
-- Path `/internal/**` là server-to-server only, không được expose qua Gateway. Payment route có thể được cấu hình nhưng chưa có transaction API.
+- Path `/internal/**` là server-to-server only, không được expose qua Gateway. Payment lifecycle/API chưa được triển khai và không có route qua Gateway.
 - API hiện chưa có version prefix `/v1`. Thay đổi contract phải được cập nhật ở API docs của service sở hữu.
 
 ## Identity & Access

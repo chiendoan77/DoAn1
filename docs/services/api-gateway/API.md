@@ -5,12 +5,13 @@ API Gateway local chạy ở `http://localhost:8080`. Đây là public entry poi
 | Path | Service đích | Ghi chú |
 |---|---|---|
 | `/api/auth/**`, `/api/me/**`, `/api/admin/users/**` | Identity | Đăng ký/đăng nhập, session, user status. |
-| `/api/services/*/providers/**`, `/api/services/providers/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**`, `/api/customer/profile/**` | Profile | Hồ sơ và provider lookup. |
-| `/api/services/categories`, `/api/catalog/**`, `/api/provider/packages/**`, `/api/admin/packages/**`, `/api/admin/categories/**` | Catalog | Danh mục/gói và moderation; từng endpoint cần đối chiếu controller tương ứng. |
-| `/api/reviews/**` | Review | Review service riêng. |
+| `/api/services/*/providers/**`, `/api/services/providers/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**`, `/api/customer/profile/**` | Profile | `ProfileController`, `CustomerProfileController`; provider lookup, profile và Admin approval/suspension/create. |
+| `/api/services/categories`, `/api/catalog/**` | Catalog | `ServiceCategoryAliasController`, `CatalogController`; public category/package browse. |
+| `/api/provider/packages/**` | Catalog | `ProviderPackageController`; provider package CRUD and submission. |
+| `/api/admin/packages/**` | Catalog | `AdminPackageController`; Admin package moderation. Catalog has no Admin category controller, so `/api/admin/categories/**` is intentionally not routed. |
+| `/api/reviews/**`, `/api/admin/reviews/**` | Review | `ReviewController`; customer/provider review operations and Admin moderation/listing. |
 | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | Booking | Booking và Admin tra cứu danh sách đã có; API Gateway yêu cầu JWT/role tương ứng. |
-| `/api/notifications/**` | Notification | In-app inbox. |
-| `/api/payments/**`, `/api/admin/payments/**` | Payment | Route cấu hình nhưng chưa có transaction API. |
+| `/api/notifications/**` | Notification | `NotificationController`; authenticated in-app inbox. |
 
 Gateway xác minh JWT RS256, issuer `doan1-identity` và audience `doan1-platform` cho protected prefixes; endpoint public tiếp tục cho phép anonymous. Domain service vẫn kiểm tra role và ownership. Route tồn tại không xác nhận endpoint/business workflow tồn tại.
 
