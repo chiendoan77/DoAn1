@@ -175,6 +175,41 @@ describe('AuthForm — mode register', () => {
     expect(document.getElementById('providerAddress')).toBeInTheDocument()
   })
 
+  it('gửi tên và số điện thoại hồ sơ khi đăng ký provider', async () => {
+    mockApiRequest
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ account: { role: 'PROVIDER' } })
+      .mockResolvedValueOnce({ status: 'PENDING' })
+    const user = userEvent.setup()
+    render(<AuthForm mode="register" defaultRole="PROVIDER" />)
+
+    await user.type(document.getElementById('fullName')!, 'Nguyen An')
+    await user.type(document.getElementById('username')!, 'nguyen.an')
+    await user.type(document.getElementById('email')!, 'provider@example.com')
+    await user.type(document.getElementById('phoneNumber')!, '0901234567')
+    await user.type(document.getElementById('providerAddress')!, 'Ha Noi')
+    await user.type(document.getElementById('imageUrl')!, 'https://example.com/provider.jpg')
+    await user.type(document.getElementById('description')!, 'Dich vu gia dinh')
+    await user.type(document.getElementById('password')!, 'Password123')
+    await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
+
+    await waitFor(() => {
+      expect(mockApiRequest).toHaveBeenCalledWith(
+        'provider/applications',
+        expect.objectContaining({
+          method: 'POST',
+          body: expect.stringContaining('"fullName":"Nguyen An"'),
+        })
+      )
+    })
+    const applicationCall = mockApiRequest.mock.calls.find(([path]) => path === 'provider/applications')
+    expect(JSON.parse(applicationCall?.[1]?.body ?? '{}')).toMatchObject({
+      fullName: 'Nguyen An',
+      phoneNumber: '0901234567',
+    })
+    expect(screen.getByRole('link', { name: 'Xem hồ sơ' })).toHaveAttribute('href', '/provider/profile')
+  })
+
   it('form đăng ký hiển thị nút Đăng ký và có đủ field bắt buộc', () => {
     const { container } = render(<AuthForm mode="register" defaultRole="CUSTOMER" />)
     // Các field bắt buộc phải có

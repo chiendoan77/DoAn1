@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProviderPackagesPage } from "@/features/catalog/provider-packages-page";
 
 const mocks = vi.hoisted(() => ({
@@ -8,7 +8,26 @@ const mocks = vi.hoisted(() => ({
   router: { replace: vi.fn() },
 }));
 
-vi.mock("@/lib/api", () => ({ apiRequest: mocks.apiRequest }));
+const providerProfile = {
+  id: "provider-profile",
+  fullName: "Nhà cung cấp",
+  phoneNumber: "0901234567",
+  categoryIds: ["cleaning"],
+  categories: [{ id: "cleaning", name: "Dọn dẹp", description: "" }],
+  address: "Hà Nội",
+  imageUrl: "https://example.com/provider.jpg",
+  description: "Dịch vụ nhà ở",
+  status: "APPROVED",
+  rating: 0,
+  reviewCount: 0,
+  demoData: false,
+  rejectionReason: null,
+};
+
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return { ...actual, apiRequest: mocks.apiRequest };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
@@ -31,19 +50,44 @@ describe("provider package creation validation", () => {
       if (path === "me") return { role: "PROVIDER" };
       if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
       if (path === "provider/packages/my?page=0&size=100") return { content: [] };
+      if (path === "provider/profile") return providerProfile;
       return {};
     });
   });
 
-  it("rejects phone numbers outside the Catalog API format", async () => {
+  it("uses the provider's profile phone as a read-only package value", async () => {
     await renderPage();
-    const phone = screen.getByRole("textbox", { name: /Số điện thoại hiển thị/ }) as HTMLInputElement;
-    const pattern = phone.getAttribute("pattern");
-    expect(pattern).toBe("(?=(?:\\D*\\d){8,15}\\D*$)[+0-9() .-]{8,32}");
-    const phonePattern = new RegExp(`^(?:${pattern})$`);
+    const phone = await screen.findByRole("textbox", { name: /Số điện thoại từ hồ sơ/ }) as HTMLInputElement;
 
-    expect(phonePattern.test("1234")).toBe(false);
-    expect(phonePattern.test("+84901234567")).toBe(true);
+    expect(phone).toHaveValue(providerProfile.phoneNumber);
+    expect(phone).toHaveAttribute("readonly");
+
+    fireEvent.change(screen.getByLabelText("Tên gói"), { target: { value: "Gói vệ sinh" } });
+    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), { target: { value: "150000" } });
+    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Vệ sinh nhà ở" } });
+    const form = screen.getByRole("button", { name: "Tạo bản nháp" }).closest("form");
+    fireEvent.submit(form!);
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith("provider/packages", expect.objectContaining({
+      method: "POST",
+      body: expect.stringContaining(`"providerPhone":"${providerProfile.phoneNumber}"`),
+    })));
+  });
+
+  it("prevents package creation when the provider profile has no phone number", async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { role: "PROVIDER" };
+      if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100") return { content: [] };
+      if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
+      return {};
+    });
+
+    await renderPage();
+
+    expect(await screen.findByRole("textbox", { name: /Số điện thoại từ hồ sơ/ })).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Tạo bản nháp" })).toBeDisabled();
   });
 
   it("rejects durations above the Catalog maximum", async () => {

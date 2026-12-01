@@ -4,7 +4,7 @@ import styles from "./provider-profile-page.module.css";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Account, Provider, ServiceCategory, apiRequest } from "@/lib/api";
+import { Account, ApiRequestError, OwnProviderProfile, ServiceCategory, apiRequest } from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { SafeImage } from "@/shared/ui/safe-image";
@@ -12,6 +12,8 @@ import { useToast } from "@/shared/ui/toast";
 import { ArrowLeft, AlertTriangle, CheckCircle, Clock, XCircle } from "lucide-react";
 
 type ProfileFormData = {
+  fullName: string;
+  phoneNumber: string;
   categoryIds: string[];
   address: string;
   imageUrl: string;
@@ -19,6 +21,8 @@ type ProfileFormData = {
 };
 
 const emptyFormData: ProfileFormData = {
+  fullName: "",
+  phoneNumber: "",
   categoryIds: [],
   address: "",
   imageUrl: "",
@@ -28,7 +32,7 @@ const emptyFormData: ProfileFormData = {
 export function ProviderProfilePage() {
   const router = useRouter();
   const toast = useToast();
-  const [profile, setProfile] = useState<Provider | null>(null);
+  const [profile, setProfile] = useState<OwnProviderProfile | null>(null);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [form, setForm] = useState<ProfileFormData>(emptyFormData);
   const [loading, setLoading] = useState(true);
@@ -41,32 +45,42 @@ export function ProviderProfilePage() {
     try {
       const account = await apiRequest<Account>("me");
       if (account.role !== "PROVIDER") {
-        router.replace("/login?next=/provider/profile");
+        router.replace(account.role === "CUSTOMER" ? "/account" : "/admin/providers");
         return;
       }
       const [catList, profileRes] = await Promise.all([
         apiRequest<ServiceCategory[]>("services/categories"),
-        apiRequest<Provider>("provider/profile").catch((err) => {
-          // If 404, provider hasn't created profile yet
-          if (err instanceof Error && err.message.includes("404")) {
+        apiRequest<OwnProviderProfile>("provider/profile").catch((err) => {
+          if (err instanceof ApiRequestError && err.status === 404) {
             return null;
           }
           throw err;
         }),
       ]);
       setCategories(catList);
+      setProfile(profileRes);
       if (profileRes) {
-        setProfile(profileRes);
         setForm({
+          fullName: profileRes.fullName,
+          phoneNumber: profileRes.phoneNumber || "",
           categoryIds: profileRes.categoryIds || [],
           address: profileRes.address || "",
           imageUrl: profileRes.imageUrl || "",
           description: profileRes.description || "",
         });
-      } else if (catList.length > 0) {
-        setForm((prev) => ({ ...prev, categoryIds: [catList[0].id] }));
+      } else {
+        setForm({
+          ...emptyFormData,
+          fullName: account.fullName,
+          phoneNumber: account.phoneNumber,
+          categoryIds: catList.length > 0 ? [catList[0].id] : [],
+        });
       }
     } catch (cause) {
+      if (cause instanceof ApiRequestError && cause.status === 401) {
+        router.replace("/login?next=/provider/profile");
+        return;
+      }
       setError(cause instanceof Error ? cause.message : "Không tải được hồ sơ nhà cung cấp.");
     } finally {
       setLoading(false);
@@ -89,6 +103,14 @@ export function ProviderProfilePage() {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (!form.fullName.trim()) {
+      setError("Vui lòng nhập tên nhà cung cấp.");
+      return;
+    }
+    if (!form.phoneNumber.trim()) {
+      setError("Vui lòng nhập số điện thoại liên hệ.");
+      return;
+    }
     if (form.categoryIds.length === 0) {
       setError("Vui lòng chọn ít nhất một danh mục dịch vụ.");
       return;
@@ -117,15 +139,15 @@ export function ProviderProfilePage() {
     setSaving(true);
     setError("");
     try {
-      let updated: Provider;
+      let updated: OwnProviderProfile;
       if (profile) {
-        updated = await apiRequest<Provider>("provider/profile", {
+        updated = await apiRequest<OwnProviderProfile>("provider/profile", {
           method: "PUT",
           body: JSON.stringify(form),
         });
         toast.success("Đã cập nhật hồ sơ. Hồ sơ đã được chuyển về trạng thái chờ duyệt (PENDING).");
       } else {
-        updated = await apiRequest<Provider>("provider/applications", {
+        updated = await apiRequest<OwnProviderProfile>("provider/applications", {
           method: "POST",
           body: JSON.stringify(form),
         });
@@ -230,16 +252,38 @@ export function ProviderProfilePage() {
           ) : (
             <form onSubmit={handleSubmit} className={styles.formGrid}>
               <div>
-                <label className={styles.label}>Tên nhà cung cấp</label>
+                <label htmlFor="provider-full-name" className={styles.label}>
+                  Tên nhà cung cấp <span className="text-red-500">*</span>
+                </label>
                 <input
+                  id="provider-full-name"
                   type="text"
-                  disabled
-                  value={profile?.fullName || ""}
-                  className={`${styles.input} bg-gray-50 text-gray-500`}
-                  placeholder="Tên lấy từ tài khoản đã đăng ký"
+                  required
+                  maxLength={120}
+                  value={form.fullName}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                  className={styles.input}
+                  placeholder="Tên hiển thị với khách hàng"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="provider-phone-number" className={styles.label}>
+                  Số điện thoại liên hệ <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id="provider-phone-number"
+                  type="tel"
+                  required
+                  maxLength={32}
+                  pattern="(?=(?:\D*\d){8,15}\D*$)[+0-9() .-]{8,32}"
+                  title="Nhập 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."
+                  value={form.phoneNumber}
+                  onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+                  className={styles.input}
                 />
                 <span className="mt-1 block text-xs text-[#719071]">
-                  Tên hiển thị được đồng bộ tự động từ tài khoản đăng nhập.
+                  Thay đổi tên hoặc số điện thoại sẽ gửi lại toàn bộ hồ sơ để Admin duyệt.
                 </span>
               </div>
 

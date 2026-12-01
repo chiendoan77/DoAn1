@@ -29,6 +29,9 @@ public class ProviderProfile {
     @Column(name = "full_name", nullable = false, length = 120)
     private String fullName;
 
+    @Column(name = "phone_number", length = 32)
+    private String phoneNumber;
+
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "provider_profile_categories", joinColumns = @JoinColumn(name = "provider_profile_id"))
     @Column(name = "category_id", nullable = false, length = 32)
@@ -88,6 +91,12 @@ public class ProviderProfile {
         this.createdAt = Instant.now();
     }
 
+    public ProviderProfile(UUID identityAccountId, String fullName, String phoneNumber, Set<String> categoryIds,
+            String address, String imageUrl, String description, ProviderStatus status) {
+        this(identityAccountId, fullName, categoryIds, address, imageUrl, description, status);
+        this.phoneNumber = phoneNumber;
+    }
+
     public ProviderProfile(UUID id, UUID identityAccountId, String fullName, Set<String> categoryIds,
             String address, String imageUrl, String description, ProviderStatus status,
             double rating, int reviewCount, boolean demoFixture, Instant createdAt) {
@@ -109,6 +118,7 @@ public class ProviderProfile {
     public UUID getId() { return id; }
     public UUID getIdentityAccountId() { return identityAccountId; }
     public String getFullName() { return fullName; }
+    public String getPhoneNumber() { return phoneNumber; }
     public Set<String> getCategoryIds() { return categoryIds; }
     public String getAddress() { return address; }
     public String getImageUrl() { return imageUrl; }
@@ -121,7 +131,10 @@ public class ProviderProfile {
     public boolean isDemoFixture() { return demoFixture; }
     public long getVersion() { return version; }
 
-    public void updateProfile(Set<String> categoryIds, String address, String imageUrl, String description) {
+    public void updateProfile(String fullName, String phoneNumber, Set<String> categoryIds,
+            String address, String imageUrl, String description) {
+        this.fullName = fullName;
+        this.phoneNumber = phoneNumber;
         this.categoryIds = Set.copyOf(categoryIds);
         this.address = address;
         this.imageUrl = imageUrl;

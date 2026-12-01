@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-02 — Đồng bộ số điện thoại hồ sơ nhà cung cấp và gói dịch vụ
+
+- Cho phép provider sửa tên, số điện thoại và ảnh trong hồ sơ; thay đổi vẫn chuyển hồ sơ về `PENDING` và cần Admin duyệt lại.
+- Thêm trường số điện thoại nullable bằng migration Profile V7; chỉ endpoint hồ sơ riêng của provider trả trường này, không thêm vào dữ liệu công khai.
+- Form gói dịch vụ lấy số điện thoại từ hồ sơ và khóa nhập thủ công; không cho tạo gói khi hồ sơ chưa có số điện thoại hoặc chưa được duyệt.
+- Xác minh: `mvn test` toàn reactor BUILD SUCCESS (65 tests); frontend lint/typecheck, Vitest 68/68 trên 16 test files và production build đều pass.
+
 ## 2026-12-02 — Hiển thị lỗi validation khi tạo gói dịch vụ
 
 - Catalog trả HTTP 400 với `detail` và lỗi theo từng trường cho request tạo/cập nhật gói không hợp lệ; thông báo validation của request tạo gói được Việt hóa.

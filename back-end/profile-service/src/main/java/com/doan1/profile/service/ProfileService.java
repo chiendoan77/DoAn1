@@ -155,34 +155,38 @@ public class ProfileService {
     }
 
     @Transactional
-    public ProviderResponse apply(UUID accountId, String fullName, ProviderApplicationRequest input) {
+    public com.doan1.profile.dto.response.OwnProviderProfileResponse apply(
+            UUID accountId, ProviderApplicationRequest input) {
         requireActiveAccount(accountId);
         Set<String> normalizedCategoryIds = normalizeCategories(input.categoryIds());
         ProviderProfile profile = providers.findByIdentityAccountId(accountId).orElse(null);
         if (profile == null) {
-            profile = providers.save(new ProviderProfile(accountId, fullName, normalizedCategoryIds,
+            profile = providers.save(new ProviderProfile(accountId, input.fullName().trim(),
+                    input.phoneNumber().trim(), normalizedCategoryIds,
                     input.address().trim(), input.imageUrl().trim(), input.description().trim(), ProviderStatus.PENDING));
         } else if (profile.getStatus() != ProviderStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Hồ sơ đã được gửi hoặc đã có kết quả duyệt.");
         }
-        return ProfileMapper.toResponse(profile);
+        return ProfileMapper.toOwnResponse(profile);
     }
 
-    public ProviderResponse ownProfile(UUID accountId) {
+    public com.doan1.profile.dto.response.OwnProviderProfileResponse ownProfile(UUID accountId) {
         requireActiveAccount(accountId);
-        return providers.findByIdentityAccountId(accountId).map(ProfileMapper::toResponse)
+        return providers.findByIdentityAccountId(accountId).map(ProfileMapper::toOwnResponse)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bạn chưa gửi hồ sơ nhà cung cấp."));
     }
 
     @Transactional
-    public ProviderResponse updateOwnProfile(UUID accountId, ProviderApplicationRequest input) {
+    public com.doan1.profile.dto.response.OwnProviderProfileResponse updateOwnProfile(
+            UUID accountId, ProviderApplicationRequest input) {
         requireActiveAccount(accountId);
         Set<String> normalizedCategoryIds = normalizeCategories(input.categoryIds());
         ProviderProfile profile = providers.findByIdentityAccountId(accountId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bạn chưa gửi hồ sơ nhà cung cấp."));
-        profile.updateProfile(normalizedCategoryIds, input.address().trim(),
+        profile.updateProfile(input.fullName().trim(), input.phoneNumber().trim(), normalizedCategoryIds,
+                input.address().trim(),
                 input.imageUrl().trim(), input.description().trim());
-        return ProfileMapper.toResponse(profile);
+        return ProfileMapper.toOwnResponse(profile);
     }
 
     public List<ProviderResponse> pendingProviders() {

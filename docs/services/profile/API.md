@@ -9,9 +9,9 @@ Public API qua Gateway; JWT role/ownership được kiểm tra trong Profile. En
 | GET | `/api/services/providers/search?categoryId=...&q=...&minRating=...&sort=rating&page=0&limit=10` | Public | Tìm kiếm theo từ khóa (tên, mô tả, địa chỉ), điểm đánh giá tối thiểu và danh mục; `sort` hỗ trợ `rating`, `reviews`, `name`; tối đa 12 kết quả/trang. |
 | GET | `/api/services/providers/{providerId}` | Public | Chi tiết provider đã duyệt, không bị suspension. |
 | GET | `/api/services/{categoryId}/providers/{providerId}` | Public | Provider đã duyệt thuộc category. |
-| POST | `/api/provider/applications` | PROVIDER | Tạo provider application. |
-| GET | `/api/provider/profile` | PROVIDER | Xem hồ sơ của mình. |
-| PUT | `/api/provider/profile` | PROVIDER | Cập nhật hồ sơ; trạng thái về `PENDING`. |
+| POST | `/api/provider/applications` | PROVIDER | Tạo provider application với `fullName`, `phoneNumber`, `categoryIds`, `address`, `imageUrl`, `description`; phản hồi hồ sơ riêng của chủ sở hữu. |
+| GET | `/api/provider/profile` | PROVIDER | Xem hồ sơ của mình, gồm số điện thoại liên hệ. Trường `phoneNumber` chỉ có trong các endpoint hồ sơ riêng tư này. |
+| PUT | `/api/provider/profile` | PROVIDER | Cập nhật `fullName`, `phoneNumber` và các trường hồ sơ; trạng thái về `PENDING`. |
 | GET | `/api/customer/profile` | CUSTOMER | Xem hồ sơ khách hàng. |
 | PUT | `/api/customer/profile` | CUSTOMER | Tạo/cập nhật `{displayName, phoneNumber, defaultAddress, avatarUrl}`; avatar là URL HTTPS tùy chọn. |
 | GET | `/api/admin/providers/pending` | ADMIN | Hồ sơ chờ duyệt. |
@@ -25,4 +25,4 @@ Public API qua Gateway; JWT role/ownership được kiểm tra trong Profile. En
 
 Profile gọi Identity qua API key riêng để kiểm tra account đang ACTIVE. Migration endpoint chỉ phục vụ import hồ sơ legacy và yêu cầu migration key.
 
-Response public không để lộ `identityAccountId`; ID account chỉ xuất hiện trong DTO nội bộ cần thiết.
+Response public không để lộ `identityAccountId` hoặc `phoneNumber`; ID account chỉ xuất hiện trong DTO nội bộ cần thiết. Hồ sơ provider cũ có thể chưa có `phoneNumber`; chủ hồ sơ cần cập nhật số điện thoại trước khi dùng nó trên gói dịch vụ.

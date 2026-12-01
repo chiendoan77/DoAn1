@@ -72,10 +72,53 @@ class ProfileServiceApplicationTests {
                         .header("Authorization", "Bearer " + token(accountId, "PROVIDER"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"categoryIds":["cleaning"],"address":"Hà Nội",
+                                {"fullName":"Nguyễn An","phoneNumber":"0901234567",
+                                 "categoryIds":["cleaning"],"address":"Hà Nội",
                                  "imageUrl":"https://example.com/image.jpg","description":"Dịch vụ"}
                                 """))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void providerCanApplyAndReadOwnProfileWithContactDetails() throws Exception {
+        UUID owner = UUID.randomUUID();
+        when(identity.isActive(owner)).thenReturn(true);
+        String providerToken = "Bearer " + token(owner, "PROVIDER");
+
+        mockMvc.perform(post("/api/provider/applications")
+                        .header("Authorization", providerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Nguyễn An","phoneNumber":"0901234567",
+                                 "categoryIds":["cleaning"],"address":"Hà Nội",
+                                 "imageUrl":"https://example.com/image.jpg","description":"Dịch vụ"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName", is("Nguyễn An")))
+                .andExpect(jsonPath("$.phoneNumber", is("0901234567")))
+                .andExpect(jsonPath("$.status", is("PENDING")));
+
+        mockMvc.perform(get("/api/provider/profile").header("Authorization", providerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phoneNumber", is("0901234567")));
+    }
+
+    @Test
+    void providerPhoneIsNotReturnedByPublicProfileEndpoint() throws Exception {
+        UUID owner = UUID.randomUUID();
+        when(identity.isActive(owner)).thenReturn(true);
+        ProviderProfile profile = providers.save(new ProviderProfile(owner, "Nguyễn An", "0901234567",
+                Set.of("repair"), "Hà Nội", "https://example.com/image.jpg", "Dịch vụ",
+                ProviderStatus.APPROVED));
+        String providerToken = "Bearer " + token(owner, "PROVIDER");
+
+        mockMvc.perform(get("/api/provider/profile").header("Authorization", providerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phoneNumber", is("0901234567")));
+
+        mockMvc.perform(get("/api/services/repair/providers/" + profile.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phoneNumber").doesNotExist());
     }
 
     @Test
@@ -236,7 +279,7 @@ class ProfileServiceApplicationTests {
     void adminCanRejectProviderWithReasonAndUpdatingProfileClearsReason() throws Exception {
         UUID owner = UUID.randomUUID();
         when(identity.isActive(owner)).thenReturn(true);
-        ProviderProfile profile = providers.save(new ProviderProfile(owner, "Thợ Điện Lạnh",
+        ProviderProfile profile = providers.save(new ProviderProfile(owner, "Thợ Điện Lạnh", "0901234567",
                 Set.of("repair"), "Hà Nội", "https://example.com/image.jpg", "Sửa chữa",
                 ProviderStatus.PENDING));
 
@@ -267,10 +310,14 @@ class ProfileServiceApplicationTests {
                         .header("Authorization", providerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"categoryIds":["repair"],"address":"Hà Nội mới",
+                                {"fullName":"Thợ Điện Lạnh Mới","phoneNumber":"0987654321",
+                                 "categoryIds":["repair"],"address":"Hà Nội mới",
                                  "imageUrl":"https://example.com/new.jpg","description":"Đã bổ sung chứng chỉ"}
                                 """))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName", is("Thợ Điện Lạnh Mới")))
+                .andExpect(jsonPath("$.phoneNumber", is("0987654321")))
+                .andExpect(jsonPath("$.imageUrl", is("https://example.com/new.jpg")))
                 .andExpect(jsonPath("$.status", is("PENDING")))
                 .andExpect(jsonPath("$.rejectionReason").value(org.hamcrest.Matchers.nullValue()));
     }

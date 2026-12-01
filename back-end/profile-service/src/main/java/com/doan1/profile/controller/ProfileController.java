@@ -7,6 +7,7 @@ import com.doan1.profile.dto.response.CategoryResponse;
 import com.doan1.profile.dto.response.AdminProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
+import com.doan1.profile.dto.response.OwnProviderProfileResponse;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.profile.service.ProfileService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -72,18 +73,19 @@ public class ProfileController {
     }
 
     @PostMapping("/provider/applications")
-    public ProviderResponse apply(HttpServletRequest request, @Valid @RequestBody ProviderApplicationRequest input) {
+    public OwnProviderProfileResponse apply(HttpServletRequest request,
+            @Valid @RequestBody ProviderApplicationRequest input) {
         JwtPrincipalService.Principal principal = principals.requireRole(request, "PROVIDER");
-        return profiles.apply(principal.accountId(), principal.fullName(), input);
+        return profiles.apply(principal.accountId(), input);
     }
 
     @GetMapping("/provider/profile")
-    public ProviderResponse ownProfile(HttpServletRequest request) {
+    public OwnProviderProfileResponse ownProfile(HttpServletRequest request) {
         return profiles.ownProfile(principals.requireRole(request, "PROVIDER").accountId());
     }
 
     @PutMapping("/provider/profile")
-    public ProviderResponse updateOwnProfile(HttpServletRequest request,
+    public OwnProviderProfileResponse updateOwnProfile(HttpServletRequest request,
             @Valid @RequestBody ProviderApplicationRequest input) {
         return profiles.updateOwnProfile(principals.requireRole(request, "PROVIDER").accountId(), input);
     }

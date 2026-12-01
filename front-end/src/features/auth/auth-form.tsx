@@ -15,7 +15,7 @@ import {
   Tag,
   UserRound,
 } from "lucide-react";
-import { Account, CustomerProfile, Provider, ServiceCategory, apiRequest } from "@/lib/api";
+import { Account, CustomerProfile, OwnProviderProfile, ServiceCategory, apiRequest } from "@/lib/api";
 import { AuthLayout } from "@/shared/layout/auth-layout";
 import { useSession } from "@/shared/state/session";
 import { Button } from "@/shared/ui/button";
@@ -129,9 +129,11 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
       if (mode === "login") await refresh();
 
       if (mode === "register" && role === "PROVIDER") {
-        const profile = await apiRequest<Provider>("provider/applications", {
+        const profile = await apiRequest<OwnProviderProfile>("provider/applications", {
           method: "POST",
           body: JSON.stringify({
+            fullName: form.fullName,
+            phoneNumber: form.phoneNumber,
             categoryIds: form.categoryIds,
             address: form.address,
             imageUrl: form.imageUrl,
@@ -383,7 +385,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         )}
         {notice && (
           <p role="status" className="rounded-md border border-success/20 bg-success-bg px-3 py-2 text-sm leading-6 text-success">
-            {notice} <Link className="font-semibold underline" href="/history">Xem hồ sơ</Link>
+            {notice} <Link className="font-semibold underline" href="/provider/profile">Xem hồ sơ</Link>
           </p>
         )}
 

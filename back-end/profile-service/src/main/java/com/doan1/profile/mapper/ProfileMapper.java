@@ -2,6 +2,7 @@ package com.doan1.profile.mapper;
 
 import com.doan1.profile.dto.response.CategoryResponse;
 import com.doan1.profile.dto.response.InternalProviderResponse;
+import com.doan1.profile.dto.response.OwnProviderProfileResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.entity.ProviderProfile;
 
@@ -13,6 +14,15 @@ public final class ProfileMapper {
     public static ProviderResponse toResponse(ProviderProfile profile) {
         List<CategoryResponse> categories = CategoryResponse.forIds(profile.getCategoryIds());
         return new ProviderResponse(profile.getId(), profile.getFullName(),
+                categories.stream().map(CategoryResponse::id).toList(), categories,
+                profile.getAddress(), profile.getImageUrl(), profile.getDescription(),
+                profile.getStatus(), profile.getRating(), profile.getReviewCount(), profile.isDemoFixture(),
+                profile.getRejectionReason());
+    }
+
+    public static OwnProviderProfileResponse toOwnResponse(ProviderProfile profile) {
+        List<CategoryResponse> categories = CategoryResponse.forIds(profile.getCategoryIds());
+        return new OwnProviderProfileResponse(profile.getId(), profile.getFullName(), profile.getPhoneNumber(),
                 categories.stream().map(CategoryResponse::id).toList(), categories,
                 profile.getAddress(), profile.getImageUrl(), profile.getDescription(),
                 profile.getStatus(), profile.getRating(), profile.getReviewCount(), profile.isDemoFixture(),

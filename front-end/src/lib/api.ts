@@ -80,6 +80,10 @@ export type Provider = {
   rejectionReason?: string | null;
 };
 
+export type OwnProviderProfile = Provider & {
+  phoneNumber: string | null;
+};
+
 export type AdminProvider = Provider & { suspended: boolean };
 
 export type Booking = {

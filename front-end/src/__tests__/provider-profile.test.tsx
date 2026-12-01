@@ -1,0 +1,134 @@
+import React from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ApiRequestError } from "@/lib/api";
+import { ProviderProfilePage } from "@/features/provider/provider-profile-page";
+
+const mocks = vi.hoisted(() => ({
+  apiRequest: vi.fn(),
+  router: { replace: vi.fn(), back: vi.fn() },
+  success: vi.fn(),
+  error: vi.fn(),
+}));
+
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return { ...actual, apiRequest: mocks.apiRequest };
+});
+vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>{children}</a>
+  ),
+}));
+vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
+vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
+vi.mock("@/shared/ui/confirm-dialog", () => ({
+  ConfirmDialog: ({ open, title, confirmLabel, onConfirm }: {
+    open: boolean;
+    title: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  }) => open ? (
+    <div role="dialog" aria-label={title}>
+      <button onClick={onConfirm}>{confirmLabel}</button>
+    </div>
+  ) : null,
+}));
+
+const account = {
+  id: "provider-account",
+  email: "provider@example.com",
+  phoneNumber: "0901111222",
+  username: "provider",
+  fullName: "Tên tài khoản",
+  role: "PROVIDER" as const,
+};
+
+const profile = {
+  id: "provider-profile",
+  fullName: "Tên hồ sơ hiện tại",
+  phoneNumber: "0901234567",
+  categoryIds: ["cleaning"],
+  categories: [{ id: "cleaning", name: "Dọn dẹp", description: "" }],
+  address: "Hà Nội",
+  imageUrl: "https://example.com/provider.jpg",
+  description: "Dịch vụ nhà ở",
+  status: "APPROVED" as const,
+  rating: 4.5,
+  reviewCount: 2,
+  demoData: false,
+  rejectionReason: null,
+};
+
+async function renderPage() {
+  render(<ProviderProfilePage />);
+  await screen.findByRole("heading", { name: "Hồ sơ nhà cung cấp" });
+}
+
+describe("provider profile management", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
+      if (path === "me") return account;
+      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "provider/profile" && options?.method === "PUT") {
+        return { ...profile, ...JSON.parse(options.body ?? "{}"), status: "PENDING", rejectionReason: null };
+      }
+      if (path === "provider/profile") return profile;
+      return {};
+    });
+  });
+
+  it("shows the signed-in provider's current profile instead of redirecting to login", async () => {
+    await renderPage();
+
+    expect(await screen.findByDisplayValue("Tên hồ sơ hiện tại")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("0901234567")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("https://example.com/provider.jpg")).toBeInTheDocument();
+    expect(mocks.router.replace).not.toHaveBeenCalled();
+  });
+
+  it("saves name, phone, and image edits and reflects the pending approval state", async () => {
+    await renderPage();
+    fireEvent.change(await screen.findByLabelText(/Tên nhà cung cấp/), { target: { value: "Tên mới" } });
+    fireEvent.change(await screen.findByLabelText(/Số điện thoại liên hệ/), { target: { value: "0987654321" } });
+    fireEvent.change(await screen.findByLabelText(/URL hình ảnh đại diện \/ cơ sở/), {
+      target: { value: "https://example.com/new-provider.jpg" },
+    });
+
+    const form = screen.getByLabelText(/Tên nhà cung cấp/).closest("form");
+    expect(form).toBeValid();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu và gửi duyệt lại" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Đồng ý cập nhật" }));
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith("provider/profile", expect.objectContaining({
+      method: "PUT",
+      body: expect.stringContaining("\"fullName\":\"Tên mới\""),
+    })));
+    const updateCall = mocks.apiRequest.mock.calls.find(([path, options]) =>
+      path === "provider/profile" && options?.method === "PUT");
+    expect(JSON.parse(updateCall?.[1]?.body ?? "{}")).toMatchObject({
+      fullName: "Tên mới",
+      phoneNumber: "0987654321",
+      imageUrl: "https://example.com/new-provider.jpg",
+    });
+    expect(await screen.findByText("Hồ sơ đang chờ duyệt (PENDING)")).toBeInTheDocument();
+  });
+
+  it("treats a missing profile as an application form, not a login failure", async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return account;
+      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "provider/profile") throw new ApiRequestError("Chưa có hồ sơ.", 404);
+      return {};
+    });
+
+    await renderPage();
+
+    expect(await screen.findByRole("heading", { name: "Tạo hồ sơ nhà cung cấp" })).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Tên nhà cung cấp/)).toHaveValue(account.fullName);
+    expect(await screen.findByLabelText(/Số điện thoại liên hệ/)).toHaveValue(account.phoneNumber);
+    expect(mocks.router.replace).not.toHaveBeenCalled();
+  });
+});

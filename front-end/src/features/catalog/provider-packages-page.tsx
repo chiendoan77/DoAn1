@@ -5,7 +5,7 @@ import styles from "./provider-packages-page.module.css";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Account, PageResult, ServiceCategory, ServicePackage, apiRequest } from "@/lib/api";
+import { Account, ApiRequestError, OwnProviderProfile, PageResult, ServiceCategory, ServicePackage, apiRequest } from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toast";
@@ -17,7 +17,6 @@ type PackageForm = {
   description: string;
   price: string;
   durationMinutes: string;
-  providerPhone: string;
 };
 
 const emptyForm: PackageForm = {
@@ -26,7 +25,6 @@ const emptyForm: PackageForm = {
   description: "",
   price: "",
   durationMinutes: "",
-  providerPhone: "",
 };
 
 const statusLabels: Record<ServicePackage["status"], string> = {
@@ -42,6 +40,7 @@ export function ProviderPackagesPage() {
   const toast = useToast();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
+  const [providerProfile, setProviderProfile] = useState<OwnProviderProfile | null>(null);
   const [editing, setEditing] = useState<ServicePackage | null>(null);
   const [form, setForm] = useState<PackageForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -55,20 +54,30 @@ export function ProviderPackagesPage() {
     try {
       const account = await apiRequest<Account>("me");
       if (account.role !== "PROVIDER") {
-        router.replace("/login?next=/provider/packages");
+        router.replace(account.role === "CUSTOMER" ? "/account" : "/admin/providers");
         return;
       }
-      const [categoryList, result] = await Promise.all([
+      const [categoryList, result, profile] = await Promise.all([
         apiRequest<ServiceCategory[]>("services/categories"),
         apiRequest<PageResult<ServicePackage>>("provider/packages/my?page=0&size=100"),
+        apiRequest<OwnProviderProfile>("provider/profile").catch((cause) => {
+          if (cause instanceof ApiRequestError && cause.status === 404) {
+            return null;
+          }
+          throw cause;
+        }),
       ]);
       setCategories(categoryList);
       setPackages(result.content);
+      setProviderProfile(profile);
       setForm((current) => current.categoryId || !categoryList.length
         ? current
         : { ...current, categoryId: categoryList[0].id });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không tải được gói dịch vụ.");
+      if (cause instanceof ApiRequestError && cause.status === 401) {
+        router.replace("/login?next=/provider/packages");
+      }
     } finally {
       setLoading(false);
     }
@@ -84,7 +93,6 @@ export function ProviderPackagesPage() {
       description: servicePackage.description,
       price: String(servicePackage.price),
       durationMinutes: String(servicePackage.durationMinutes),
-      providerPhone: servicePackage.providerPhone,
     });
   }
 
@@ -96,9 +104,19 @@ export function ProviderPackagesPage() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    const providerPhone = providerProfile?.phoneNumber?.trim();
+    if (!providerProfile || !providerPhone) {
+      setError("Hãy thêm số điện thoại vào hồ sơ nhà cung cấp trước khi tạo hoặc cập nhật gói.");
+      return;
+    }
+    if ((!editing || editing.status === "APPROVED") && providerProfile.status !== "APPROVED") {
+      setError("Hồ sơ nhà cung cấp cần được Admin duyệt trước khi tạo hoặc cập nhật gói.");
+      return;
+    }
     setSaving(true);
     const body = JSON.stringify({
       ...form,
+      providerPhone,
       price: Number(form.price),
       durationMinutes: Number(form.durationMinutes),
       ...(editing ? { expectedVersion: editing.version } : {}),
@@ -155,6 +173,14 @@ export function ProviderPackagesPage() {
         <h1 className={styles.style5}>Gói dịch vụ của tôi</h1>
         <p className={styles.style6}>Gói mới và mọi thay đổi nội dung cần được Admin duyệt trước khi công khai.</p>
         {error && <p role="alert" className={styles.style7}>{error}</p>}
+        {!loading && (!providerProfile || providerProfile.status !== "APPROVED") && (
+          <p role="status" className={styles.style7}>
+            {providerProfile
+              ? "Hồ sơ nhà cung cấp đang chờ Admin duyệt. Số điện thoại hiển thị trên gói sẽ lấy từ hồ sơ đã được duyệt."
+              : "Bạn chưa có hồ sơ nhà cung cấp hoặc hồ sơ chưa có số điện thoại. Hãy hoàn tất hồ sơ trước khi tạo gói."}{" "}
+            <Link href="/provider/profile">Mở hồ sơ</Link>
+          </p>
+        )}
 
         <section className={styles.style8}>
           <h2 className={styles.style9}>{editing ? "Cập nhật gói" : "Tạo gói mới"}</h2>
@@ -178,20 +204,17 @@ export function ProviderPackagesPage() {
               <input required min="1" max={1440} step="1" type="number" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} className={styles.style12} />
             </label>
             <label className={styles.style13}>
-              Số điện thoại hiển thị sau khi duyệt
+              Số điện thoại từ hồ sơ (hiển thị sau khi duyệt)
               <input
-                required
                 type="tel"
-                maxLength={32}
-                pattern="(?=(?:\D*\d){8,15}\D*$)[+0-9() .-]{8,32}"
-                title="Nhập 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."
+                readOnly
+                aria-label="Số điện thoại từ hồ sơ"
                 aria-describedby="provider-phone-hint"
-                value={form.providerPhone}
-                onChange={(event) => setForm({ ...form, providerPhone: event.target.value })}
+                value={providerProfile?.phoneNumber ?? ""}
                 className={styles.style12}
               />
               <span id="provider-phone-hint" className={styles.style6}>
-                Nhập 8-15 chữ số; có thể dùng dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang.
+                Chỉnh sửa số điện thoại tại <Link href="/provider/profile">hồ sơ nhà cung cấp</Link>. Mọi thay đổi cần được Admin duyệt.
               </span>
             </label>
             <label className={styles.style13}>
@@ -199,7 +222,15 @@ export function ProviderPackagesPage() {
               <textarea required maxLength={1000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className={styles.style14} />
             </label>
             <div className={styles.style15}>
-              <button disabled={saving || categories.length === 0} className={styles.style16}>
+              <button
+                disabled={
+                  saving ||
+                  categories.length === 0 ||
+                  !providerProfile?.phoneNumber ||
+                  ((!editing || editing.status === "APPROVED") && providerProfile.status !== "APPROVED")
+                }
+                className={styles.style16}
+              >
                 {saving ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Tạo bản nháp"}
               </button>
               {editing && <button type="button" onClick={resetForm} className={styles.style17}>Hủy sửa</button>}
