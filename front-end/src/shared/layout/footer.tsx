@@ -19,7 +19,7 @@ export function Footer() {
           <h2 className="text-sm font-bold text-text">Về Nhà Tốt</h2>
           <div className="mt-4 grid gap-3 text-sm text-muted">
             <Link href="/#services" className="hover:text-brand-700">Giới thiệu dịch vụ</Link>
-            <Link href="/register?role=PROVIDER" className="hover:text-brand-700">Trở thành đối tác</Link>
+            <Link href="/register?role=PROVIDER" prefetch={false} className="hover:text-brand-700">Trở thành đối tác</Link>
             <Link href="/notifications" className="hover:text-brand-700">Cập nhật mới</Link>
           </div>
         </div>

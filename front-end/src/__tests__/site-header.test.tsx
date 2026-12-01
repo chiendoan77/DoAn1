@@ -16,9 +16,10 @@ vi.mock("next/link", () => ({
   default: ({
     children,
     href,
+    prefetch,
     ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>{children}</a>
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; prefetch?: boolean | "auto" | null }) => (
+    <a href={href} data-prefetch={prefetch === undefined ? undefined : String(prefetch)} {...props}>{children}</a>
   ),
 }));
 
@@ -105,6 +106,19 @@ describe("SiteHeader profile navigation", () => {
     expect(screen.getByRole("link", { name: "Hỗ trợ" })).toHaveAttribute("target", "_blank");
   });
 
+  it("does not preload provider registration styles from the header", () => {
+    mocks.useSession.mockReturnValue({
+      account: null,
+      customerProfile: null,
+      providerProfile: null,
+      signOut: vi.fn(),
+    });
+
+    render(<SiteHeader />);
+
+    expect(screen.getByRole("link", { name: "Đăng ký đối tác" })).toHaveAttribute("data-prefetch", "false");
+  });
+
   it("opens the footer support email in a new Gmail compose tab", () => {
     render(<Footer />);
 
@@ -113,5 +127,11 @@ describe("SiteHeader profile navigation", () => {
       "https://mail.google.com/mail/?view=cm&fs=1&to=support%40nhatot.vn&su=Y%C3%AAu%20c%E1%BA%A7u%20h%E1%BB%97%20tr%E1%BB%A3%20Nh%C3%A0%20T%E1%BB%91t",
     );
     expect(screen.getByRole("link", { name: "support@nhatot.vn" })).toHaveAttribute("target", "_blank");
+  });
+
+  it("does not preload provider registration styles from the footer", () => {
+    render(<Footer />);
+
+    expect(screen.getByRole("link", { name: "Trở thành đối tác" })).toHaveAttribute("data-prefetch", "false");
   });
 });

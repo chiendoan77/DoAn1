@@ -1,4 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+
+const accessCookie = "nhatot_session";
+const refreshCookie = "nhatot_refresh";
+
+export async function GET(request: NextRequest) {
+  const hasSession = Boolean(
+    request.cookies.get(accessCookie)?.value || request.cookies.get(refreshCookie)?.value,
+  );
+  return NextResponse.json({ hasSession }, {
+    headers: { "cache-control": "no-store" },
+  });
+}
 
 export async function DELETE(request: Request) {
   const refreshToken = request.headers.get("cookie")?.match(/(?:^|;\s*)nhatot_refresh=([^;]+)/)?.[1];

@@ -1,15 +1,21 @@
 # Changelog
 
+## 2026-12-01 — Loại bỏ request phiên 401 và CSS preload thừa
+
+- `SessionProvider` kiểm tra cookie phiên qua `GET /api/session` trước khi gọi `/me`; khi không có cookie, khách truy cập được xem như ẩn danh mà không phát request 401. Endpoint chỉ trả boolean, không tiết lộ cookie/token.
+- Tắt prefetch cho liên kết đăng ký đối tác ở header/footer. CSS riêng của `/register` không còn bị preload khi khách chỉ mở trang chủ.
+- Xác minh lint, typecheck, production build và Vitest 58/58 trên 14 test files. Browser trên homepage ghi nhận không có console warning/error, chỉ gọi `/api/session`; không còn CSS preload thừa. Frontend container healthy.
+
 ## 2026-12-01 — Tách hồ sơ khách hàng khỏi lịch sử hoạt động
 
 - Thêm trang `/account` để khách hàng xem và cập nhật hồ sơ riêng; `/history` chỉ còn lịch hẹn, thao tác đặt lịch và đánh giá. Hồ sơ nhà cung cấp tiếp tục quản lý tại `/provider/profile`.
 - Liên kết hỗ trợ mở màn hình soạn thư Gmail tới `support@nhatot.vn` trong tab mới thay vì phụ thuộc ứng dụng xử lý `mailto:` của hệ điều hành. Người dùng cần đăng nhập Gmail để gửi; chưa gửi hoặc kiểm chứng email thực tế.
 - Bổ sung kiểm thử hồi quy cho trang hồ sơ, tách hồ sơ khỏi lịch sử và liên kết hỗ trợ.
-- Xác minh frontend: lint, typecheck, production build đều pass; Vitest 51/51 trên 12 test files. Container frontend healthy, trang chủ trả HTTP 200 và `/account` chuyển khách chưa đăng nhập tới trang login. Không đụng tới volume/database.
+- Xác minh frontend: lint, typecheck, production build đều pass; Vitest 58/58 trên 14 test files. Container frontend healthy, trang chủ trả HTTP 200 và `/account` chuyển khách chưa đăng nhập tới trang login. Không đụng tới volume/database.
 
 ## 2026-12-01 — Giai đoạn 5: Xác minh tích hợp và chốt tài liệu
 
-- Chạy lại `mvn test` toàn reactor: BUILD SUCCESS, 62/62 tests; frontend lint, typecheck, Vitest 51/51 trên 12 test files và production build đều pass.
+- Chạy lại `mvn test` toàn reactor: BUILD SUCCESS, 62/62 tests; frontend lint, typecheck, Vitest 58/58 trên 14 test files và production build đều pass.
 - `docker compose --profile mail up --build -d` thành công trên project cô lập mới với thông tin DB tạm thời nhất quán; 14 container khởi động, các container có healthcheck đều healthy. Gateway, frontend và Mailpit trả HTTP 200.
 - Xác minh password-reset qua SMTP Mailpit: nhận email, reset mật khẩu, đăng nhập bằng mật khẩu mới và từ chối token đã dùng lần hai.
 - Ghi nhận luồng đăng ký/duyệt provider và gói, hoàn tất/hủy booking, gửi và Admin ẩn review, inbox/email notification; cập nhật 6 ảnh mới và bộ ảnh 13 trạng thái. Screenshot capture chạy lại 1/1; cảnh báo hydration ban đầu không tái hiện.

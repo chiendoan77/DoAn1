@@ -14,6 +14,23 @@ type SessionValue = {
 
 const SessionContext = createContext<SessionValue | null>(null);
 
+async function hasSessionCookies() {
+  const response = await fetch("/api/session", { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Không thể kiểm tra phiên đăng nhập.");
+  }
+  const status: unknown = await response.json();
+  if (
+    !status ||
+    typeof status !== "object" ||
+    !("hasSession" in status) ||
+    typeof status.hasSession !== "boolean"
+  ) {
+    throw new Error("Phản hồi trạng thái phiên không hợp lệ.");
+  }
+  return status.hasSession;
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
@@ -22,6 +39,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   async function refresh() {
     try {
+      if (!(await hasSessionCookies())) {
+        setAccount(null);
+        setCustomerProfile(null);
+        setProviderProfile(null);
+        return null;
+      }
       const current = await apiRequest<Account>("me");
       setAccount(current);
       if (current.role === "CUSTOMER") {
@@ -50,8 +73,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    apiRequest<Account>("me")
-      .then(async (current) => {
+    async function loadSession() {
+      try {
+        if (!(await hasSessionCookies()) || !active) return;
+
+        const current = await apiRequest<Account>("me");
         if (!active) return;
         setAccount(current);
         if (current.role === "CUSTOMER") {
@@ -67,16 +93,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             setProviderProfile(null);
           }
         }
-      })
-      .catch(() => {
+      } catch {
         if (!active) return;
         setAccount(null);
         setCustomerProfile(null);
         setProviderProfile(null);
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    }
+
+    void loadSession();
     return () => { active = false; };
   }, []);
 

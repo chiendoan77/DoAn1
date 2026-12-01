@@ -115,7 +115,7 @@ export function SiteHeader() {
             </>
           ) : (
             <div className="hidden items-center gap-2 sm:flex">
-              <Link href="/register?role=PROVIDER" className="text-sm font-semibold text-muted">Đăng ký đối tác</Link>
+              <Link href="/register?role=PROVIDER" prefetch={false} className="text-sm font-semibold text-muted">Đăng ký đối tác</Link>
               <Link href="/login" className="inline-flex min-h-11 items-center rounded-md bg-brand-600 px-4 text-sm font-semibold text-white">Đăng nhập</Link>
             </div>
           )}
