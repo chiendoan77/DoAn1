@@ -342,6 +342,7 @@ services:
       context: ./front-end
     environment:
       API_GATEWAY_URL: http://api-gateway:8080
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:

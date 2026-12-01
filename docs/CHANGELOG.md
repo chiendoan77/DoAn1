@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Giai đoạn 3: Bảo vệ route và error boundaries frontend
+
+- Thêm Next.js Proxy xác minh chữ ký JWT RS256, issuer, audience, hạn dùng và role trước khi render route Admin, Provider, lịch sử và tài khoản; refresh token được rotation qua helper BFF hiện có và token vẫn chỉ nằm trong HttpOnly cookies.
+- Thêm not-found, route error, global error và loading UI; cấu hình Docker Compose truyền public key xác minh JWT, cập nhật hướng dẫn chạy local.
+- Thêm Vitest cho role mapping/chữ ký/redirect và Playwright case cho khách chưa đăng nhập.
+- Xác minh `mvn test` BUILD SUCCESS (57 backend tests); frontend lint/typecheck pass, Vitest 42/42. Hai Playwright test body pass nhưng runner không thoát sau 45 giây; teardown/CLI exit chưa được xác minh.
+
 ## 2026-12-01 — Giai đoạn 2: Giao diện Admin đánh giá và nhà cung cấp
 
 - Thêm `/admin/reviews` với phân trang, hiển thị đánh giá ẩn/hiện, hộp thoại bắt buộc lý do và liên kết điều hướng Admin.

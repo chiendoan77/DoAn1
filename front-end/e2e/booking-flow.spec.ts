@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
 
+test('anonymous visitors are redirected from Admin pages to login', async ({ page }) => {
+  await page.goto('/admin/accounts')
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Faccounts/)
+})
+
 test('customer selects a provider package and submits a booking', async ({ page }) => {
   let bookingBody: Record<string, unknown> | undefined
   await page.route('**/*', async (route) => {

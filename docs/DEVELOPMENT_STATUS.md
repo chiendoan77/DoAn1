@@ -1,6 +1,6 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration, full backend tests và frontend checks: 2026-11-30.
+Ngày đối chiếu source/configuration, full backend tests và frontend checks: 2026-12-01.
 
 ## Kiến trúc và inventory
 
@@ -20,7 +20,7 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - **Booking:** tạo từ package APPROVED, xác minh provider qua Profile, lưu package name/price/duration snapshots, lịch sử và provider status transitions. Chặn chồng khung giờ [scheduledAt, endAt); booking mở thứ hai cùng customer/category chờ Admin duyệt (`PENDING_ADMIN_REVIEW`), lần ba bị chặn; status pending giữ quota/slot đến khi approve/reject/khách hủy; row locks serialize quota theo customer/category và slot theo provider. Admin actor/time của quyết định được lưu. Hỗ trợ hủy lịch hẹn qua `/api/bookings/{id}/cancel` (FR-BK-06). `BookingCompleted` và `BookingCancelled` được ghi qua transactional outbox. Hỗ trợ Admin tra cứu/lọc booking, xem booking mở trước đó làm review context và approve/reject qua `/api/admin/bookings` endpoints.
 - **Review:** service riêng xác minh eligibility qua Booking; lưu review và phát `ReviewSubmitted` qua outbox. Hỗ trợ người dùng sửa số sao và nhận xét (`PUT /api/reviews/{id}`), Admin kiểm duyệt/ẩn đánh giá (`PATCH /api/admin/reviews/{id}/moderation`) và tra cứu toàn bộ đánh giá (`GET /api/admin/reviews`). **Admin audit log** ghi REVIEW_HIDDEN / REVIEW_UNHIDDEN kèm lý do và adminId.
 - **Notification:** nhận Catalog package events, Provider approval/rejection events, `BookingCompleted` và `BookingCancelled`, lưu inbox idempotent. `NotificationChannel` có email placeholder; recipient email lookup và SMTP delivery chưa triển khai, `NOTIFICATION_EMAIL_ENABLED` chỉ bật cảnh báo placeholder. Push/SMS chưa kích hoạt.
-- **Frontend/BFF:** booking gắn package, customer profile, provider profile management (`/provider/profile`), notification views; token nằm trong HttpOnly cookies; các request refresh đồng thời dùng chung một lần rotation. BFF proxy hỗ trợ GET/POST/PUT/PATCH/DELETE. Hỗ trợ thao tác hủy lịch hẹn tại `/history`, Admin quản lý hồ sơ nhà cung cấp (`/admin/providers`), kiểm duyệt đánh giá (`/admin/reviews`), tra cứu/lọc và review booking tại `/admin/bookings`, và quản lý trạng thái tài khoản tại `/admin/accounts`.
+- **Frontend/BFF:** booking gắn package, customer profile, provider profile management (`/provider/profile`), notification views; token nằm trong HttpOnly cookies; các request refresh đồng thời dùng chung một lần rotation. Next.js Proxy xác minh RS256, issuer, audience và role trước khi vào `/admin/*`, `/provider/*`, `/history` và `/account`; API/backend vẫn là lớp authorization có thẩm quyền. BFF proxy hỗ trợ GET/POST/PUT/PATCH/DELETE. Hỗ trợ thao tác hủy lịch hẹn tại `/history`, Admin quản lý hồ sơ nhà cung cấp (`/admin/providers`), kiểm duyệt đánh giá (`/admin/reviews`), tra cứu/lọc và review booking tại `/admin/bookings`, và quản lý trạng thái tài khoản tại `/admin/accounts`. Có loading, not-found, route error và global error pages.
 - **Customer experience:** trang chủ bỏ khu vực danh mục và nhà cung cấp nổi bật, không đặt ô tìm kiếm dưới hero; tìm kiếm và điều hướng danh mục trong header vẫn giữ. Hỗ trợ mở email `support@nhatot.vn`. Chọn nhà cung cấp mở popup chứa các gói dạng card và form ngày/giờ, địa chỉ, mô tả; khách chưa đăng nhập được nhắc đăng nhập hoặc đăng ký. Payload và luồng booking hiện có được giữ nguyên. Khách hàng có thể cập nhật tên hiển thị, số liên hệ, địa chỉ mặc định và avatar HTTPS từ menu tài khoản. Đặt lịch lấy địa chỉ từ hồ sơ; provider có màn hình sửa hồ sơ riêng kèm xác nhận chuyển về PENDING; xem và hủy lịch hẹn kèm lý do.
 - **Payment:** adapter registry skeleton; payment lifecycle, `PaymentSucceeded`, webhook/refund/idempotency và saga được hoãn theo yêu cầu.
 - **security-common refactor (DEC-017):** `JwtPrincipalService` được gom vào `security-common`; 6 bản duplicate đã xóa; 8 controller đã cập nhật import; `mvn compile` 9 module — BUILD SUCCESS.
@@ -44,20 +44,21 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 ## Kiểm thử và xác minh
 
 - **Docker Compose runtime & RabbitMQ:** Toàn bộ 13 containers khởi động thành công và healthy (MAN-013). Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana đã được cấu hình credential `admin / admin123`.
-- Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn test` toàn reactor tại G2: BUILD SUCCESS, 57 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
+- Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn test` toàn reactor tại G3: BUILD SUCCESS, 57 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
 - Số test theo module: API Gateway 7, Identity 12, Profile 12, Catalog 7, Review 4, Booking 7 (gồm 2 contract tests), Notification 8; không có failure/error/skip. Test Identity tắt mail health indicator trong test context vì sender được mock.
-- Frontend G2: lint và typecheck pass; Vitest 38/38 trên 9 test files. [TEST_CASES.csv](./TEST_CASES.csv) có 114 test cases: 73 `PASS`, 12 `NOT_RUN`, 2 `NOT_IMPLEMENTED`, 27 `PLANNED`; các mục còn lại cần browser/runtime/SMTP evidence riêng.
+- Frontend G3: lint và typecheck pass; Vitest 42/42 trên 10 test files. [TEST_CASES.csv](./TEST_CASES.csv) là sổ theo dõi test cases; browser/runtime/SMTP evidence được ghi riêng theo từng case.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
 - Frontend lint/typecheck lần audit pass; production build trước audit đã pass với 18 routes. Chưa build lại routes mới vì tiến trình Next.js khác giữ `.next/capture-server.err.log` (EBUSY).
 - Vitest: lần kiểm tra audit chạy 29 tests, 29 PASS; gồm auth forms, UI dùng chung, booking, Admin account/booking và password reset forms.
-- Playwright Chromium E2E test body báo 1/1 với API mock; CLI/Next dev teardown chưa thoát sạch và đã bị ngắt; screenshot capture chạy đạt 1/1 và tạo đủ bộ ảnh tại `docs/screenshots/`: trang chủ, danh mục dịch vụ, đăng ký, đăng nhập, cửa sổ đặt lịch đã điền, ADMIN duyệt hồ sơ và xác nhận duyệt (2026-11-30).
+- Playwright Chromium E2E: hai test body (booking mock và redirect khi truy cập Admin không đăng nhập) đều báo pass; runner/Next dev server không kết thúc sau 45 giây và bị ngắt, nên CLI exit status/teardown không được xác minh. Screenshot capture chạy đạt 1/1 và tạo ảnh tại `docs/screenshots/` (2026-11-30).
 - k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server cục bộ (2026-11-30). Đây là kiểm tra response trang web, không đo backend hay production capacity. CI chạy smoke trên production build frontend sau mỗi push/PR; k6 booking-load chưa được tích hợp vào CI.
 
 ## Chưa triển khai hoặc chưa xác minh
 
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
-- Admin tạo provider qua UI; Email notification là placeholder chưa có recipient lookup/SMTP; password reset SMTP chưa bật vì `.env` chưa được cấu hình.
+- Email notification là placeholder chưa có recipient lookup/SMTP; password reset SMTP chưa bật vì `.env` chưa được cấu hình.
+- Next.js Proxy cần `JWT_PUBLIC_KEY_BASE64`; Compose lấy giá trị từ `.env`. Khi chưa cấu hình public key, protected route trả 503 fail-closed thay vì tin JWT chưa xác minh.
 - Slot overlap và repeat quota/hold đã được chốt và triển khai theo DEC-007. Slot timezone/boundaries và complaint workflow/context riêng còn mở; xem OQ-005/010/017.
 - Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright chỉ xác minh UI với API mock, chưa xác minh tích hợp backend thực.
 - Full runtime Compose, MySQL migration rehearsal, production deployment, và runtime Prometheus/Grafana/Jaeger chưa được xác minh.
