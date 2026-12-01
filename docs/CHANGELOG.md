@@ -4,8 +4,9 @@
 
 - Cho phép provider sửa tên, số điện thoại và ảnh trong hồ sơ; thay đổi vẫn chuyển hồ sơ về `PENDING` và cần Admin duyệt lại.
 - Thêm trường số điện thoại nullable bằng migration Profile V7; chỉ endpoint hồ sơ riêng của provider trả trường này, không thêm vào dữ liệu công khai.
-- Form gói dịch vụ lấy số điện thoại từ hồ sơ và khóa nhập thủ công; không cho tạo gói khi hồ sơ chưa có số điện thoại hoặc chưa được duyệt.
-- Xác minh: `mvn test` toàn reactor BUILD SUCCESS (65 tests); frontend lint/typecheck, Vitest 68/68 trên 16 test files và production build đều pass.
+- Form gói dịch vụ ưu tiên số điện thoại trong hồ sơ, fallback sang số đã đăng ký khi hồ sơ cũ chưa có số; khóa nhập thủ công. Fallback không ghi hồ sơ và không làm mất trạng thái duyệt; vẫn chặn tạo gói nếu chưa được duyệt hoặc không có số ở cả hai nguồn.
+- Xác minh: `mvn test` toàn reactor BUILD SUCCESS (65 tests); frontend lint/typecheck, Vitest 70/70 trên 16 test files và production build đều pass.
+- Rebuild riêng frontend Compose hoàn tất; frontend healthy và homepage trả HTTP 200. Browser kiểm tra route provider khi chưa đăng nhập được chuyển về login; chưa kiểm tra trực quan bằng phiên provider đã xác thực.
 - Rebuild Compose áp dụng Flyway V7 lên schema MySQL đang dùng; Profile và frontend healthy, homepage HTTP 200. Không xóa database volume.
 
 ## 2026-12-02 — Hiển thị lỗi validation khi tạo gói dịch vụ

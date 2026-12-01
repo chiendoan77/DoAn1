@@ -89,6 +89,22 @@ describe("provider profile management", () => {
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
 
+  it("uses the registered account phone when a legacy profile has no phone", async () => {
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
+      if (path === "me") return account;
+      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "provider/profile" && options?.method === "PUT") {
+        return { ...profile, ...JSON.parse(options.body ?? "{}"), status: "PENDING", rejectionReason: null };
+      }
+      if (path === "provider/profile") return { ...profile, phoneNumber: null };
+      return {};
+    });
+
+    await renderPage();
+
+    expect(await screen.findByLabelText(/Số điện thoại liên hệ/)).toHaveValue(account.phoneNumber);
+  });
+
   it("saves name, phone, and image edits and reflects the pending approval state", async () => {
     await renderPage();
     fireEvent.change(await screen.findByLabelText(/Tên nhà cung cấp/), { target: { value: "Tên mới" } });

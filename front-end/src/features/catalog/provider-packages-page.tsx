@@ -41,6 +41,7 @@ export function ProviderPackagesPage() {
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
   const [providerProfile, setProviderProfile] = useState<OwnProviderProfile | null>(null);
+  const [accountPhone, setAccountPhone] = useState("");
   const [editing, setEditing] = useState<ServicePackage | null>(null);
   const [form, setForm] = useState<PackageForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -57,6 +58,7 @@ export function ProviderPackagesPage() {
         router.replace(account.role === "CUSTOMER" ? "/account" : "/admin/providers");
         return;
       }
+      setAccountPhone(account.phoneNumber);
       const [categoryList, result, profile] = await Promise.all([
         apiRequest<ServiceCategory[]>("services/categories"),
         apiRequest<PageResult<ServicePackage>>("provider/packages/my?page=0&size=100"),
@@ -85,6 +87,8 @@ export function ProviderPackagesPage() {
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
+  const providerPhone = providerProfile?.phoneNumber?.trim() || accountPhone.trim();
+
   function startEdit(servicePackage: ServicePackage) {
     setEditing(servicePackage);
     setForm({
@@ -104,9 +108,8 @@ export function ProviderPackagesPage() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    const providerPhone = providerProfile?.phoneNumber?.trim();
     if (!providerProfile || !providerPhone) {
-      setError("Hãy thêm số điện thoại vào hồ sơ nhà cung cấp trước khi tạo hoặc cập nhật gói.");
+      setError("Không tìm thấy số điện thoại trong hồ sơ hoặc tài khoản nhà cung cấp.");
       return;
     }
     if ((!editing || editing.status === "APPROVED") && providerProfile.status !== "APPROVED") {
@@ -204,17 +207,18 @@ export function ProviderPackagesPage() {
               <input required min="1" max={1440} step="1" type="number" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} className={styles.style12} />
             </label>
             <label className={styles.style13}>
-              Số điện thoại từ hồ sơ (hiển thị sau khi duyệt)
+              Số điện thoại hiển thị trên gói
               <input
                 type="tel"
                 readOnly
-                aria-label="Số điện thoại từ hồ sơ"
+                aria-label="Số điện thoại hiển thị trên gói"
                 aria-describedby="provider-phone-hint"
-                value={providerProfile?.phoneNumber ?? ""}
+                value={providerPhone}
                 className={styles.style12}
               />
               <span id="provider-phone-hint" className={styles.style6}>
-                Chỉnh sửa số điện thoại tại <Link href="/provider/profile">hồ sơ nhà cung cấp</Link>. Mọi thay đổi cần được Admin duyệt.
+                Ưu tiên số trong hồ sơ; nếu hồ sơ chưa có thì dùng số điện thoại đã đăng ký. Muốn đổi số liên hệ, cập nhật tại{" "}
+                <Link href="/provider/profile">hồ sơ nhà cung cấp</Link>.
               </span>
             </label>
             <label className={styles.style13}>
@@ -226,7 +230,8 @@ export function ProviderPackagesPage() {
                 disabled={
                   saving ||
                   categories.length === 0 ||
-                  !providerProfile?.phoneNumber ||
+                  !providerProfile ||
+                  !providerPhone ||
                   ((!editing || editing.status === "APPROVED") && providerProfile.status !== "APPROVED")
                 }
                 className={styles.style16}

@@ -62,7 +62,7 @@ export function ProviderProfilePage() {
       if (profileRes) {
         setForm({
           fullName: profileRes.fullName,
-          phoneNumber: profileRes.phoneNumber || "",
+          phoneNumber: profileRes.phoneNumber?.trim() || account.phoneNumber.trim(),
           categoryIds: profileRes.categoryIds || [],
           address: profileRes.address || "",
           imageUrl: profileRes.imageUrl || "",

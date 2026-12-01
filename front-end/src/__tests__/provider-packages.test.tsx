@@ -47,7 +47,7 @@ describe("provider package creation validation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.apiRequest.mockImplementation(async (path: string) => {
-      if (path === "me") return { role: "PROVIDER" };
+      if (path === "me") return { role: "PROVIDER", phoneNumber: "0901111222" };
       if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
       if (path === "provider/packages/my?page=0&size=100") return { content: [] };
       if (path === "provider/profile") return providerProfile;
@@ -57,7 +57,7 @@ describe("provider package creation validation", () => {
 
   it("uses the provider's profile phone as a read-only package value", async () => {
     await renderPage();
-    const phone = await screen.findByRole("textbox", { name: /Số điện thoại từ hồ sơ/ }) as HTMLInputElement;
+    const phone = await screen.findByRole("textbox", { name: /Số điện thoại hiển thị trên gói/ }) as HTMLInputElement;
 
     expect(phone).toHaveValue(providerProfile.phoneNumber);
     expect(phone).toHaveAttribute("readonly");
@@ -75,9 +75,38 @@ describe("provider package creation validation", () => {
     })));
   });
 
-  it("prevents package creation when the provider profile has no phone number", async () => {
+  it("uses the registered account phone when a legacy profile has no phone", async () => {
+    const accountPhone = "0901111222";
     mocks.apiRequest.mockImplementation(async (path: string) => {
-      if (path === "me") return { role: "PROVIDER" };
+      if (path === "me") return { role: "PROVIDER", phoneNumber: accountPhone };
+      if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100") return { content: [] };
+      if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
+      return {};
+    });
+
+    await renderPage();
+    const phone = await screen.findByRole("textbox", { name: /Số điện thoại hiển thị trên gói/ }) as HTMLInputElement;
+
+    expect(phone).toHaveValue(accountPhone);
+    expect(phone).toHaveAttribute("readonly");
+
+    fireEvent.change(screen.getByLabelText("Tên gói"), { target: { value: "Gói vệ sinh" } });
+    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), { target: { value: "150000" } });
+    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Vệ sinh nhà ở" } });
+    const form = screen.getByRole("button", { name: "Tạo bản nháp" }).closest("form");
+    fireEvent.submit(form!);
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith("provider/packages", expect.objectContaining({
+      method: "POST",
+      body: expect.stringContaining(`"providerPhone":"${accountPhone}"`),
+    })));
+  });
+
+  it("prevents package creation when neither profile nor account has a phone number", async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { role: "PROVIDER", phoneNumber: "" };
       if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
       if (path === "provider/packages/my?page=0&size=100") return { content: [] };
       if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
@@ -86,7 +115,7 @@ describe("provider package creation validation", () => {
 
     await renderPage();
 
-    expect(await screen.findByRole("textbox", { name: /Số điện thoại từ hồ sơ/ })).toHaveValue("");
+    expect(await screen.findByRole("textbox", { name: /Số điện thoại hiển thị trên gói/ })).toHaveValue("");
     expect(screen.getByRole("button", { name: "Tạo bản nháp" })).toBeDisabled();
   });
 

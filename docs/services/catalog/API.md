@@ -25,7 +25,7 @@ Public API qua Gateway; provider/Admin routes yêu cầu JWT đúng role. Packag
 
 `price` là VND nguyên số, `providerPhone` bắt buộc. Stale `expectedVersion` trả conflict. Category IDs là string codes, không phải UUID.
 
-Trong giao diện provider, `providerPhone` được lấy từ `GET /api/provider/profile` và hiển thị chỉ đọc; nhà cung cấp cần cập nhật số điện thoại tại hồ sơ để thay đổi giá trị này. API Catalog vẫn nhận `providerPhone` trong body tạo/cập nhật package.
+Trong giao diện provider, `providerPhone` ưu tiên lấy từ `GET /api/provider/profile`; nếu hồ sơ cũ chưa có số thì dùng số điện thoại của tài khoản đăng nhập. Số được hiển thị chỉ đọc và gửi trong body tạo/cập nhật package. Fallback chỉ dùng cho request giao diện, không tự ghi vào hồ sơ hoặc làm thay đổi trạng thái duyệt.
 
 Body tạo/cập nhật gói không hợp lệ trả HTTP 400 theo Problem Detail, gồm `detail` và map `errors` theo tên field để client hiển thị lỗi cụ thể, ví dụ `{ "detail": "Vui lòng kiểm tra lại thông tin gói dịch vụ.", "errors": { "providerPhone": "Số điện thoại cần 8-15 chữ số." } }`.
 

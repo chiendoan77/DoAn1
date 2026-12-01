@@ -25,4 +25,4 @@ Public API qua Gateway; JWT role/ownership được kiểm tra trong Profile. En
 
 Profile gọi Identity qua API key riêng để kiểm tra account đang ACTIVE. Migration endpoint chỉ phục vụ import hồ sơ legacy và yêu cầu migration key.
 
-Response public không để lộ `identityAccountId` hoặc `phoneNumber`; ID account chỉ xuất hiện trong DTO nội bộ cần thiết. Hồ sơ provider cũ có thể chưa có `phoneNumber`; chủ hồ sơ cần cập nhật số điện thoại trước khi dùng nó trên gói dịch vụ.
+Response public không để lộ `identityAccountId` hoặc `phoneNumber`; ID account chỉ xuất hiện trong DTO nội bộ cần thiết. Hồ sơ provider cũ có thể chưa có `phoneNumber`. Giao diện gói dịch vụ dùng số từ hồ sơ nếu có, nếu không thì fallback sang số đã đăng ký của tài khoản đăng nhập; giá trị fallback không được ghi vào hồ sơ và không tự chuyển trạng thái duyệt.
