@@ -5,6 +5,7 @@
 - Catalog là nguồn dữ liệu danh mục; Admin có thể tạo, sửa và bật/tắt danh mục, còn API công khai chỉ trả danh mục đang hoạt động. API nội bộ được bảo vệ bằng service API key.
 - Profile hỗ trợ đăng ký không giới hạn danh mục bổ sung với trạng thái duyệt độc lập; provider vẫn được hiển thị và nhận lịch ở danh mục đã duyệt trong khi yêu cầu mới chờ Admin. Catalog kiểm tra eligibility theo category; quota booking hai lịch mở/category của khách được giữ nguyên.
 - Frontend dùng danh mục động cho menu, trang dịch vụ, biểu mẫu và trang Admin; route `/services/[category]` hỗ trợ các slug cũ `cleaning` và `repair`.
+- Làm mới toàn bộ 15 ảnh giao diện và bổ sung ảnh Admin quản lý danh mục cùng duyệt yêu cầu danh mục.
 - Xác minh: `mvn test` toàn reactor BUILD SUCCESS (73/73); frontend lint, typecheck và Vitest (84/84 trên 19 test files) pass; `next build --webpack` và `docker compose config -q` pass. Playwright E2E với mock Gateway pass 2/2 tại local; chưa xác minh Flyway migrations mới trên MySQL/Compose runtime hoặc E2E với backend thật.
 
 ## 2026-12-02 — Thiết kế lại hồ sơ nhà cung cấp

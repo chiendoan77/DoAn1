@@ -30,7 +30,7 @@ const provider = (id: string, fullName: string, address: string, rating: number)
   id,
   fullName,
   categoryIds: ['cleaning'],
-  categories: [{ id: 'cleaning', name: 'Dọn dẹp nhà', description: 'Dọn dẹp nhà ở' }],
+  categories: [{ id: 'cleaning', status: 'APPROVED', rejectionReason: null }],
   address,
   imageUrl: '',
   description: 'Đội ngũ tận tâm, làm việc đúng giờ và có đầy đủ dụng cụ chuyên nghiệp.',
@@ -41,6 +41,8 @@ const provider = (id: string, fullName: string, address: string, rating: number)
 })
 
 test('capture all requested customer and admin screens', async ({ page }) => {
+  test.setTimeout(120_000)
+
   let currentRole: Role = 'CUSTOMER'
   async function setRole(role: Role) {
     currentRole = role
@@ -78,9 +80,24 @@ test('capture all requested customer and admin screens', async ({ page }) => {
     status: 'ACTIVE',
     createdAt: '2026-01-15T10:00:00Z',
   }
-  const serviceCategories = [{ id: 'cleaning', name: 'Dọn dẹp nhà', description: 'Dịch vụ vệ sinh nhà ở.' }]
+  const serviceCategories = [
+    { id: 'cleaning', name: 'Dọn dẹp nhà', description: 'Dịch vụ vệ sinh nhà ở.', icon: 'sparkles', displayOrder: 1, active: true },
+    { id: 'repair', name: 'Sửa chữa gia đình', description: 'Dịch vụ sửa chữa trong nhà.', icon: 'wrench', displayOrder: 2, active: true },
+    { id: 'dieu-hoa', name: 'Điện lạnh', description: 'Lắp đặt và bảo trì thiết bị điện lạnh.', icon: 'snowflake', displayOrder: 3, active: true },
+    { id: 'plumbing', name: 'Điện nước', description: 'Sửa chữa điện nước trong nhà.', icon: 'house', displayOrder: 4, active: true },
+  ]
+  const adminCategories = [
+    ...serviceCategories,
+    { id: 'garden-care', name: 'Chăm sóc sân vườn', description: 'Dịch vụ chăm sóc sân vườn.', icon: 'leaf', displayOrder: 5, active: false },
+  ]
   const providerProfile = {
     ...provider('provider-account-1', 'Trần Bình', 'Ba Đình, Hà Nội', 4.8),
+    categoryIds: ['cleaning', 'repair', 'plumbing'],
+    categories: [
+      { id: 'cleaning', status: 'APPROVED', rejectionReason: null },
+      { id: 'repair', status: 'PENDING', rejectionReason: null },
+      { id: 'plumbing', status: 'REJECTED', rejectionReason: 'Vui lòng bổ sung chứng chỉ chuyên môn.' },
+    ],
     imageUrl: '',
     status: 'APPROVED',
   }
@@ -116,6 +133,12 @@ test('capture all requested customer and admin screens', async ({ page }) => {
     hiddenReason: null,
   }
 
+  await page.addInitScript(() => {
+    const style = document.createElement('style')
+    style.textContent = 'nextjs-portal { display: none !important; }'
+    document.documentElement.append(style)
+  })
+
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (!url.pathname.startsWith('/api/backend/')) return route.continue()
@@ -140,6 +163,10 @@ test('capture all requested customer and admin screens', async ({ page }) => {
         phoneNumber: '0901234567',
         defaultAddress: 'Số 18, ngõ 42 Giang Văn Minh, Ba Đình, Hà Nội',
       } })
+    }
+
+    if (url.pathname === '/api/backend/catalog/categories') {
+      return route.fulfill({ json: serviceCategories })
     }
 
     if (url.pathname.includes('/services/cleaning/providers/page')) {
@@ -168,7 +195,20 @@ test('capture all requested customer and admin screens', async ({ page }) => {
 
     if (url.pathname === '/api/backend/admin/reviews') return route.fulfill({ json: [review] })
     if (url.pathname === '/api/backend/admin/bookings') return route.fulfill({ json: [adminBooking] })
+    if (url.pathname === '/api/backend/admin/categories') return route.fulfill({ json: adminCategories })
     if (url.pathname === '/api/backend/provider/profile') return route.fulfill({ json: providerProfile })
+    if (url.pathname.includes('/admin/providers/category-requests')) {
+      return route.fulfill({ json: {
+        content: [
+          { providerId: 'provider-account-1', providerName: 'Trần Bình', identityAccountId: 'provider-account-1', categoryId: 'repair', status: 'PENDING', rejectionReason: null, requestedAt: '2026-12-03T08:30:00Z' },
+          { providerId: 'provider-admin-1', providerName: 'Minh Nguyễn', identityAccountId: 'provider-account-2', categoryId: 'dieu-hoa', status: 'PENDING', rejectionReason: null, requestedAt: '2026-12-03T10:15:00Z' },
+        ],
+        totalElements: 2,
+        totalPages: 1,
+        size: 20,
+        number: 0,
+      } })
+    }
 
     if (url.pathname.endsWith('/admin/providers/pending')) {
       return route.fulfill({ json: [
@@ -194,15 +234,15 @@ test('capture all requested customer and admin screens', async ({ page }) => {
 
   await page.goto('/')
   await expect(page.locator('main')).toBeVisible()
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
   await page.screenshot({ path: '../docs/screenshots/home.png', fullPage: true })
 
   await page.goto('/services/cleaning')
   await expect(page.getByRole('heading', { name: 'Dọn dẹp nhà gần bạn' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Chọn nhà cung cấp' }).first()).toBeVisible()
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
   await page.screenshot({ path: '../docs/screenshots/service-category.png', fullPage: true })
 
+  await setRole('CUSTOMER')
+  await page.reload()
   await page.getByRole('button', { name: 'Chọn nhà cung cấp' }).first().click()
   await page.getByRole('button', { name: 'Chọn gói này' }).click()
   const appointment = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
@@ -212,29 +252,36 @@ test('capture all requested customer and admin screens', async ({ page }) => {
   await page.getByLabel('Địa chỉ thực hiện').fill('Số 18, ngõ 42 Giang Văn Minh, Ba Đình, Hà Nội')
   await page.getByLabel('Mô tả công việc').fill('Tổng vệ sinh căn hộ 2 phòng ngủ, ưu tiên làm sạch khu vực bếp và ban công.')
   await expect(page.getByRole('dialog', { name: 'Đặt lịch dịch vụ' })).toBeVisible()
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
   await page.screenshot({ path: '../docs/screenshots/booking-dialog.png' })
 
   await page.goto('/register')
   await expect(page.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible()
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
   await page.screenshot({ path: '../docs/screenshots/register.png', fullPage: true })
 
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible()
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
   await page.screenshot({ path: '../docs/screenshots/login.png', fullPage: true })
 
   await setRole('ADMIN')
   await page.goto('/admin/providers')
   await expect(page.getByRole('heading', { name: 'Quản lý nhà cung cấp' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Hương Lê' })).toBeVisible()
-  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
   await page.screenshot({ path: '../docs/screenshots/admin-provider-approval.png', fullPage: true })
 
   await page.getByRole('button', { name: 'Duyệt hồ sơ' }).first().click()
   await expect(page.getByRole('heading', { name: /Duyệt hồ sơ.*Hương Lê/ })).toBeVisible()
   await page.screenshot({ path: '../docs/screenshots/admin-provider-approval-confirm.png' })
+  await page.getByRole('dialog').getByRole('button', { name: 'Hủy' }).click()
+
+  await page.getByRole('tab', { name: 'Yêu cầu danh mục' }).click()
+  await expect(page.getByText('Duyệt hoặc từ chối từng danh mục độc lập với trạng thái hồ sơ.')).toBeVisible()
+  await expect(page.getByText('Trần Bình').last()).toBeVisible()
+  await page.screenshot({ path: '../docs/screenshots/admin-provider-category-requests.png', fullPage: true })
+
+  await page.goto('/admin/categories')
+  await expect(page.getByRole('heading', { name: 'Danh mục dịch vụ' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chăm sóc sân vườn' })).toBeVisible()
+  await page.screenshot({ path: '../docs/screenshots/admin-categories.png', fullPage: true })
 
   await page.goto('/admin/reviews')
   await expect(page.getByRole('heading', { name: 'Kiểm duyệt đánh giá' })).toBeVisible()
@@ -260,7 +307,7 @@ test('capture all requested customer and admin screens', async ({ page }) => {
   await setRole('PROVIDER')
   await page.goto('/provider/profile')
   await expect(page.getByRole('heading', { name: 'Hồ sơ nhà cung cấp', exact: true })).toBeVisible()
-  await expect(page.getByText('Hồ sơ đã được phê duyệt (APPROVED)')).toBeVisible()
+  await expect(page.getByText('Hồ sơ đã được phê duyệt')).toBeVisible()
   await page.screenshot({ path: '../docs/screenshots/provider-profile.png', fullPage: true })
 
   await page.goto('/forgot-password')

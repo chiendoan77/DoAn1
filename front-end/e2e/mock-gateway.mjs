@@ -9,6 +9,22 @@ const categories = JSON.stringify([
     displayOrder: 1,
     active: true,
   },
+  {
+    id: 'repair',
+    name: 'Sửa chữa gia đình',
+    description: 'Dịch vụ sửa chữa trong nhà',
+    icon: 'wrench',
+    displayOrder: 2,
+    active: true,
+  },
+  {
+    id: 'dieu-hoa',
+    name: 'Điện lạnh',
+    description: 'Lắp đặt và bảo trì thiết bị điện lạnh',
+    icon: 'snowflake',
+    displayOrder: 3,
+    active: true,
+  },
 ])
 
 const server = createServer((request, response) => {
