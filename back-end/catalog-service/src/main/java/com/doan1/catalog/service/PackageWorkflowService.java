@@ -137,6 +137,7 @@ public class PackageWorkflowService {
         if (servicePackage.getStatus() != PackageStatus.DRAFT) {
             throw conflict("Only draft packages can be submitted.");
         }
+        activeCategory(servicePackage.getCategory().getId());
         boolean resubmission = servicePackage.hasBeenSubmitted();
         servicePackage.submit();
         packages.saveAndFlush(servicePackage);
@@ -149,7 +150,7 @@ public class PackageWorkflowService {
     @Transactional(readOnly = true)
     public PageResponse<PackageResponse> pendingPackages(
             int page, int size, String sort, String direction) {
-        return page(search(PackageStatus.PENDING_APPROVAL, null, null, null, null, null,
+        return page(search(PackageStatus.PENDING_APPROVAL, null, null, null, null, null, false,
                 PageableFactory.create(page, size, sort, direction)));
     }
 
@@ -163,7 +164,7 @@ public class PackageWorkflowService {
             int size,
             String sort,
             String direction) {
-        return page(search(status, categoryId, providerId, query, null, null,
+        return page(search(status, categoryId, providerId, query, null, null, false,
                 PageableFactory.create(page, size, sort, direction)));
     }
 
@@ -233,13 +234,15 @@ public class PackageWorkflowService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "minPrice cannot exceed maxPrice.");
         }
         Pageable pageable = PageableFactory.create(page, size, sort, direction);
-        return page(search(PackageStatus.APPROVED, categoryId, providerId, query, minPrice, maxPrice, pageable));
+        return page(search(PackageStatus.APPROVED, categoryId, providerId, query,
+                minPrice, maxPrice, true, pageable));
     }
 
     @Transactional(readOnly = true)
     public PackageResponse publicPackage(UUID packageId) {
         return packages.findById(packageId)
                 .filter(item -> item.getStatus() == PackageStatus.APPROVED)
+                .filter(item -> item.getCategory().isActive())
                 .map(this::response)
                 .orElseThrow(this::notFound);
     }
@@ -251,6 +254,7 @@ public class PackageWorkflowService {
             String query,
             BigDecimal minPrice,
             BigDecimal maxPrice,
+            boolean activeCategoriesOnly,
             Pageable pageable) {
         Specification<ServicePackage> specification = (root, criteriaQuery, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -259,6 +263,9 @@ public class PackageWorkflowService {
             }
             if (categoryId != null) {
                 predicates.add(builder.equal(root.get("category").get("id"), categoryId));
+            }
+            if (activeCategoriesOnly) {
+                predicates.add(builder.isTrue(root.get("category").get("active")));
             }
             if (providerId != null) {
                 predicates.add(builder.equal(root.get("providerId"), providerId));

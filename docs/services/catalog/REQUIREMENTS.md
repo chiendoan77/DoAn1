@@ -2,7 +2,8 @@
 
 ## Đã triển khai
 
-- Danh mục `cleaning`/`repair`, provider package CRUD/archive, VND integer prices and phone validation.
+- Dynamic Admin category CRUD/activation and public active-category listing; existing `cleaning` and `repair` codes remain valid.
+- Provider package CRUD/archive, VND integer prices and phone validation.
 - Provider ownership and Profile eligibility checks.
 - Admin approval, rejection reason, deactivation, audit history and optimistic version checks.
 - Public browse/filtering of approved packages.
@@ -12,6 +13,6 @@
 
 - Booking-to-package relationship and price snapshot.
 - Package image upload or external image lifecycle.
-- Catalog category Admin CRUD; categories are seeded fixed codes.
+- Category change notifications to external consumers.
 - Booking/Review/Payment events, distributed saga, contract testing/Pact.
 - Additional price/fee/tax/cancellation business rules.

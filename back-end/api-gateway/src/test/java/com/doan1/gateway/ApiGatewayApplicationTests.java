@@ -78,7 +78,7 @@ class ApiGatewayApplicationTests {
     }
 
     @Test
-    void catalogGatewayRouteMatchesImplementedAdminPackagesButNotCategories() {
+    void catalogGatewayRouteMatchesAdminPackagesAndCategories() {
         var routes = routeLocator.getRoutes().collectList().block();
         org.junit.jupiter.api.Assertions.assertNotNull(routes);
 
@@ -89,7 +89,7 @@ class ApiGatewayApplicationTests {
 
         assertTrue(Mono.from(catalogRoute.getPredicate().apply(MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/admin/packages/pending").build()))).block());
-        assertFalse(Mono.from(catalogRoute.getPredicate().apply(MockServerWebExchange.from(
+        assertTrue(Mono.from(catalogRoute.getPredicate().apply(MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/admin/categories").build()))).block());
     }
 

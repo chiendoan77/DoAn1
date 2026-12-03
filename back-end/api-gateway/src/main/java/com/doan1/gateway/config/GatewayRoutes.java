@@ -29,7 +29,8 @@ public class GatewayRoutes {
                         .uri(profileUrl))
                 .route("catalog-categories", route -> route
                         .path("/api/services/categories", "/api/catalog/**",
-                                "/api/provider/packages/**", "/api/admin/packages/**")
+                                "/api/provider/packages/**", "/api/admin/packages/**",
+                                "/api/admin/categories/**")
                         .uri(catalogUrl))
                 .route("notification", route -> route
                         .path("/api/notifications/**")
