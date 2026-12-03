@@ -1,8 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import { Headphones, Mail, MapPin } from "lucide-react";
 import { supportEmailComposeUrl } from "@/shared/support";
+import { useCategories } from "@/shared/hooks/use-categories";
+import { CategoryIcon } from "@/shared/components/category-icon";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 export function Footer() {
+  const { categories, loading, error } = useCategories();
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto grid max-w-[1280px] grid-cols-4 gap-10 px-6 py-12">
@@ -12,7 +18,7 @@ export function Footer() {
             nhà tốt
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-6 text-muted">
-            Kết nối khách hàng với nhà cung cấp dịch vụ dọn dẹp và sửa chữa đáng tin cậy.
+            Kết nối khách hàng với nhà cung cấp dịch vụ gia đình đáng tin cậy.
           </p>
         </div>
         <div>
@@ -26,8 +32,14 @@ export function Footer() {
         <div>
           <h2 className="text-sm font-bold text-text">Dịch vụ</h2>
           <div className="mt-4 grid gap-3 text-sm text-muted">
-            <Link href="/services/cleaning" className="hover:text-brand-700">Dọn dẹp nhà</Link>
-            <Link href="/services/repair" className="hover:text-brand-700">Sửa chữa gia đình</Link>
+            {loading ? <Skeleton className="h-5 w-32" /> : error ? (
+              <span role="alert" className="text-danger">Không tải được danh mục dịch vụ.</span>
+            ) : categories.map((category) => (
+              <Link key={category.id} href={`/services/${encodeURIComponent(category.id)}`} className="flex items-center gap-2 hover:text-brand-700">
+                <CategoryIcon icon={category.icon} className="h-4 w-4" />
+                {category.name}
+              </Link>
+            ))}
             <Link href="/history" className="hover:text-brand-700">Lịch hẹn của tôi</Link>
           </div>
         </div>

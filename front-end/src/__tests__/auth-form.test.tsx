@@ -3,7 +3,7 @@
  * Mock next/navigation, next/link và apiRequest để cô lập UI logic.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
 
@@ -23,6 +23,14 @@ vi.mock('next/link', () => ({
 const mockApiRequest = vi.fn()
 vi.mock('@/lib/api', () => ({
   apiRequest: (...args: unknown[]) => mockApiRequest(...args),
+}))
+
+vi.mock('@/shared/hooks/use-categories', () => ({
+  useCategories: () => ({
+    categories: [{ id: 'home-care', name: 'Chăm sóc nhà cửa', description: '', icon: 'sparkles' }],
+    loading: false,
+    error: '',
+  }),
 }))
 
 const mockRefresh = vi.fn()
@@ -191,6 +199,7 @@ describe('AuthForm — mode register', () => {
     await user.type(document.getElementById('imageUrl')!, 'https://example.com/provider.jpg')
     await user.type(document.getElementById('description')!, 'Dich vu gia dinh')
     await user.type(document.getElementById('password')!, 'Password123')
+    await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
 
     await waitFor(() => {
@@ -206,8 +215,16 @@ describe('AuthForm — mode register', () => {
     expect(JSON.parse(applicationCall?.[1]?.body ?? '{}')).toMatchObject({
       fullName: 'Nguyen An',
       phoneNumber: '0901234567',
+      categoryIds: ['home-care'],
     })
     expect(screen.getByRole('link', { name: 'Xem hồ sơ' })).toHaveAttribute('href', '/provider/profile')
+  })
+
+  it('yêu cầu chọn danh mục trước khi nộp hồ sơ nhà cung cấp', async () => {
+    render(<AuthForm mode="register" defaultRole="PROVIDER" />)
+    fireEvent.submit(document.querySelector('form')!)
+    expect(await screen.findByText(/chọn ít nhất một danh mục/i)).toBeInTheDocument()
+    expect(mockApiRequest).not.toHaveBeenCalled()
   })
 
   it('form đăng ký hiển thị nút Đăng ký và có đủ field bắt buộc', () => {

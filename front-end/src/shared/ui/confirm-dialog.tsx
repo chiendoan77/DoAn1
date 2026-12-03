@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ReactNode } from "react";
 import { Dialog } from "./dialog";
 import { Button } from "./button";
@@ -12,6 +12,7 @@ type Props = {
   confirmLabel: string;
   cancelLabel?: string;
   requireReason?: boolean;
+  minReasonLength?: number;
   requireText?: string;
   loading?: boolean;
   onCancel: () => void;
@@ -26,36 +27,38 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = "Hủy",
   requireReason = false,
+  minReasonLength = 10,
   requireText,
   loading = false,
   onCancel,
   onConfirm,
   children,
 }: Props) {
+  const id = useId();
   const [reason, setReason] = useState("");
   const [text, setText] = useState("");
   const disabled = loading
-    || (requireReason && reason.trim().length < 10)
+    || (requireReason && reason.trim().length < minReasonLength)
     || (requireText ? text !== requireText : false);
 
   return (
-    <Dialog open={open} title={title} description={description} onClose={onCancel}>
+    <Dialog id={id} open={open} title={title} description={description} onClose={onCancel}>
       {children}
       {requireReason && (
-        <label htmlFor="confirmation-reason" className="block text-sm font-semibold">
+        <label htmlFor={`${id}-reason`} className="block text-sm font-semibold">
           Lý do
           <textarea
-            id="confirmation-reason"
+            id={`${id}-reason`}
             aria-label="Lý do"
             autoFocus
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            minLength={10}
+            minLength={minReasonLength}
             maxLength={500}
             rows={4}
             className="mt-2 w-full rounded-md border border-border px-3 py-2"
           />
-          <span className="mt-1 block font-normal text-muted">Tối thiểu 10 ký tự, tối đa 500 ký tự.</span>
+          <span className="mt-1 block font-normal text-muted">Tối thiểu {minReasonLength} ký tự, tối đa 500 ký tự.</span>
         </label>
       )}
       {requireText && (

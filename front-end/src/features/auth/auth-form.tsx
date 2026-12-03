@@ -15,40 +15,51 @@ import {
   Tag,
   UserRound,
 } from "lucide-react";
-import { Account, CustomerProfile, OwnProviderProfile, ServiceCategory, apiRequest } from "@/lib/api";
+import { Account, CustomerProfile, OwnProviderProfile, apiRequest } from "@/lib/api";
 import { AuthLayout } from "@/shared/layout/auth-layout";
 import { useSession } from "@/shared/state/session";
 import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
 import { Input } from "@/shared/ui/input";
 import { RoleCard } from "@/shared/ui/role-card";
+import { useCategories } from "@/shared/hooks/use-categories";
+import { CategoryIcon } from "@/shared/components/category-icon";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 type Props = {
   mode: "login" | "register";
   defaultRole?: "CUSTOMER" | "PROVIDER";
 };
 
-const categories: ServiceCategory[] = [
-  { id: "cleaning", name: "Dọn dẹp nhà", description: "" },
-  { id: "repair", name: "Sửa chữa gia đình", description: "" },
-];
+type AuthFormData = {
+  email: string;
+  phoneNumber: string;
+  username: string;
+  fullName: string;
+  password: string;
+  categoryIds: string[];
+  address: string;
+  imageUrl: string;
+  description: string;
+};
 
 export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
   const router = useRouter();
   const { refresh } = useSession();
+  const { categories, loading: categoriesLoading, error: categoriesError } = useCategories();
   const [role, setRole] = useState<"CUSTOMER" | "PROVIDER">(defaultRole);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<AuthFormData>({
     email: "",
     phoneNumber: "",
     username: "",
     fullName: "",
     password: "",
-    categoryIds: ["cleaning"],
+    categoryIds: [],
     address: "",
     imageUrl: "",
     description: "",
@@ -99,6 +110,10 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (mode === "register" && role === "PROVIDER" && form.categoryIds.length === 0) {
+      setError("Vui lòng chọn ít nhất một danh mục dịch vụ.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -321,13 +336,17 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
             <div className="col-span-2">
               <p className="text-sm font-semibold text-text">Thông tin hồ sơ dịch vụ</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                {categories.map((category) => (
+                {categoriesLoading ? <Skeleton className="col-span-2 h-12" /> : categoriesError ? (
+                  <p role="alert" className="col-span-2 text-sm text-danger">{categoriesError}</p>
+                ) : categories.map((category) => (
                   <label key={category.id} className="flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm">
                     <input
                       type="checkbox"
                       checked={form.categoryIds.includes(category.id)}
+                      disabled={form.categoryIds.length === 1 && form.categoryIds.includes(category.id)}
                       onChange={() => toggleCategory(category.id)}
                     />
+                    <CategoryIcon icon={category.icon} className="h-4 w-4 text-brand-600" aria-hidden="true" />
                     {category.name}
                   </label>
                 ))}
@@ -389,7 +408,13 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
           </p>
         )}
 
-        <Button type="submit" size="lg" loading={busy} className="w-full">
+        <Button
+          type="submit"
+          size="lg"
+          loading={busy}
+          disabled={isRegister && role === "PROVIDER" && (categoriesLoading || Boolean(categoriesError) || !categories.length)}
+          className="w-full"
+        >
           {busy ? "Đang xử lý…" : isRegister ? "Tạo tài khoản" : "Đăng nhập"}
         </Button>
       </form>

@@ -16,6 +16,25 @@ export type ServiceCategory = {
   id: string;
   name: string;
   description: string;
+  icon?: string;
+  displayOrder?: number;
+  active?: boolean;
+};
+
+export type ProviderCategory = {
+  id: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  rejectionReason: string | null;
+};
+
+export type CategoryRequest = {
+  providerId: string;
+  providerName: string;
+  identityAccountId: string;
+  categoryId: string;
+  status: ProviderCategory["status"];
+  rejectionReason: string | null;
+  requestedAt: string;
 };
 
 export type PackageStatus = "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "INACTIVE";
@@ -69,7 +88,7 @@ export type Provider = {
   id: string;
   fullName: string;
   categoryIds: string[];
-  categories: ServiceCategory[];
+  categories: ProviderCategory[];
   address: string;
   imageUrl: string;
   description: string;

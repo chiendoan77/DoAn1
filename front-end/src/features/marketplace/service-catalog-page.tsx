@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Search, SlidersHorizontal, Sparkles, Star, Wrench, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Search, SlidersHorizontal, Sparkles, Star, X } from "lucide-react";
 import {
   Booking,
   CustomerProfile,
   PageResult,
   Provider,
+  ServiceCategory,
   ServicePackage,
   apiRequest,
 } from "@/lib/api";
@@ -22,13 +23,9 @@ import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { SafeImage } from "@/shared/ui/safe-image";
 import { useToast } from "@/shared/ui/toast";
 import { useSession } from "@/shared/state/session";
+import { CategoryIcon } from "@/shared/components/category-icon";
 
-type Props = { service: "cleaning" | "repair" };
-
-const serviceDetails = {
-  cleaning: { name: "Dọn dẹp nhà", description: "Định kỳ, tổng vệ sinh và chăm sóc không gian sống." },
-  repair: { name: "Sửa chữa gia đình", description: "Sửa chữa thiết bị và khu vực trong gia đình." },
-};
+type Props = { category: ServiceCategory };
 
 function minimumDateTime() {
   const date = new Date(Date.now() + 60 * 60 * 1000);
@@ -36,12 +33,12 @@ function minimumDateTime() {
   return date.toISOString().slice(0, 16);
 }
 
-export function ServiceCatalogPage({ service }: Props) {
+export function ServiceCatalogPage({ category }: Props) {
   const searchParams = useSearchParams();
   const toast = useToast();
   const { account, loading: sessionLoading, refresh } = useSession();
-  const category = serviceDetails[service];
-  const servicePath = `/services/${service}`;
+  const service = category.id;
+  const servicePath = `/services/${encodeURIComponent(service)}`;
   const [providerPage, setProviderPage] = useState(0);
   const [providerResult, setProviderResult] = useState<PageResult<Provider> | null>(null);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
@@ -261,7 +258,7 @@ export function ServiceCatalogPage({ service }: Props) {
               <p className="mt-3 max-w-2xl text-sm leading-7 text-muted">{category.description}</p>
             </div>
             <span className="grid h-16 w-16 place-items-center rounded-lg bg-brand-50 text-brand-700">
-              {service === "repair" ? <Wrench className="h-8 w-8" /> : <Sparkles className="h-8 w-8" />}
+              <CategoryIcon icon={category.icon} className="h-8 w-8" aria-hidden="true" />
             </span>
           </div>
         </div>

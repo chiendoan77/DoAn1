@@ -7,8 +7,10 @@ import { SiteHeader } from "@/shared/components/site-header";
 import { Footer } from "@/shared/layout/footer";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { SafeImage } from "@/shared/ui/safe-image";
+import { useCategories } from "@/shared/hooks/use-categories";
 
 export function ProviderDetailPage({ providerId }: { providerId: string }) {
+  const { categories } = useCategories();
   const [provider, setProvider] = useState<Provider | null>(null);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +52,7 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
       <SiteHeader />
       <section className="border-b border-border bg-surface">
         <div className="mx-auto max-w-[1280px] px-6 py-8">
-          <Link href="/services/cleaning" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-brand-700">
+          <Link href={provider?.categoryIds[0] ? `/services/${encodeURIComponent(provider.categoryIds[0])}` : "/#services"} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-brand-700">
             <ArrowLeft className="h-4 w-4" /> Quay lại danh sách
           </Link>
           {loading ? (
@@ -85,9 +87,9 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
                 </p>
                 <p className="mt-4 max-w-3xl text-sm leading-7 text-muted">{provider.description}</p>
                 <div className="mt-5 flex flex-wrap gap-2">
-                  {provider.categories.map((category) => (
-                    <span key={category.id} className="rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-semibold text-muted">
-                      {category.name}
+                  {provider.categoryIds.map((categoryId) => (
+                    <span key={categoryId} className="rounded-full border border-border bg-bg px-3 py-1.5 text-xs font-semibold text-muted">
+                      {categories.find((category) => category.id === categoryId)?.name ?? categoryId}
                     </span>
                   ))}
                 </div>
@@ -110,13 +112,13 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
               <div className="mt-5 grid grid-cols-2 gap-4">
                 {packages.map((item) => (
                   <article key={item.id} className="rounded-lg border border-border bg-surface p-5">
-                    <p className="text-xs font-bold text-brand-600">{item.categoryId === "repair" ? "Sửa chữa gia đình" : "Dọn dẹp nhà"}</p>
+                    <p className="text-xs font-bold text-brand-600">{categories.find((category) => category.id === item.categoryId)?.name ?? item.categoryId}</p>
                     <h3 className="mt-2 text-lg font-bold text-text">{item.name}</h3>
                     <p className="mt-2 min-h-12 text-sm leading-6 text-muted">{item.description}</p>
                     <p className="mt-4 text-xl font-bold text-brand-700">{new Intl.NumberFormat("vi-VN").format(item.price)} ₫</p>
                     <p className="mt-1 text-sm text-muted">{item.durationMinutes} phút</p>
                     {provider && (
-                      <Link href={provider.categoryIds.includes("repair") ? "/services/repair" : "/services/cleaning"} className="mt-5 flex h-11 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white hover:bg-brand-700">
+                      <Link href={`/services/${encodeURIComponent(item.categoryId)}`} className="mt-5 flex h-11 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white hover:bg-brand-700">
                         Chọn gói này
                       </Link>
                     )}

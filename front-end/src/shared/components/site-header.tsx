@@ -4,14 +4,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, Wrench, Sparkles, CalendarCheck, Headphones, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, Search, UserRound, CalendarCheck, Headphones, X } from "lucide-react";
 import { useSession } from "@/shared/state/session";
 import { supportEmailComposeUrl } from "@/shared/support";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
+import { useCategories } from "@/shared/hooks/use-categories";
+import { CategoryIcon } from "@/shared/components/category-icon";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 export function SiteHeader() {
   const router = useRouter();
   const { account, customerProfile, providerProfile, signOut } = useSession();
+  const { categories, loading: categoriesLoading, error: categoriesError } = useCategories();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -36,6 +40,7 @@ export function SiteHeader() {
     : account?.role === "ADMIN"
       ? [
           { href: "/admin/providers", label: "Duyệt hồ sơ" },
+          { href: "/admin/categories", label: "Danh mục" },
           { href: "/admin/bookings", label: "Lịch hẹn" },
           { href: "/admin/packages", label: "Duyệt gói" },
           { href: "/admin/reviews", label: "Đánh giá" },
@@ -57,7 +62,10 @@ export function SiteHeader() {
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = searchQuery.trim();
-    router.push(query ? `/services/cleaning?q=${encodeURIComponent(query)}` : "/#services");
+    const firstCategory = categories[0];
+    router.push(query && firstCategory
+      ? `/services/${encodeURIComponent(firstCategory.id)}?q=${encodeURIComponent(query)}`
+      : "/#services");
   }
 
   return (
@@ -126,12 +134,18 @@ export function SiteHeader() {
       </nav>
       <div className="hidden border-t border-border/70 bg-surface md:block">
         <nav aria-label="Danh mục dịch vụ" className="mx-auto flex h-11 max-w-[1280px] items-center gap-2 px-6">
-          <Link href="/services/cleaning" className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-text hover:bg-brand-50">
-            <Sparkles className="h-4 w-4 text-brand-600" /> Dọn dẹp nhà
-          </Link>
-          <Link href="/services/repair" className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-text hover:bg-brand-50">
-            <Wrench className="h-4 w-4 text-brand-600" /> Sửa chữa gia đình
-          </Link>
+          {categoriesLoading ? (
+            <div className="flex items-center gap-2 px-3" role="status" aria-label="Đang tải danh mục">
+              <Skeleton className="h-5 w-28" /><Skeleton className="h-5 w-28" />
+            </div>
+          ) : categoriesError ? (
+            <p role="alert" className="px-3 text-sm text-danger">Không tải được danh mục dịch vụ.</p>
+          ) : categories.map((category) => (
+            <Link key={category.id} href={`/services/${encodeURIComponent(category.id)}`} className="flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-text hover:bg-brand-50">
+              <CategoryIcon icon={category.icon} className="h-4 w-4 text-brand-600" />
+              {category.name}
+            </Link>
+          ))}
           {account?.role === "PROVIDER" && (
             <Link href="/provider/packages" className="ml-auto flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Quản lý gói dịch vụ</Link>
           )}
@@ -140,6 +154,7 @@ export function SiteHeader() {
               <Link href="/admin/providers" className="ml-auto flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Duyệt hồ sơ</Link>
               <Link href="/admin/bookings" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Lịch hẹn</Link>
               <Link href="/admin/packages" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Duyệt gói</Link>
+              <Link href="/admin/categories" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Danh mục</Link>
               <Link href="/admin/reviews" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Đánh giá</Link>
             </>
           )}
@@ -154,6 +169,11 @@ export function SiteHeader() {
               : (
                   <>
                     <Link href="/#services" onClick={() => setMenuOpen(false)} className="min-h-11 px-3 py-3 text-sm font-semibold">Dịch vụ</Link>
+                    {categories.map((category) => (
+                      <Link key={category.id} href={`/services/${encodeURIComponent(category.id)}`} onClick={() => setMenuOpen(false)} className="min-h-11 px-3 py-3 text-sm font-semibold">
+                        {category.name}
+                      </Link>
+                    ))}
                     <Link href="/login" onClick={() => setMenuOpen(false)} className="mt-2 rounded-md bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white">Đăng nhập</Link>
                   </>
                 )}

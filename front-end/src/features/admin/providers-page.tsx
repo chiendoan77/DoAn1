@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Account, AdminAccount, AdminProvider, PageResult, Provider, ServiceCategory, apiRequest } from "@/lib/api";
+import { Account, AdminAccount, AdminProvider, CategoryRequest, PageResult, Provider, ServiceCategory, apiRequest } from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { SafeImage } from "@/shared/ui/safe-image";
@@ -21,6 +21,13 @@ export function AdminProvidersPage() {
   const [providerPage, setProviderPage] = useState<PageResult<AdminProvider> | null>(null);
   const [eligibleAccounts, setEligibleAccounts] = useState<AdminAccount[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [activeTab, setActiveTab] = useState<"providers" | "category-requests">("providers");
+  const [categoryRequests, setCategoryRequests] = useState<PageResult<CategoryRequest> | null>(null);
+  const [requestStatusFilter, setRequestStatusFilter] = useState<CategoryRequest["status"]>("PENDING");
+  const [requestPage, setRequestPage] = useState(0);
+  const [requestLoading, setRequestLoading] = useState(false);
+  const [approveCategoryRequest, setApproveCategoryRequest] = useState<CategoryRequest | null>(null);
+  const [rejectCategoryRequest, setRejectCategoryRequest] = useState<CategoryRequest | null>(null);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -28,6 +35,9 @@ export function AdminProvidersPage() {
   const [rejectProvider, setRejectProvider] = useState<Provider | null>(null);
   const [suspensionTarget, setSuspensionTarget] = useState<AdminProvider | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const categoryNames = (categoryIds: string[]) => categoryIds
+    .map((categoryId) => categories.find((category) => category.id === categoryId)?.name ?? categoryId)
+    .join(" · ");
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -42,7 +52,7 @@ export function AdminProvidersPage() {
         apiRequest<Provider[]>("admin/providers/pending"),
         apiRequest<PageResult<AdminProvider>>(`admin/providers?page=${page}&size=${PAGE_SIZE}`),
         apiRequest<PageResult<AdminAccount>>("admin/users?page=0&size=100"),
-        apiRequest<ServiceCategory[]>("services/categories"),
+        apiRequest<ServiceCategory[]>("catalog/categories"),
       ]);
       setPendingProviders(pending);
       setProviderPage(providers);
@@ -59,6 +69,30 @@ export function AdminProvidersPage() {
   }, [page, router]);
 
   useEffect(() => { void Promise.resolve().then(loadData); }, [loadData]);
+
+  const loadCategoryRequests = useCallback(async () => {
+    setRequestLoading(true);
+    setError("");
+    try {
+      const result = await apiRequest<PageResult<CategoryRequest>>(
+        `admin/providers/category-requests?status=${requestStatusFilter}&page=${requestPage}&size=${PAGE_SIZE}`,
+      );
+      setCategoryRequests(result);
+    } catch (cause) {
+      const message = requestStatus(cause) === 401
+        ? (router.replace("/login?next=/admin/providers"), "Phiên đăng nhập đã hết hạn.")
+        : requestStatus(cause) === 403
+          ? "Bạn không có quyền duyệt yêu cầu danh mục."
+          : errorMessage(cause, "Không tải được yêu cầu danh mục.");
+      setError(message);
+    } finally {
+      setRequestLoading(false);
+    }
+  }, [requestPage, requestStatusFilter, router]);
+
+  useEffect(() => {
+    if (activeTab === "category-requests") void Promise.resolve().then(loadCategoryRequests);
+  }, [activeTab, loadCategoryRequests]);
 
   async function decide(provider: Provider, approved: boolean, reason?: string) {
     setActionBusy(true);
@@ -111,6 +145,31 @@ export function AdminProvidersPage() {
     }
   }
 
+  async function decideCategoryRequest(request: CategoryRequest, decision: "APPROVE" | "REJECT", reason?: string) {
+    setActionBusy(true);
+    setError("");
+    try {
+      await apiRequest(`admin/providers/${request.providerId}/categories/${encodeURIComponent(request.categoryId)}/approval`, {
+        method: "PATCH",
+        body: JSON.stringify({ decision, reason: decision === "REJECT" ? reason?.trim() : undefined }),
+      });
+      toast.success(decision === "APPROVE" ? "Đã duyệt danh mục nhà cung cấp." : "Đã từ chối yêu cầu danh mục.");
+      setApproveCategoryRequest(null);
+      setRejectCategoryRequest(null);
+      await loadCategoryRequests();
+    } catch (cause) {
+      const message = requestStatus(cause) === 401
+        ? (router.replace("/login?next=/admin/providers"), "Phiên đăng nhập đã hết hạn.")
+        : requestStatus(cause) === 403
+          ? "Bạn không có quyền duyệt yêu cầu danh mục."
+          : errorMessage(cause, "Không cập nhật được yêu cầu danh mục.");
+      setError(message);
+      toast.error(message);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   function handleCreated() {
     toast.success("Đã tạo hồ sơ nhà cung cấp ở trạng thái đã duyệt.");
     void loadData();
@@ -127,6 +186,33 @@ export function AdminProvidersPage() {
           {error && <p role="alert" className="mt-5 rounded-md bg-danger-bg p-4 text-sm text-danger">{error}</p>}
         </header>
 
+        <div role="tablist" aria-label="Quản lý nhà cung cấp" className="flex flex-wrap gap-2 border-b border-border">
+          <button
+            type="button"
+            role="tab"
+            id="providers-tab"
+            aria-selected={activeTab === "providers"}
+            aria-controls="providers-panel"
+            onClick={() => setActiveTab("providers")}
+            className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${activeTab === "providers" ? "border-brand-600 text-brand-700" : "border-transparent text-muted"}`}
+          >
+            Hồ sơ nhà cung cấp
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="category-requests-tab"
+            aria-selected={activeTab === "category-requests"}
+            aria-controls="category-requests-panel"
+            onClick={() => setActiveTab("category-requests")}
+            className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${activeTab === "category-requests" ? "border-brand-600 text-brand-700" : "border-transparent text-muted"}`}
+          >
+            Yêu cầu danh mục
+          </button>
+        </div>
+
+        {activeTab === "providers" ? (
+          <div id="providers-panel" role="tabpanel" aria-labelledby="providers-tab" className="space-y-10">
         <section aria-labelledby="pending-providers-title">
           <h2 id="pending-providers-title" className="mb-4 text-xl font-bold text-text">Hồ sơ chờ duyệt</h2>
           {loading ? <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div> : pendingProviders.length ? (
@@ -135,7 +221,7 @@ export function AdminProvidersPage() {
                 <article key={provider.id} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:p-5">
                   <SafeImage className="h-40 w-full rounded-md object-cover sm:w-52" src={provider.imageUrl} alt={provider.fullName} />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{provider.categories.map((category) => category.name).join(" · ")}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">{categoryNames(provider.categoryIds)}</p>
                     <h3 className="mt-1 text-lg font-bold text-text">{provider.fullName}</h3>
                     <p className="mt-1 text-sm text-muted">{provider.address}</p>
                     <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted">{provider.description}</p>
@@ -168,7 +254,7 @@ export function AdminProvidersPage() {
                     <SafeImage className="h-16 w-16 shrink-0 rounded-md object-cover" src={provider.imageUrl} alt={provider.fullName} />
                     <div className="min-w-0">
                       <h3 className="truncate font-bold text-text">{provider.fullName}</h3>
-                      <p className="mt-1 text-sm text-muted">{provider.categories.map((category) => category.name).join(" · ")} · {provider.address}</p>
+                      <p className="mt-1 text-sm text-muted">{categoryNames(provider.categoryIds)} · {provider.address}</p>
                       <p className="mt-1 text-xs text-muted">{provider.status === "APPROVED" ? "Đã duyệt" : provider.status === "PENDING" ? "Chờ duyệt" : "Đã từ chối"} · {provider.suspended ? "Đang tạm khóa" : "Đang hoạt động"}</p>
                     </div>
                   </div>
@@ -187,6 +273,65 @@ export function AdminProvidersPage() {
             </nav>
           )}
         </section>
+          </div>
+        ) : (
+          <section id="category-requests-panel" role="tabpanel" aria-labelledby="category-requests-tab">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-text">Yêu cầu danh mục</h2>
+                <p className="mt-1 text-sm text-muted">Duyệt hoặc từ chối từng danh mục độc lập với trạng thái hồ sơ.</p>
+              </div>
+              <label className="grid gap-1 text-sm font-semibold text-text">
+                Trạng thái
+                <select
+                  className="min-h-11 rounded-md border border-border bg-surface px-3"
+                  value={requestStatusFilter}
+                  onChange={(event) => {
+                    setRequestStatusFilter(event.target.value as CategoryRequest["status"]);
+                    setRequestPage(0);
+                  }}
+                >
+                  <option value="PENDING">Chờ duyệt</option>
+                  <option value="APPROVED">Đã duyệt</option>
+                  <option value="REJECTED">Đã từ chối</option>
+                </select>
+              </label>
+            </div>
+            {requestLoading ? (
+              <div className="space-y-3" role="status" aria-label="Đang tải yêu cầu danh mục">
+                <Skeleton className="h-24" /><Skeleton className="h-24" />
+              </div>
+            ) : categoryRequests?.content.length ? (
+              <div className="space-y-3">
+                {categoryRequests.content.map((request) => (
+                  <article key={`${request.providerId}-${request.categoryId}`} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-text">{request.providerName}</h3>
+                      <p className="mt-1 text-sm text-muted">
+                        {categories.find((category) => category.id === request.categoryId)?.name ?? request.categoryId}
+                        {" · "}Gửi {new Date(request.requestedAt).toLocaleDateString("vi-VN")}
+                      </p>
+                      {request.rejectionReason && <p className="mt-1 text-sm text-danger">Lý do từ chối: {request.rejectionReason}</p>}
+                    </div>
+                    {request.status === "PENDING" && (
+                      <div className="flex shrink-0 gap-2">
+                        <Button type="button" onClick={() => setApproveCategoryRequest(request)}>Duyệt</Button>
+                        <Button type="button" variant="secondary" onClick={() => setRejectCategoryRequest(request)}>Từ chối</Button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            ) : <EmptyState title="Không có yêu cầu danh mục" description="Yêu cầu theo trạng thái đã chọn sẽ xuất hiện tại đây." />}
+            {categoryRequests && categoryRequests.totalPages > 1 && (
+              <nav aria-label="Phân trang yêu cầu danh mục" className="mt-5 flex items-center justify-center gap-4">
+                <Button type="button" variant="secondary" disabled={requestPage === 0 || requestLoading} onClick={() => setRequestPage((current) => current - 1)}>Trước</Button>
+                <span className="text-sm text-muted">Trang {requestPage + 1}/{categoryRequests.totalPages}</span>
+                <Button type="button" variant="secondary" disabled={requestPage + 1 >= categoryRequests.totalPages || requestLoading} onClick={() => setRequestPage((current) => current + 1)}>Sau</Button>
+              </nav>
+            )}
+          </section>
+        )}
       </section>
 
       <ConfirmDialog
@@ -197,6 +342,26 @@ export function AdminProvidersPage() {
         loading={actionBusy}
         onCancel={() => setApproveProvider(null)}
         onConfirm={() => approveProvider ? void decide(approveProvider, true) : undefined}
+      />
+      <ConfirmDialog
+        open={approveCategoryRequest !== null}
+        title={approveCategoryRequest ? `Duyệt ${approveCategoryRequest.categoryId} cho ${approveCategoryRequest.providerName}?` : "Duyệt yêu cầu danh mục?"}
+        description="Danh mục này sẽ được hiển thị công khai cho nhà cung cấp."
+        confirmLabel="Duyệt danh mục"
+        loading={actionBusy}
+        onCancel={() => setApproveCategoryRequest(null)}
+        onConfirm={() => approveCategoryRequest ? void decideCategoryRequest(approveCategoryRequest, "APPROVE") : undefined}
+      />
+      <ConfirmDialog
+        open={rejectCategoryRequest !== null}
+        title={rejectCategoryRequest ? `Từ chối ${rejectCategoryRequest.categoryId} cho ${rejectCategoryRequest.providerName}?` : "Từ chối yêu cầu danh mục?"}
+        description="Nhà cung cấp sẽ nhận thông báo kèm lý do từ chối."
+        confirmLabel="Từ chối danh mục"
+        requireReason
+        minReasonLength={1}
+        loading={actionBusy}
+        onCancel={() => setRejectCategoryRequest(null)}
+        onConfirm={(reason) => rejectCategoryRequest ? void decideCategoryRequest(rejectCategoryRequest, "REJECT", reason) : undefined}
       />
       <ConfirmDialog
         open={rejectProvider !== null}

@@ -50,7 +50,7 @@ const profile = {
   fullName: "Tên hồ sơ hiện tại",
   phoneNumber: "0901234567",
   categoryIds: ["cleaning"],
-  categories: [{ id: "cleaning", name: "Dọn dẹp", description: "" }],
+  categories: [{ id: "cleaning", status: "APPROVED" as const, rejectionReason: null }],
   address: "Hà Nội",
   imageUrl: "https://example.com/provider.jpg",
   description: "Dịch vụ nhà ở",
@@ -60,6 +60,10 @@ const profile = {
   demoData: false,
   rejectionReason: null,
 };
+const catalogCategories = [
+  { id: "cleaning", name: "Dọn dẹp", description: "" },
+  { id: "repair", name: "Sửa chữa", description: "" },
+];
 
 async function renderPage() {
   render(<ProviderProfilePage />);
@@ -71,7 +75,7 @@ describe("provider profile management", () => {
     vi.clearAllMocks();
     mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
       if (path === "me") return account;
-      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "catalog/categories") return catalogCategories;
       if (path === "provider/profile" && options?.method === "PUT") {
         return { ...profile, ...JSON.parse(options.body ?? "{}"), status: "PENDING", rejectionReason: null };
       }
@@ -102,7 +106,7 @@ describe("provider profile management", () => {
     const rejectionReason = "Vui lòng bổ sung thông tin khu vực hoạt động.";
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return account;
-      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "catalog/categories") return catalogCategories;
       if (path === "provider/profile") {
         return { ...profile, status: "REJECTED", rejectionReason };
       }
@@ -117,7 +121,7 @@ describe("provider profile management", () => {
   it("uses the registered account phone when a legacy profile has no phone", async () => {
     mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
       if (path === "me") return account;
-      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "catalog/categories") return catalogCategories;
       if (path === "provider/profile" && options?.method === "PUT") {
         return { ...profile, ...JSON.parse(options.body ?? "{}"), status: "PENDING", rejectionReason: null };
       }
@@ -164,7 +168,7 @@ describe("provider profile management", () => {
   it("treats a missing profile as an application form, not a login failure", async () => {
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return account;
-      if (path === "services/categories") return [profile.categories[0]];
+      if (path === "catalog/categories") return catalogCategories;
       if (path === "provider/profile") throw new ApiRequestError("Chưa có hồ sơ.", 404);
       return {};
     });
@@ -175,5 +179,72 @@ describe("provider profile management", () => {
     expect(await screen.findByLabelText(/Tên nhà cung cấp/)).toHaveValue(account.fullName);
     expect(await screen.findByLabelText(/Số điện thoại liên hệ/)).toHaveValue(account.phoneNumber);
     expect(mocks.router.replace).not.toHaveBeenCalled();
+  });
+
+  it("registers another category without changing the existing approved category", async () => {
+    const updatedProfile = {
+      ...profile,
+      categoryIds: ["cleaning", "repair"],
+      categories: [
+        ...profile.categories,
+        { id: "repair", status: "PENDING" as const, rejectionReason: null },
+      ],
+    };
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
+      if (path === "me") return account;
+      if (path === "catalog/categories") return catalogCategories;
+      if (path === "provider/profile/categories" && options?.method === "POST") return updatedProfile;
+      if (path === "provider/profile") return profile;
+      return {};
+    });
+
+    await renderPage();
+    const registerButton = screen.getByRole("button", { name: "Đăng ký thêm" });
+    expect(registerButton).toBeEnabled();
+    fireEvent.click(registerButton);
+    expect(await screen.findByText(/chọn ít nhất một danh mục để đăng ký/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Sửa chữa"));
+    fireEvent.click(screen.getByRole("button", { name: "Đăng ký thêm" }));
+
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
+      "provider/profile/categories",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ categoryIds: ["repair"] }),
+      }),
+    ));
+    expect(await screen.findByText("Chờ duyệt")).toBeInTheDocument();
+    expect(screen.getAllByText("Đã duyệt").length).toBeGreaterThan(0);
+  });
+
+  it("withdraws a pending category request", async () => {
+    const profileWithPending = {
+      ...profile,
+      categoryIds: ["cleaning", "repair"],
+      categories: [
+        ...profile.categories,
+        { id: "repair", status: "PENDING" as const, rejectionReason: null },
+      ],
+    };
+    let currentProfile = profileWithPending;
+    mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (path === "me") return account;
+      if (path === "catalog/categories") return catalogCategories;
+      if (path === "provider/profile/categories/repair" && options?.method === "DELETE") {
+        currentProfile = profile;
+        return undefined;
+      }
+      if (path === "provider/profile") return currentProfile;
+      return {};
+    });
+
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Rút yêu cầu" }));
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
+      "provider/profile/categories/repair",
+      { method: "DELETE" },
+    ));
+    expect((await screen.findAllByText("Đã duyệt")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Rút yêu cầu" })).not.toBeInTheDocument();
   });
 });
