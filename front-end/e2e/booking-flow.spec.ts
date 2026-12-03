@@ -9,6 +9,7 @@ test('customer selects a provider package and submits a booking', async ({ page 
   let bookingBody: Record<string, unknown> | undefined
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
+    if (url.pathname === '/api/session') return route.fulfill({ json: { hasSession: true } })
     if (!url.pathname.includes('/api/backend/')) return route.continue()
     if (url.pathname.includes('/providers/page')) return route.fulfill({ json: { content: [{ id: 'provider-1', fullName: 'Minh Nguyễn', categoryIds: ['cleaning'], rating: 4.8, reviewCount: 10, address: 'Hà Nội', imageUrl: 'https://example.com/provider.jpg', description: 'Dọn nhà chuyên nghiệp' }], totalPages: 1, totalElements: 1, size: 12, number: 0 } })
     if (url.pathname.includes('/catalog/packages')) return route.fulfill({ json: { content: [{ id: 'package-1', providerId: 'provider-1', providerPhone: '0900000000', name: 'Dọn nhà tiêu chuẩn', description: 'Gói dọn dẹp nhà', price: 250000, durationMinutes: 120, categoryId: 'cleaning', status: 'APPROVED' }], totalPages: 1, totalElements: 1, size: 8, number: 0 } })
