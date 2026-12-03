@@ -4,7 +4,7 @@ Catalog sở hữu schema `doan1_catalog`; schema quản lý bằng Flyway, Hibe
 
 | Bảng | Dữ liệu |
 |---|---|
-| `categories` | String slug (3–40 characters), Vietnamese name/description, icon key, display order and active state. Existing seeds `cleaning` and `repair` retain their IDs. |
+| `categories` | String slug (3–40 characters), name/description, icon key, display order and active state. Existing seed IDs remain stable. |
 | `category_history` | Admin actor, category, create/update/activation action, optional reason and timestamp. |
 | `service_packages` | Provider/account ID references, category, content, VND integer price, duration, phone, status, rejection reason, version/timestamps. |
 | `package_history` | Package moderation/edit lifecycle action, actor, reason, package version, timestamp. |
@@ -12,4 +12,4 @@ Catalog sở hữu schema `doan1_catalog`; schema quản lý bằng Flyway, Hibe
 
 Không có foreign key tới Profile. Profile ID/account eligibility được kiểm tra qua API. Outbox event row được tạo trong transaction của package workflow; publisher confirm thành công mới cập nhật `PUBLISHED`. Nếu confirm không thành công, event vẫn PENDING để retry.
 
-Booking chưa lưu package ID hoặc price snapshot; không có cross-service transaction.
+Booking lưu package ID/category/name/price/duration snapshot; category IDs có thể động và không cần migration khi thêm category. Không có cross-service transaction.

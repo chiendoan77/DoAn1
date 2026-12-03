@@ -17,3 +17,10 @@ Các use case đang ở trạng thái đề xuất, phụ thuộc xác nhận MV
 | UC-11 | Quản lý nền tảng | Admin | Các thao tác được thực hiện bởi domain sở hữu, không qua service CRUD tổng hợp. |
 
 Các luồng lỗi, ngoại lệ và acceptance criteria cần được cụ thể hóa sau khi trả lời các câu hỏi mở.
+
+## Danh mục dịch vụ động (đã xác nhận)
+
+| ID | Use case | Actor chính | Kết quả |
+|---|---|---|---|
+| UC-12 | Quản lý danh mục dịch vụ | Admin | Tạo/sửa/bật/tắt category trong Catalog; category mới dùng được mà không sửa source hoặc migration. |
+| UC-13 | Đăng ký thêm danh mục cung cấp | Nhà cung cấp, Admin | Provider đăng ký không giới hạn category; từng yêu cầu chờ Admin, được duyệt/từ chối hoặc rút khi còn pending. Category đã duyệt tiếp tục hoạt động trong lúc yêu cầu mới chờ. |

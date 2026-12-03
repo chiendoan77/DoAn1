@@ -4,7 +4,7 @@ Public API đi qua Gateway. Mọi endpoint trừ internal review eligibility yê
 
 | Method | Path | Quyền | Mục đích |
 |---|---|---|---|
-| POST | `/api/bookings` | CUSTOMER | Tạo booking: `{packageId, scheduledAt, address, description}`; package phải APPROVED ở Catalog, provider được xác minh qua Profile; chặn chồng slot `[scheduledAt, endAt)`. Booking mở thứ hai cùng category/customer có status `PENDING_ADMIN_REVIEW`; lần ba bị chặn. |
+| POST | `/api/bookings` | CUSTOMER | Tạo booking: `{packageId, scheduledAt, address, description}`; package phải APPROVED ở Catalog, provider phải được duyệt đúng category qua Profile; chặn chồng slot `[scheduledAt, endAt)`. Booking mở thứ hai cùng category/customer có status `PENDING_ADMIN_REVIEW`; lần ba bị chặn. Category ID lấy từ package snapshot và không phụ thuộc danh sách cố định. |
 | GET | `/api/bookings/mine` | CUSTOMER/PROVIDER | Lịch sử booking theo tài khoản hiện tại. |
 | PATCH | `/api/provider/bookings/{bookingId}/status` | PROVIDER được gán | Body `{status}`; chuyển trạng thái hợp lệ theo state machine (`REQUESTED` -> `ACCEPTED`/`REJECTED`, `ACCEPTED` -> `COMPLETED`). |
 | PATCH | `/api/bookings/{bookingId}/cancel` | CUSTOMER/PROVIDER/ADMIN | Hủy lịch hẹn khi chưa hoàn thành; body `{reason}`; chuyển trạng thái sang `CANCELLED` và phát sự kiện `BookingCancelled`. |

@@ -5,8 +5,8 @@ Mỗi service sở hữu schema riêng. Identity, Profile, Catalog, Marketplace,
 ## Entity ứng viên
 
 - Identity: `accounts`, `account_status_history`, `refresh_tokens` (SHA-256 hash/family/revocation; raw token không lưu).
-- Profile: `provider_profiles`, `provider_profile_categories`, `provider_rating_reviews`, `customer_profiles`.
-- Catalog: `categories`, `service_packages`, `package_history`, `outbox_events`.
+- Profile: `provider_profiles`, `provider_profile_categories` (status/reason/request/review metadata), `provider_rating_reviews`, `customer_profiles`, `profile_outbox_events`.
+- Catalog: `categories` (slug/icon/display order/active), `category_history`, `service_packages`, `package_history`, `outbox_events`.
 - Marketplace: `provider_reviews` và provider profile legacy chỉ là nguồn export migration.
 - Booking: `bookings` gồm participant/provider/package references, snapshot tên/category/giá/thời lượng, lịch, địa chỉ, mô tả, status và Admin review actor/time; `booking_outbox_events`; `booking_creation_locks` serialize quota/slot checks.
 - Review: `reviews` và `review_outbox_events`.
@@ -21,6 +21,7 @@ Mỗi service sở hữu schema riêng. Identity, Profile, Catalog, Marketplace,
 - Không dùng foreign key xuyên database. Dùng ID tham chiếu và kiểm tra qua API hoặc snapshot theo quyết định nghiệp vụ.
 - Booking xác thực package đã duyệt ở Catalog và giữ snapshot để lịch sử không đổi khi giá/gói cập nhật.
 - Giá package là VND nguyên số trong Catalog; không có FK sang database Catalog.
+- Catalog sở hữu metadata/trạng thái category; Profile lưu association bằng string ID và status duyệt riêng, không dùng FK tới Catalog.
 - Không có foreign key xuyên service. Profile migration gọi API Marketplace, không đọc database Marketplace trực tiếp.
 - Tests dùng H2. Marketplace/Booking baseline chưa được dry-run với bản sao MySQL existing; Payment chưa có schema.
-- Slot overlap/quota checks và repeat-booking Admin hold dùng bảng `bookings`; saga và payment transaction schema chưa triển khai.
+- Slot overlap/quota checks và repeat-booking Admin hold dùng category ID từ package snapshot trong `bookings`; hai booking mở là quota của customer, không phải giới hạn category của provider. Saga và payment transaction schema chưa triển khai.

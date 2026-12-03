@@ -53,6 +53,7 @@
 - **Trạng thái:** Đã xác nhận.
 - **Quyết định:** Provider chỉ cập nhật profile gắn với account của chính mình. Mỗi lần cập nhật đưa profile về `PENDING`; toàn bộ profile bị ẩn khỏi truy vấn public cho tới khi Admin duyệt lại.
 - **Lý do:** Không để nội dung mới chưa kiểm duyệt hiển thị và cũng không tiếp tục hiển thị nội dung cũ sau khi provider đã gửi chỉnh sửa.
+- **Ngoại lệ:** Đăng ký thêm category là yêu cầu kiểm duyệt riêng theo DEC-021; không cập nhật nội dung profile và không làm ẩn category đã duyệt.
 
 ## DEC-010 — Provider packages cần Admin duyệt
 
@@ -132,3 +133,11 @@
 - **Trạng thái:** Đã xác nhận (2026-11-30); thay thế hành vi DEC-016.
 - **Quyết định:** Logout bằng refresh token hợp lệ của Admin thu hồi mọi refresh session thuộc account đó, nhưng giữ account. Logout CUSTOMER/PROVIDER tiếp tục thu hồi token family hiện tại.
 - **Lý do:** Tránh xóa danh tính/quyền quản trị chỉ vì người dùng đăng xuất; hành vi này khớp source và regression tests hiện tại.
+
+## DEC-021 — Danh mục provider được duyệt độc lập
+
+- **Trạng thái:** Đã xác nhận và triển khai.
+- **Quyết định:** Catalog là source of truth cho danh mục; provider có thể đăng ký không giới hạn category. Mỗi association có trạng thái `PENDING`, `APPROVED` hoặc `REJECTED`, lý do từ chối và thông tin reviewer. Category ban đầu được tạo khi nộp hồ sơ và được duyệt cùng hồ sơ; category đăng ký thêm phải chờ Admin duyệt riêng. Hồ sơ và category `APPROVED` hiện có tiếp tục hiển thị trong lúc category mới chờ duyệt.
+- **Quy tắc:** Category `PENDING`/`REJECTED` không được dùng trong public provider lookup hoặc tạo package. Provider được rút yêu cầu `PENDING`; có thể gửi lại category `REJECTED`. Category Catalog bị tắt bị ẩn khỏi public và không dùng cho package/booking mới nhưng không đổi trạng thái duyệt của provider.
+- **Tích hợp:** Profile xác minh từng category với Catalog qua API nội bộ có service key và fail closed. Category decisions ghi audit và Profile outbox trong cùng transaction; Notification xử lý event idempotently.
+- **Lý do:** Danh mục là dữ liệu vận hành, không nên cần thay đổi code/migration cho từng loại hình; duyệt từng association tránh làm gián đoạn dịch vụ đã được chấp thuận.
