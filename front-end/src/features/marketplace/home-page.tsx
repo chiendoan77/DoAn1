@@ -1,9 +1,16 @@
 "use client";
 
+"use client";
+
 import { SiteHeader } from "@/shared/components/site-header";
 import { Footer } from "@/shared/layout/footer";
+import Link from "next/link";
+import { CategoryIcon } from "@/shared/components/category-icon";
+import { useCategories } from "@/shared/hooks/use-categories";
+import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 
 export function HomePage() {
+  const { categories, loading, error } = useCategories();
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
@@ -19,6 +26,31 @@ export function HomePage() {
             </p>
           </div>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-[1280px] px-6 py-12">
+        <h2 className="mb-6 text-2xl font-bold text-text">Danh mục dịch vụ</h2>
+        {loading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Đang tải danh mục">
+            {[0, 1, 2].map((item) => <Skeleton key={item} className="h-32" />)}
+          </div>
+        ) : error ? (
+          <p role="alert" className="rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">{error}</p>
+        ) : categories.length ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map((category) => (
+              <Link key={category.id} href={`/services/${encodeURIComponent(category.id)}`} className="flex min-h-32 items-start gap-4 rounded-lg border border-border bg-surface p-5 hover:border-brand-500">
+                <CategoryIcon icon={category.icon} className="mt-1 h-6 w-6 shrink-0 text-brand-700" aria-hidden="true" />
+                <span>
+                  <span className="block font-bold text-text">{category.name}</span>
+                  <span className="mt-2 block text-sm leading-6 text-muted">{category.description}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="Chưa có danh mục dịch vụ" description="Các dịch vụ mới sẽ xuất hiện tại đây." />
+        )}
       </section>
 
       <section className="mx-auto max-w-[1280px] px-6 py-12">

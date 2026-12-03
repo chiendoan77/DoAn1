@@ -60,7 +60,7 @@ export function ProviderPackagesPage() {
       }
       setAccountPhone(account.phoneNumber);
       const [categoryList, result, profile] = await Promise.all([
-        apiRequest<ServiceCategory[]>("services/categories"),
+        apiRequest<ServiceCategory[]>("catalog/categories"),
         apiRequest<PageResult<ServicePackage>>("provider/packages/my?page=0&size=100"),
         apiRequest<OwnProviderProfile>("provider/profile").catch((cause) => {
           if (cause instanceof ApiRequestError && cause.status === 404) {

@@ -45,8 +45,10 @@ export function ProviderProfilePage() {
   const [profile, setProfile] = useState<OwnProviderProfile | null>(null);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [form, setForm] = useState<ProfileFormData>(emptyFormData);
+  const [additionalCategoryIds, setAdditionalCategoryIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [categoryActionLoading, setCategoryActionLoading] = useState(false);
   const [error, setError] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -59,7 +61,7 @@ export function ProviderProfilePage() {
         return;
       }
       const [catList, profileRes] = await Promise.all([
-        apiRequest<ServiceCategory[]>("services/categories"),
+        apiRequest<ServiceCategory[]>("catalog/categories"),
         apiRequest<OwnProviderProfile>("provider/profile").catch((err) => {
           if (err instanceof ApiRequestError && err.status === 404) {
             return null;
@@ -109,6 +111,53 @@ export function ProviderProfilePage() {
         : [...prev.categoryIds, categoryId];
       return { ...prev, categoryIds: updated };
     });
+  }
+
+  function toggleAdditionalCategory(categoryId: string) {
+    setError("");
+    setAdditionalCategoryIds((current) => current.includes(categoryId)
+      ? current.filter((id) => id !== categoryId)
+      : [...current, categoryId]);
+  }
+
+  async function registerAdditionalCategories() {
+    if (additionalCategoryIds.length === 0) {
+      setError("Vui lòng chọn ít nhất một danh mục để đăng ký.");
+      return;
+    }
+    setCategoryActionLoading(true);
+    setError("");
+    try {
+      const updated = await apiRequest<OwnProviderProfile>("provider/profile/categories", {
+        method: "POST",
+        body: JSON.stringify({ categoryIds: additionalCategoryIds }),
+      });
+      setProfile(updated);
+      setAdditionalCategoryIds([]);
+      toast.success("Đã gửi yêu cầu đăng ký danh mục mới để Admin duyệt.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không đăng ký được danh mục.");
+    } finally {
+      setCategoryActionLoading(false);
+    }
+  }
+
+  async function withdrawCategory(categoryId: string) {
+    setCategoryActionLoading(true);
+    setError("");
+    try {
+      await apiRequest<void>(`provider/profile/categories/${encodeURIComponent(categoryId)}`, {
+        method: "DELETE",
+      });
+      const updated = await apiRequest<OwnProviderProfile>("provider/profile");
+      setProfile(updated);
+      setForm((current) => ({ ...current, categoryIds: updated.categoryIds }));
+      toast.success("Đã rút yêu cầu đăng ký danh mục.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không rút được yêu cầu danh mục.");
+    } finally {
+      setCategoryActionLoading(false);
+    }
   }
 
   function handleSubmit(event: FormEvent) {
@@ -222,6 +271,18 @@ export function ProviderProfilePage() {
   const selectedCategoryNames = categories
     .filter((category) => form.categoryIds.includes(category.id))
     .map((category) => category.name);
+  const additionalCategories = categories.filter((category) => {
+    const status = profile?.categories.find((item) => item.id === category.id)?.status;
+    return status !== "APPROVED" && status !== "PENDING";
+  });
+
+  function categoryStatusLabel(status: OwnProviderProfile["categories"][number]["status"]) {
+    switch (status) {
+      case "APPROVED": return "Đã duyệt";
+      case "PENDING": return "Chờ duyệt";
+      case "REJECTED": return "Từ chối";
+    }
+  }
 
   return (
     <div className={styles.container}>
@@ -383,29 +444,86 @@ export function ProviderProfilePage() {
                     <span className={styles.label} id="provider-category-label">
                       Danh mục dịch vụ cung cấp <span aria-hidden="true">*</span>
                     </span>
-                    <div className={styles.categoryGroup} role="group" aria-labelledby="provider-category-label">
-                      {categories.map((cat) => {
-                        const selected = form.categoryIds.includes(cat.id);
-                        return (
+                    {profile ? (
+                      <ul className={styles.categoryList}>
+                        {profile.categories.map((item) => (
+                          <li key={item.id} className={styles.categoryRow}>
+                            <div>
+                              <strong>{categories.find((category) => category.id === item.id)?.name ?? item.id}</strong>
+                              <span className={`${styles.categoryStatus} ${item.status === "REJECTED" ? styles.categoryRejected : ""}`}>
+                                {categoryStatusLabel(item.status)}
+                              </span>
+                              {item.status === "REJECTED" && item.rejectionReason && (
+                                <p className={styles.categoryReason}>Lý do: {item.rejectionReason}</p>
+                              )}
+                            </div>
+                            {item.status === "PENDING" && (
+                              <button
+                                type="button"
+                                disabled={categoryActionLoading}
+                                onClick={() => void withdrawCategory(item.id)}
+                                className={styles.withdrawButton}
+                              >
+                                Rút yêu cầu
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className={styles.categoryGroup} role="group" aria-labelledby="provider-category-label">
+                        {categories.map((cat) => {
+                          const selected = form.categoryIds.includes(cat.id);
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => toggleCategory(cat.id)}
+                              className={`${styles.categoryButton} ${
+                                selected ? styles.categoryButtonSelected : styles.categoryButtonUnselected
+                              }`}
+                            >
+                              {cat.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {profile?.status === "APPROVED" && (
+                      <div className={styles.additionalCategories}>
+                        <p className={styles.fieldHint}>Đăng ký thêm danh mục mà bạn muốn cung cấp.</p>
+                        {additionalCategories.length ? (
+                          <div className={styles.categoryGroup}>
+                            {additionalCategories.map((category) => (
+                              <label key={category.id} className={styles.additionalCategory}>
+                                <input
+                                  type="checkbox"
+                                  checked={additionalCategoryIds.includes(category.id)}
+                                  onChange={() => toggleAdditionalCategory(category.id)}
+                                />
+                                {category.name}
+                              </label>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className={styles.fieldHint}>Bạn đã đăng ký tất cả danh mục dịch vụ đang hoạt động.</p>
+                        )}
+                        {additionalCategories.length > 0 && (
                           <button
-                            key={cat.id}
                             type="button"
-                            aria-pressed={selected}
-                            onClick={() => toggleCategory(cat.id)}
-                            className={`${styles.categoryButton} ${
-                              selected
-                                ? styles.categoryButtonSelected
-                                : styles.categoryButtonUnselected
-                            }`}
+                            disabled={categoryActionLoading}
+                            onClick={() => void registerAdditionalCategories()}
+                            className={styles.registerCategoryButton}
                           >
-                            {cat.name}
+                            {categoryActionLoading ? "Đang gửi..." : "Đăng ký thêm"}
                           </button>
-                        );
-                      })}
-                    </div>
-                    <span className={styles.fieldHint}>
-                      Chọn những dịch vụ bạn có thể phục vụ.
-                    </span>
+                        )}
+                      </div>
+                    )}
+                    {!profile && (
+                      <span className={styles.fieldHint}>Chọn ít nhất một danh mục dịch vụ.</span>
+                    )}
                   </div>
 
                   <div className={`${styles.field} ${styles.fieldWide}`}>

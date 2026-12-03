@@ -5,10 +5,10 @@ API Gateway local chạy ở `http://localhost:8080`. Đây là public entry poi
 | Path | Service đích | Ghi chú |
 |---|---|---|
 | `/api/auth/**`, `/api/me/**`, `/api/admin/users/**` | Identity | Đăng ký/đăng nhập, session, user status. |
-| `/api/services/*/providers/**`, `/api/services/providers/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**`, `/api/customer/profile/**` | Profile | `ProfileController`, `CustomerProfileController`; provider lookup, profile và Admin approval/suspension/create. |
+| `/api/services/*/providers/**`, `/api/services/providers/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**`, `/api/customer/profile/**` | Profile | `ProfileController`, `CustomerProfileController`; provider lookup, profile/category approval, Admin provider operations. |
 | `/api/services/categories`, `/api/catalog/**` | Catalog | `ServiceCategoryAliasController`, `CatalogController`; public category/package browse. |
 | `/api/provider/packages/**` | Catalog | `ProviderPackageController`; provider package CRUD and submission. |
-| `/api/admin/packages/**` | Catalog | `AdminPackageController`; Admin package moderation. Catalog has no Admin category controller, so `/api/admin/categories/**` is intentionally not routed. |
+| `/api/admin/packages/**`, `/api/admin/categories/**` | Catalog | `AdminPackageController`, `AdminCategoryController`; Admin package moderation and category CRUD. |
 | `/api/reviews/**`, `/api/admin/reviews/**` | Review | `ReviewController`; customer/provider review operations and Admin moderation/listing. |
 | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | Booking | Booking và Admin tra cứu danh sách đã có; API Gateway yêu cầu JWT/role tương ứng. |
 | `/api/notifications/**` | Notification | `NotificationController`; authenticated in-app inbox. |

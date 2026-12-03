@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CreatePackageRequest(
-        @NotBlank(message = "Vui lòng chọn danh mục.") @Size(max = 32, message = "Danh mục không hợp lệ.") String categoryId,
+        @NotBlank(message = "Vui lòng chọn danh mục.") @Size(max = 40, message = "Danh mục không hợp lệ.") String categoryId,
         @NotBlank(message = "Vui lòng nhập tên gói.") @Size(max = 160, message = "Tên gói tối đa 160 ký tự.") String name,
         @NotBlank(message = "Vui lòng nhập mô tả gói.") @Size(max = 2000, message = "Mô tả gói tối đa 2000 ký tự.") String description,
         @NotNull(message = "Vui lòng nhập giá gói.")

@@ -138,9 +138,11 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
       IDENTITY_SERVICE_URL: http://identity-service:8081
+      CATALOG_SERVICE_URL: http://catalog-service:8086
       PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:-doan1-local-profile-identity-key-change-me}
       BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:-doan1-local-booking-profile-key-change-me}
       CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:-doan1-local-catalog-profile-key-change-me}
+      PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:-doan1-local-profile-catalog-key-change-me}
       REVIEW_PROFILE_API_KEY: ${REVIEW_PROFILE_API_KEY:-doan1-local-review-profile-key-change-me}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
@@ -179,6 +181,7 @@ services:
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:-doan1-local-catalog-profile-key-change-me}
       CATALOG_BOOKING_API_KEY: ${CATALOG_BOOKING_API_KEY:-doan1-local-booking-catalog-key-change-me}
+      PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:-doan1-local-profile-catalog-key-change-me}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}

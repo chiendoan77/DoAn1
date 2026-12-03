@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const { apiRequest, success, error, replace, router } = vi.hoisted(() => {
   const replace = vi.fn();
@@ -29,7 +29,7 @@ function setupApi() {
     if (path === "admin/providers/pending") return [];
     if (path === "admin/providers?page=0&size=20") return { content: [provider], totalElements: 1, totalPages: 1, size: 20, number: 0 };
     if (path === "admin/users?page=0&size=100") return { content: [account], totalElements: 1, totalPages: 1, size: 100, number: 0 };
-    if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
+    if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
     if (path === "admin/providers/provider-1/suspension" && options?.method === "PATCH") return undefined;
     if (path === "admin/providers" && options?.method === "POST") return provider;
     return undefined;
@@ -83,7 +83,7 @@ describe("Admin provider management", () => {
       if (path === "admin/providers/pending") return [];
       if (path === "admin/providers?page=0&size=20") return { content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 };
       if (path === "admin/users?page=0&size=100") return { content: [account], totalElements: 1, totalPages: 1, size: 100, number: 0 };
-      if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
+      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
       if (path === "admin/providers" && options?.method === "POST") {
         throw Object.assign(new Error("Tên đã tồn tại"), { status: 400, fieldErrors: { fullName: "Tên nhà cung cấp không hợp lệ." } });
       }
@@ -116,5 +116,75 @@ describe("Admin provider management", () => {
     apiRequest.mockRejectedValue(Object.assign(new Error("Unauthorized"), { status: 401 }));
     render(<AdminProvidersPage />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/login?next=/admin/providers"));
+  });
+
+  it("loads the default pending category-request queue and approves a request", async () => {
+    apiRequest.mockImplementation(async (path: string, options?: { method?: string }) => {
+      if (path === "me") return { id: "admin-1", role: "ADMIN" };
+      if (path === "admin/providers/pending") return [];
+      if (path === "admin/providers?page=0&size=20") return { content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 };
+      if (path === "admin/users?page=0&size=100") return { content: [], totalElements: 0, totalPages: 0, size: 100, number: 0 };
+      if (path === "catalog/categories") return [{ id: "repair", name: "Sửa chữa", description: "" }];
+      if (path === "admin/providers/category-requests?status=PENDING&page=0&size=20") {
+        return {
+          content: [{
+            providerId: "provider-1", providerName: "Trần Bình", identityAccountId: "account-1",
+            categoryId: "repair", status: "PENDING", rejectionReason: null, requestedAt: "2026-04-01T10:00:00Z",
+          }],
+          totalElements: 1, totalPages: 1, size: 20, number: 0,
+        };
+      }
+      if (path === "admin/providers/provider-1/categories/repair/approval" && options?.method === "PATCH") return undefined;
+      return undefined;
+    });
+
+    render(<AdminProvidersPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Yêu cầu danh mục" }));
+    expect(await screen.findByText(/Sửa chữa/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Duyệt" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Duyệt danh mục" }));
+
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith(
+      "admin/providers/provider-1/categories/repair/approval",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ decision: "APPROVE" }) }),
+    ));
+    expect(success).toHaveBeenCalledWith("Đã duyệt danh mục nhà cung cấp.");
+  });
+
+  it("requires a reason when rejecting a category request", async () => {
+    apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
+      if (path === "me") return { id: "admin-1", role: "ADMIN" };
+      if (path === "admin/providers/pending") return [];
+      if (path === "admin/providers?page=0&size=20") return { content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 };
+      if (path === "admin/users?page=0&size=100") return { content: [], totalElements: 0, totalPages: 0, size: 100, number: 0 };
+      if (path === "catalog/categories") return [{ id: "repair", name: "Sửa chữa", description: "" }];
+      if (path === "admin/providers/category-requests?status=PENDING&page=0&size=20") {
+        return {
+          content: [{
+            providerId: "provider-1", providerName: "Trần Bình", identityAccountId: "account-1",
+            categoryId: "repair", status: "PENDING", rejectionReason: null, requestedAt: "2026-04-01T10:00:00Z",
+          }],
+          totalElements: 1, totalPages: 1, size: 20, number: 0,
+        };
+      }
+      if (path === "admin/providers/provider-1/categories/repair/approval" && options?.method === "PATCH") return undefined;
+      return undefined;
+    });
+
+    render(<AdminProvidersPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Yêu cầu danh mục" }));
+    await screen.findByText(/Sửa chữa/);
+    fireEvent.click(screen.getByRole("button", { name: "Từ chối" }));
+    const rejectDialog = await screen.findByRole("dialog", { name: /Từ chối repair/ });
+    fireEvent.change(within(rejectDialog).getByLabelText("Lý do"), { target: { value: "Thiếu giấy tờ phù hợp." } });
+    fireEvent.click(screen.getByRole("button", { name: "Từ chối danh mục" }));
+
+    await waitFor(() => expect(apiRequest).toHaveBeenCalledWith(
+      "admin/providers/provider-1/categories/repair/approval",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ decision: "REJECT", reason: "Thiếu giấy tờ phù hợp." }),
+      }),
+    ));
   });
 });

@@ -29,6 +29,7 @@ security:
 service:
   api-keys:
     booking: ${CATALOG_BOOKING_API_KEY:}
+    profile: ${PROFILE_CATALOG_API_KEY:}
 
 services:
   profile:

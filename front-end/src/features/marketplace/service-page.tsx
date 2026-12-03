@@ -9,14 +9,10 @@ import { Booking, CustomerProfile, PageResult, Provider, ServiceCategory, Servic
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toast";
-import { ArrowLeft, MapPin, Search, Sparkles, Wrench, X } from "lucide-react";
+import { CategoryIcon } from "@/shared/components/category-icon";
+import { ArrowLeft, MapPin, Search, X } from "lucide-react";
 
-const serviceDetails = {
-  cleaning: { id: "cleaning", name: "Dọn dẹp nhà", description: "Dọn dẹp định kỳ và tổng vệ sinh.", icon: "cleaning" },
-  repair: { id: "repair", name: "Sửa chữa gia đình", description: "Kết nối thợ sửa chữa cho ngôi nhà.", icon: "repair" },
-} satisfies Record<string, ServiceCategory & { icon: string }>;
-
-type Props = { service: keyof typeof serviceDetails };
+type Props = { category: ServiceCategory };
 
 type ProviderPageState = {
   categoryId: string;
@@ -31,9 +27,8 @@ function localDateTimeMinimum() {
   return date.toISOString().slice(0, 16);
 }
 
-export function ServicePage({ service }: Props) {
+export function ServicePage({ category }: Props) {
   const toast = useToast();
-  const category = serviceDetails[service];
   const [providerPage, setProviderPage] = useState(0);
   const [providerPageState, setProviderPageState] = useState<ProviderPageState | null>(null);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
@@ -155,7 +150,7 @@ export function ServicePage({ service }: Props) {
               <p className={styles.style8}>{category.description} Chọn nhà cung cấp hoặc gói dịch vụ, rồi chọn thời gian hẹn.</p>
             </div>
             <span className={styles.style9} aria-hidden="true">
-              {category.icon === "repair" ? <Wrench /> : <Sparkles />}
+              <CategoryIcon icon={category.icon} />
             </span>
           </div>
         </div>

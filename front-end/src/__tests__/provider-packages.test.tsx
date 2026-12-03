@@ -48,7 +48,7 @@ describe("provider package creation validation", () => {
     vi.clearAllMocks();
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { role: "PROVIDER", phoneNumber: "0901111222" };
-      if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
       if (path === "provider/packages/my?page=0&size=100") return { content: [] };
       if (path === "provider/profile") return providerProfile;
       return {};
@@ -79,7 +79,7 @@ describe("provider package creation validation", () => {
     const accountPhone = "0901111222";
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { role: "PROVIDER", phoneNumber: accountPhone };
-      if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
       if (path === "provider/packages/my?page=0&size=100") return { content: [] };
       if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
       return {};
@@ -107,7 +107,7 @@ describe("provider package creation validation", () => {
   it("prevents package creation when neither profile nor account has a phone number", async () => {
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { role: "PROVIDER", phoneNumber: "" };
-      if (path === "services/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
       if (path === "provider/packages/my?page=0&size=100") return { content: [] };
       if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
       return {};

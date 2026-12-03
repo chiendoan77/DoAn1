@@ -6,4 +6,6 @@ Provider profile cũ được import từ Marketplace qua API nội bộ khi Pro
 
 Profile tra trạng thái account qua Identity và phục vụ provider lookup/eligibility cho Booking/Catalog. Review service phát `ReviewSubmitted`; rating projection được cập nhật theo review ID để xử lý lặp an toàn.
 
+Catalog xác minh danh mục cho hồ sơ và yêu cầu đăng ký mới qua API nội bộ có key riêng. Provider có thể đăng ký không giới hạn category; moderation theo từng association, không làm profile/category đã duyệt bị ẩn khi thêm yêu cầu mới. Profile ghi category decisions vào audit và transactional outbox để Notification thông báo kết quả.
+
 Schema được quản lý bằng Flyway, Hibernate `ddl-auto: validate`. Xem [API](./API.md), [database](./DATABASE.md), [architecture](./ARCHITECTURE.md).

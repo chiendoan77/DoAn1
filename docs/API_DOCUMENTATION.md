@@ -31,19 +31,28 @@
 | GET | `/api/services/providers/search?categoryId=...&q=...&minRating=...&sort=rating&page=0&limit=10` | Public | Tìm provider theo từ khóa/điểm/category; sort `rating`, `reviews` hoặc `name`, có phân trang. |
 | GET | `/api/services/providers/{providerId}` | Public | Provider detail đã duyệt/không suspended. |
 | GET | `/api/services/{categoryId}/providers/{providerId}` | Public | Provider theo category. |
-| POST | `/api/provider/applications` | PROVIDER | Tạo provider application. |
-| GET/PUT | `/api/provider/profile` | PROVIDER | Xem/cập nhật profile; update về trạng thái cần duyệt. |
+| POST | `/api/provider/applications` | PROVIDER | Tạo hồ sơ với danh sách `categoryIds` không rỗng, không trùng; Catalog xác minh từng category active. |
+| GET/PUT | `/api/provider/profile` | PROVIDER | Xem hồ sơ cùng mọi category/status/rejectionReason; cập nhật thông tin vẫn đưa profile về `PENDING` theo DEC-009. |
+| POST | `/api/provider/profile/categories` | PROVIDER | `{categoryIds:[...]}` đăng ký thêm không giới hạn; category mới chờ Admin duyệt, không làm thay đổi profile/category đã duyệt. |
+| DELETE | `/api/provider/profile/categories/{categoryId}` | PROVIDER | Rút yêu cầu category chỉ khi trạng thái `PENDING`. |
 | GET/PUT | `/api/customer/profile` | CUSTOMER | Profile khách hàng; PUT nhận `{displayName, phoneNumber, defaultAddress}`. |
 | GET | `/api/admin/providers/pending` | ADMIN | Danh sách hồ sơ chờ duyệt. |
 | PATCH | `/api/admin/providers/{providerId}/approval` | ADMIN | Approve/reject provider application. |
+| GET | `/api/admin/providers/category-requests?status=PENDING&page=0&size=20` | ADMIN | Queue phân trang, lọc trạng thái; mặc định `PENDING`. |
+| PATCH | `/api/admin/providers/{providerId}/categories/{categoryId}/approval` | ADMIN | `{decision: APPROVE|REJECT, reason?}`; lý do bắt buộc khi từ chối, ghi audit và outbox. |
 | PATCH | `/api/admin/providers/{providerId}/suspension` | ADMIN | `{suspended: boolean}`. |
 
 ## Catalog
 
 | Method | Path | Quyền | Hợp đồng |
 |---|---|---|---|
-| GET | `/api/catalog/categories`, `/api/services/categories` | Public | Danh mục. |
+| GET | `/api/catalog/categories`, `/api/services/categories` | Public | Chỉ category active, sắp theo `displayOrder`; response có `id`, `name`, `description`, `icon`, `displayOrder`, `active`. |
 | GET | `/api/catalog/categories/{id}` | Public | Chi tiết category. |
+| GET | `/api/admin/categories` | ADMIN | Mọi category, gồm inactive. |
+| POST | `/api/admin/categories` | ADMIN | Tạo category `{id,name,description,icon,displayOrder}`; `id` slug duy nhất 3–40 ký tự thường/số/gạch ngang. |
+| PUT | `/api/admin/categories/{id}` | ADMIN | Sửa metadata, không đổi ID. |
+| PATCH | `/api/admin/categories/{id}/active` | ADMIN | `{active,reason?}`; reason bắt buộc khi tắt và được lưu trong history/audit. |
+| GET | `/api/admin/categories/{id}/history` | ADMIN | Lịch sử tạo/sửa/bật/tắt category. |
 | GET | `/api/catalog/packages` | Public | Lọc bằng `categoryId`, `providerId`, `q`, `minPrice`, `maxPrice`, `page`, `size`, `sort`, `direction`; chỉ package APPROVED. |
 | GET | `/api/catalog/packages/{id}` | Public | Package APPROVED. |
 | POST | `/api/provider/packages` | PROVIDER | Tạo DRAFT package; giá VND nguyên số. |
@@ -86,9 +95,11 @@ Payment service chỉ có adapter-registry skeleton. Chưa có endpoint tạo/tr
 | Booking → Profile | Provider eligibility lookup | Service API key; xác minh provider/category/account. |
 | Review → Booking | `GET /internal/bookings/{bookingId}/review-eligibility?reviewerAccountId=...&reviewerRole=...` | `REVIEW_BOOKING_API_KEY` must be configured identically in Review and Booking; verifies completion, participant and target. |
 | Profile → Identity | `GET /internal/accounts/{accountId}/status` | Service API key; xác minh account active. |
+| Profile → Catalog | `GET /internal/categories/{id}` | `PROFILE_CATALOG_API_KEY`; xác minh category tồn tại và active, fail closed. |
+| Catalog → Profile | `GET /internal/profiles/providers/{accountId}/eligibility?categoryId=...` | `CATALOG_PROFILE_API_KEY`; xác minh provider active/approved trong đúng category. |
 | Marketplace → Profile/Review | Legacy export endpoints `/internal/migration/provider-profiles`, `/internal/migration/reviews` | Migration key; chỉ phục vụ import/đối soát legacy. |
 
-`BookingCompleted` và `ReviewSubmitted` được ghi qua transactional outbox rồi phát RabbitMQ; package lifecycle events cũng dùng outbox. Đây là async integration, không phải HTTP endpoint public. Payment events/saga được hoãn.
+`BookingCompleted`, `ReviewSubmitted`, package lifecycle và provider category decisions được ghi qua transactional outbox rồi phát RabbitMQ; category decisions tạo thông báo in-app idempotent. Đây là async integration, không phải HTTP endpoint public. Payment events/saga được hoãn.
 
 ## Tài liệu tích hợp
 

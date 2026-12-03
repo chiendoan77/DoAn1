@@ -1,6 +1,8 @@
 package com.doan1.profile.repository;
 
 import com.doan1.profile.entity.ProviderProfile;
+import com.doan1.profile.dto.response.CategoryRequestResponse;
+import com.doan1.profile.enums.ProviderCategoryStatus;
 import com.doan1.profile.enums.ProviderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,20 +19,24 @@ import jakarta.persistence.LockModeType;
 public interface ProviderProfileRepository extends JpaRepository<ProviderProfile, UUID> {
     @Query("""
             select distinct provider from ProviderProfile provider
-            join provider.categoryIds categoryId
-            where categoryId = :categoryId and provider.status = :status
+            join provider.categories providerCategory
+            where providerCategory.categoryId = :categoryId
+              and providerCategory.status = :categoryStatus
+              and provider.status = :status
               and provider.suspended = false
             order by provider.rating desc, provider.reviewCount desc, provider.fullName asc
             """)
     Page<ProviderProfile> findPublicByCategory(
             @Param("categoryId") String categoryId,
+            @Param("categoryStatus") ProviderCategoryStatus categoryStatus,
             @Param("status") ProviderStatus status,
             Pageable pageable);
 
     @Query("""
             select distinct provider from ProviderProfile provider
-            join provider.categoryIds categoryId
-            where (:categoryId is null or categoryId = :categoryId)
+            join provider.categories providerCategory
+            where providerCategory.status = :categoryStatus
+              and (:categoryId is null or providerCategory.categoryId = :categoryId)
               and provider.status = :status
               and provider.suspended = false
               and (:q is null or lower(provider.fullName) like lower(concat('%', :q, '%'))
@@ -40,9 +46,24 @@ public interface ProviderProfileRepository extends JpaRepository<ProviderProfile
             """)
     Page<ProviderProfile> searchPublicProviders(
             @Param("categoryId") String categoryId,
+            @Param("categoryStatus") ProviderCategoryStatus categoryStatus,
             @Param("q") String q,
             @Param("minRating") Double minRating,
             @Param("status") ProviderStatus status,
+            Pageable pageable);
+
+    @Query("""
+            select new com.doan1.profile.dto.response.CategoryRequestResponse(
+                provider.id, provider.fullName, provider.identityAccountId,
+                providerCategory.categoryId, providerCategory.status,
+                providerCategory.rejectionReason, providerCategory.requestedAt)
+            from ProviderProfile provider
+            join provider.categories providerCategory
+            where providerCategory.status = :status
+            order by providerCategory.requestedAt asc
+            """)
+    Page<CategoryRequestResponse> findCategoryRequests(
+            @Param("status") ProviderCategoryStatus status,
             Pageable pageable);
 
     List<ProviderProfile> findByStatusOrderByCreatedAtAsc(ProviderStatus status);

@@ -15,7 +15,7 @@ public record ProviderApplicationRequest(
         @Pattern(regexp = "^(?=(?:\\D*\\d){8,15}\\D*$)[+0-9() .-]{8,32}$",
                 message = "Số điện thoại cần 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang.")
         String phoneNumber,
-        @NotEmpty @Size(max = 2) List<@NotBlank @Pattern(regexp = "cleaning|repair") String> categoryIds,
+        @NotEmpty List<@NotBlank @Size(max = 40) String> categoryIds,
         @NotBlank @Size(max = 500) String address,
         @NotBlank @Pattern(regexp = "https://.+") @Size(max = 2048) String imageUrl,
         @NotBlank @Size(max = 1000) String description) {

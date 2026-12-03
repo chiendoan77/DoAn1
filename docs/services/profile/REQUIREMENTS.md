@@ -6,6 +6,8 @@
 - Provider phone is stored as nullable data for existing rows and returned only from the authenticated owner's profile API; public provider responses omit it.
 - Provider suspension và public/internal availability checks.
 - Provider eligibility API cho Catalog và Booking provider lookup.
+- Provider category requests have no provider-side count limit; Catalog validates each category as active, while Profile stores per-category moderation status and rejection reason. Additional requests do not reset profile or existing approved category status; pending requests can be withdrawn and rejected requests can be resubmitted.
+- Admin category-request queue/decision writes audit and transactional outbox events; Notification consumes approval/rejection decisions.
 - Customer profile CRUD for display name, phone and default address.
 - Rating projection consumes `ReviewSubmitted` idempotently by review ID.
 - Import legacy provider profiles qua API thay vì database access chéo service.
@@ -14,4 +16,4 @@
 
 - Automated recovery/monitoring for event processing beyond RabbitMQ retries and DLQ.
 - mTLS/service-specific auth token.
-- Audit history cho mọi thao tác quản trị Profile (chỉ account status có audit trong Identity).
+- Audit history for all profile administrative operations beyond provider decisions.

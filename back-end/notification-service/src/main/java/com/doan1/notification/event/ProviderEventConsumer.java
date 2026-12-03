@@ -14,16 +14,24 @@ public class ProviderEventConsumer {
 
     @RabbitListener(queues = "notifications.provider")
     public void receive(ProviderDecisionEvent event) {
-        String message = "ProviderApproved".equals(event.eventType())
-                ? "Hồ sơ nhà cung cấp của bạn đã được phê duyệt."
-                : "Hồ sơ nhà cung cấp của bạn bị từ chối: " + (event.reason() != null && !event.reason().isBlank() ? event.reason() : "Không có lý do cụ thể.");
+        String message = switch (event.eventType()) {
+            case "ProviderApproved" -> "Hồ sơ nhà cung cấp của bạn đã được phê duyệt.";
+            case "ProviderRejected" -> "Hồ sơ nhà cung cấp của bạn bị từ chối: "
+                    + (event.reason() == null || event.reason().isBlank()
+                            ? "Không có lý do cụ thể." : event.reason());
+            case "ProviderCategoryApproved" -> "Yêu cầu danh mục "
+                    + event.categoryId() + " đã được phê duyệt.";
+            case "ProviderCategoryRejected" -> "Yêu cầu danh mục "
+                    + event.categoryId() + " bị từ chối: " + event.reason();
+            default -> throw new IllegalArgumentException("Unsupported provider event type: " + event.eventType());
+        };
         notificationService.saveBookingNotification(
                 event.eventId(),
                 event.identityAccountId(),
                 "PROVIDER",
                 event.eventType(),
                 event.providerProfileId(),
-                "PROFILE",
+                event.categoryId() == null ? "PROFILE" : "PROVIDER_CATEGORY",
                 message
         );
     }
