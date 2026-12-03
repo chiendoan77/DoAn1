@@ -20,7 +20,7 @@ public class CategoryService {
 
     @Transactional(readOnly = true)
     public List<CategoryResponse> list() {
-        return categories.findAllByActiveTrueOrderByNameAsc().stream().map(this::response).toList();
+        return categories.findAllByActiveTrueOrderByDisplayOrderAscIdAsc().stream().map(this::response).toList();
     }
 
     @Transactional(readOnly = true)
@@ -32,6 +32,7 @@ public class CategoryService {
     }
 
     private CategoryResponse response(Category category) {
-        return new CategoryResponse(category.getId(), category.getName(), category.getDescription());
+        return new CategoryResponse(category.getId(), category.getName(), category.getDescription(),
+                category.getIcon(), category.getDisplayOrder(), category.isActive());
     }
 }

@@ -255,7 +255,11 @@ class CatalogServiceIntegrationTests {
         mvc.perform(get("/api/catalog/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("cleaning"))
-                .andExpect(jsonPath("$[1].id").value("repair"));
+                .andExpect(jsonPath("$[0].name").value("Dọn dẹp nhà"))
+                .andExpect(jsonPath("$[0].icon").value("sparkles"))
+                .andExpect(jsonPath("$[0].displayOrder").value(1))
+                .andExpect(jsonPath("$[1].id").value("repair"))
+                .andExpect(jsonPath("$[1].name").value("Sửa chữa gia đình"));
         mvc.perform(get("/api/services/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("cleaning"))

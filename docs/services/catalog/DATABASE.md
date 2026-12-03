@@ -4,7 +4,8 @@ Catalog sở hữu schema `doan1_catalog`; schema quản lý bằng Flyway, Hibe
 
 | Bảng | Dữ liệu |
 |---|---|
-| `categories` | Category string code, name, description, active state. Seed codes `cleaning`, `repair`. |
+| `categories` | String slug (3–40 characters), Vietnamese name/description, icon key, display order and active state. Existing seeds `cleaning` and `repair` retain their IDs. |
+| `category_history` | Admin actor, category, create/update/activation action, optional reason and timestamp. |
 | `service_packages` | Provider/account ID references, category, content, VND integer price, duration, phone, status, rejection reason, version/timestamps. |
 | `package_history` | Package moderation/edit lifecycle action, actor, reason, package version, timestamp. |
 | `outbox_events` | Event ID, aggregate, type, JSON payload, exchange/routing key, PENDING/PUBLISHED status, timestamps. |
