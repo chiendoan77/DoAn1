@@ -378,6 +378,59 @@ class BookingServiceApplicationTests {
     }
 
     @Test
+    void dynamicallyCreatedCategoryUsesTheSameQuotaAndSlotOverlapRules() throws Exception {
+        String categoryId = "a".repeat(40);
+        UUID customerId = UUID.randomUUID();
+        UUID providerAccountId = UUID.randomUUID();
+        UUID providerProfileId = UUID.randomUUID();
+        UUID packageId = UUID.randomUUID();
+        when(catalog.getApprovedPackage(packageId))
+                .thenReturn(new PackageDetailsResponse(packageId, providerProfileId, categoryId,
+                        "Gói danh mục mới", new BigDecimal("100000"), 60, "APPROVED"));
+        when(profiles.getApprovedProvider(categoryId, providerProfileId))
+                .thenReturn(new ProviderDetailsResponse(providerProfileId, providerAccountId, "Provider",
+                        List.of(categoryId),
+                        List.of(new MarketplaceCategoryResponse(categoryId, "Danh mục mới", "Mô tả")),
+                        "APPROVED"));
+        OffsetDateTime start = OffsetDateTime.now().plusDays(3).withNano(0);
+
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lịch 1"}
+                                """.formatted(packageId, start)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(UUID.randomUUID(), "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Trùng giờ"}
+                                """.formatted(packageId, start.plusMinutes(30))))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lịch 2"}
+                                """.formatted(packageId, start.plusHours(2))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/bookings")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"packageId":"%s","scheduledAt":"%s","address":"Hà Nội","description":"Lịch 3"}
+                                """.formatted(packageId, start.plusHours(4))))
+                .andExpect(status().isConflict());
+
+        org.junit.jupiter.api.Assertions.assertEquals(categoryId,
+                bookings.findAll().get(0).getCategoryId());
+    }
+
+    @Test
     void customerAndProviderCanCancelBookingAndReleasesQuota() throws Exception {
         UUID customerId = UUID.randomUUID();
         UUID providerAccountId = UUID.randomUUID();

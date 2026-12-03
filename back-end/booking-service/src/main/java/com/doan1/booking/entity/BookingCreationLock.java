@@ -28,7 +28,7 @@ public class BookingCreationLock {
     @Column(name = "scope_id", nullable = false)
     private UUID scopeId;
 
-    @Column(name = "scope_key", nullable = false, length = 32)
+    @Column(name = "scope_key", nullable = false, length = 40)
     private String scopeKey;
 
     protected BookingCreationLock() {

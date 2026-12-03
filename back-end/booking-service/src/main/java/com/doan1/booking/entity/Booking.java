@@ -36,7 +36,7 @@ public class Booking {
     @Column(name = "provider_name", nullable = false, length = 120)
     private String providerName;
 
-    @Column(name = "category_id", nullable = false, length = 32)
+    @Column(name = "category_id", nullable = false, length = 40)
     private String categoryId;
 
     @Column(name = "category_name", nullable = false, length = 80)
