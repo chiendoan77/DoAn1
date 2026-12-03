@@ -7,5 +7,6 @@ public record ProviderDecisionEvent(
         String eventType,
         UUID providerProfileId,
         UUID identityAccountId,
-        String reason
+        String reason,
+        String categoryId
 ) {}

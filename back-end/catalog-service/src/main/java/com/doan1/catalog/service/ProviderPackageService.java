@@ -21,7 +21,7 @@ public class ProviderPackageService {
     }
 
     public PackageResponse create(UUID accountId, CreatePackageRequest request) {
-        UUID providerId = eligibility.requireEligibleProvider(accountId);
+        UUID providerId = eligibility.requireEligibleProvider(accountId, request.categoryId());
         return workflow.create(accountId, providerId, request);
     }
 
@@ -37,7 +37,7 @@ public class ProviderPackageService {
     public PackageResponse update(UUID accountId, UUID packageId, UpdatePackageRequest request) {
         PackageResponse existing = workflow.providerPackage(accountId, packageId);
         UUID providerId = existing.status() == PackageStatus.APPROVED
-                ? eligibility.requireEligibleProvider(accountId)
+                ? eligibility.requireEligibleProvider(accountId, request.categoryId())
                 : null;
         return workflow.update(accountId, providerId, packageId, request);
     }
@@ -47,7 +47,8 @@ public class ProviderPackageService {
     }
 
     public PackageResponse submit(UUID accountId, UUID packageId, long expectedVersion) {
-        UUID providerId = eligibility.requireEligibleProvider(accountId);
+        PackageResponse existing = workflow.providerPackage(accountId, packageId);
+        UUID providerId = eligibility.requireEligibleProvider(accountId, existing.categoryId());
         return workflow.submit(accountId, providerId, packageId, expectedVersion);
     }
 }

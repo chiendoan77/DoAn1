@@ -28,6 +28,8 @@ import java.util.UUID;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -83,8 +85,8 @@ class CatalogServiceIntegrationTests {
         history.deleteAllInBatch();
         outbox.deleteAllInBatch();
         packages.deleteAllInBatch();
-        when(eligibility.requireEligibleProvider(PROVIDER_A_ACCOUNT)).thenReturn(PROVIDER_A_ID);
-        when(eligibility.requireEligibleProvider(PROVIDER_B_ACCOUNT)).thenReturn(PROVIDER_B_ID);
+        when(eligibility.requireEligibleProvider(eq(PROVIDER_A_ACCOUNT), anyString())).thenReturn(PROVIDER_A_ID);
+        when(eligibility.requireEligibleProvider(eq(PROVIDER_B_ACCOUNT), anyString())).thenReturn(PROVIDER_B_ID);
     }
 
     @Test
@@ -234,7 +236,7 @@ class CatalogServiceIntegrationTests {
 
     @Test
     void failsClosedWhenProviderEligibilityCannotBeVerified() throws Exception {
-        when(eligibility.requireEligibleProvider(PROVIDER_A_ACCOUNT))
+        when(eligibility.requireEligibleProvider(PROVIDER_A_ACCOUNT, CATEGORY_ID))
                 .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE));
 
         mvc.perform(post("/api/provider/packages")

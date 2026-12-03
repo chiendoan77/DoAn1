@@ -29,13 +29,16 @@ public class ProviderEligibilityClient {
         this.serviceApiKey = serviceApiKey;
     }
 
-    public UUID requireEligibleProvider(UUID accountId) {
+    public UUID requireEligibleProvider(UUID accountId, String categoryId) {
         if (serviceApiKey.isBlank()) {
             throw unavailable();
         }
         try {
             EligibilityResponse response = restClient.get()
-                    .uri("/internal/profiles/providers/{accountId}/eligibility", accountId)
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/internal/profiles/providers/{accountId}/eligibility")
+                            .queryParam("categoryId", categoryId)
+                            .build(accountId))
                     .header("X-Service-Api-Key", serviceApiKey)
                     .retrieve()
                     .body(EligibilityResponse.class);

@@ -22,7 +22,7 @@ class ProviderEventConsumerTests {
         UUID accountId = UUID.randomUUID();
         UUID profileId = UUID.randomUUID();
         ProviderDecisionEvent event = new ProviderDecisionEvent(
-                eventId, "ProviderApproved", profileId, accountId, null);
+                eventId, "ProviderApproved", profileId, accountId, null, null);
 
         consumer.receive(event);
 
@@ -39,12 +39,32 @@ class ProviderEventConsumerTests {
         UUID accountId = UUID.randomUUID();
         UUID profileId = UUID.randomUUID();
         ProviderDecisionEvent event = new ProviderDecisionEvent(
-                eventId, "ProviderRejected", profileId, accountId, "Địa chỉ không tồn tại");
+                eventId, "ProviderRejected", profileId, accountId, "Địa chỉ không tồn tại", null);
 
         consumer.receive(event);
 
         verify(service).saveBookingNotification(
                 eq(eventId), eq(accountId), eq("PROVIDER"), eq("ProviderRejected"),
                 eq(profileId), eq("PROFILE"), contains("Địa chỉ không tồn tại"));
+    }
+
+    @Test
+    void categoryDecisionIncludesCategoryAndRejectionReason() {
+        NotificationService service = mock(NotificationService.class);
+        ProviderEventConsumer consumer = new ProviderEventConsumer(service);
+        UUID eventId = UUID.randomUUID();
+        UUID accountId = UUID.randomUUID();
+        UUID profileId = UUID.randomUUID();
+        ProviderDecisionEvent event = new ProviderDecisionEvent(
+                eventId, "ProviderCategoryRejected", profileId, accountId, "Thiếu giấy tờ", "repair");
+
+        consumer.receive(event);
+
+        verify(service).saveBookingNotification(
+                eq(eventId), eq(accountId), eq("PROVIDER"), eq("ProviderCategoryRejected"),
+                eq(profileId), eq("PROVIDER_CATEGORY"), contains("repair"));
+        verify(service).saveBookingNotification(
+                eq(eventId), eq(accountId), eq("PROVIDER"), eq("ProviderCategoryRejected"),
+                eq(profileId), eq("PROVIDER_CATEGORY"), contains("Thiếu giấy tờ"));
     }
 }

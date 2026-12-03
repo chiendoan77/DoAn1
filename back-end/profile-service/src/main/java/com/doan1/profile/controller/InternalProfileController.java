@@ -38,9 +38,10 @@ public class InternalProfileController {
     }
 
     @GetMapping("/internal/profiles/providers/{accountId}/eligibility")
-    public ProviderEligibilityResponse eligibility(HttpServletRequest request, @PathVariable UUID accountId) {
+    public ProviderEligibilityResponse eligibility(HttpServletRequest request, @PathVariable UUID accountId,
+            @RequestParam String categoryId) {
         verify(request, catalogApiKey);
-        return profiles.eligibility(accountId);
+        return profiles.eligibility(accountId, categoryId);
     }
 
     @PostMapping("/internal/profiles/providers/{providerId}/rating-reviews")

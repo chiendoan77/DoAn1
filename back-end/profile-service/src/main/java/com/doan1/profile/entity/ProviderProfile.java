@@ -1,6 +1,7 @@
 package com.doan1.profile.entity;
 
 import com.doan1.profile.enums.ProviderStatus;
+import com.doan1.profile.enums.ProviderCategoryStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -14,8 +15,10 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(name = "provider_profiles")
@@ -34,8 +37,7 @@ public class ProviderProfile {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "provider_profile_categories", joinColumns = @JoinColumn(name = "provider_profile_id"))
-    @Column(name = "category_id", nullable = false, length = 32)
-    private Set<String> categoryIds;
+    private Set<ProviderProfileCategory> categories;
 
     @Column(nullable = false, length = 500)
     private String address;
@@ -79,7 +81,7 @@ public class ProviderProfile {
         this.id = UUID.randomUUID();
         this.identityAccountId = identityAccountId;
         this.fullName = fullName;
-        this.categoryIds = Set.copyOf(categoryIds);
+        this.categories = categoryAssociations(categoryIds, status);
         this.address = address;
         this.imageUrl = imageUrl;
         this.description = description;
@@ -103,7 +105,7 @@ public class ProviderProfile {
         this.id = id;
         this.identityAccountId = identityAccountId;
         this.fullName = fullName;
-        this.categoryIds = Set.copyOf(categoryIds);
+        this.categories = categoryAssociations(categoryIds, status);
         this.address = address;
         this.imageUrl = imageUrl;
         this.description = description;
@@ -119,7 +121,16 @@ public class ProviderProfile {
     public UUID getIdentityAccountId() { return identityAccountId; }
     public String getFullName() { return fullName; }
     public String getPhoneNumber() { return phoneNumber; }
-    public Set<String> getCategoryIds() { return categoryIds; }
+    public Set<String> getCategoryIds() {
+        return categories.stream().map(ProviderProfileCategory::getCategoryId).collect(Collectors.toUnmodifiableSet());
+    }
+    public Set<String> getApprovedCategoryIds() {
+        return categories.stream()
+                .filter(category -> category.getStatus() == ProviderCategoryStatus.APPROVED)
+                .map(ProviderProfileCategory::getCategoryId)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+    public Set<ProviderProfileCategory> getCategories() { return Set.copyOf(categories); }
     public String getAddress() { return address; }
     public String getImageUrl() { return imageUrl; }
     public String getDescription() { return description; }
@@ -135,7 +146,7 @@ public class ProviderProfile {
             String address, String imageUrl, String description) {
         this.fullName = fullName;
         this.phoneNumber = phoneNumber;
-        this.categoryIds = Set.copyOf(categoryIds);
+        this.categories = categoryAssociations(categoryIds, ProviderStatus.PENDING);
         this.address = address;
         this.imageUrl = imageUrl;
         this.description = description;
@@ -149,5 +160,66 @@ public class ProviderProfile {
     public void setRatingAndReviewCount(double rating, int reviewCount) {
         this.rating = rating;
         this.reviewCount = reviewCount;
+    }
+
+    public ProviderCategoryStatus categoryStatus(String categoryId) {
+        return categories.stream()
+                .filter(category -> category.getCategoryId().equals(categoryId))
+                .map(ProviderProfileCategory::getStatus)
+                .findFirst()
+                .orElse(null);
+    }
+
+    public boolean requestCategory(String categoryId) {
+        ProviderProfileCategory existing = categories.stream()
+                .filter(category -> category.getCategoryId().equals(categoryId))
+                .findFirst()
+                .orElse(null);
+        if (existing == null) {
+            categories.add(new ProviderProfileCategory(categoryId, ProviderCategoryStatus.PENDING));
+            return true;
+        }
+        if (existing.getStatus() != ProviderCategoryStatus.REJECTED) {
+            return false;
+        }
+        existing.requestAgain();
+        return true;
+    }
+
+    public boolean withdrawCategory(String categoryId) {
+        return categories.removeIf(category -> category.getCategoryId().equals(categoryId)
+                && category.getStatus() == ProviderCategoryStatus.PENDING);
+    }
+
+    public boolean reviewCategory(String categoryId, UUID reviewerId, boolean approved, String reason) {
+        ProviderProfileCategory category = categories.stream()
+                .filter(item -> item.getCategoryId().equals(categoryId))
+                .findFirst()
+                .orElse(null);
+        if (category == null || category.getStatus() != ProviderCategoryStatus.PENDING) {
+            return false;
+        }
+        if (approved) {
+            category.approve(reviewerId);
+        } else {
+            category.reject(reviewerId, reason);
+        }
+        return true;
+    }
+
+    public void approvePendingCategories(UUID reviewerId) {
+        categories.stream()
+                .filter(category -> category.getStatus() == ProviderCategoryStatus.PENDING)
+                .forEach(category -> category.approve(reviewerId));
+    }
+
+    private static Set<ProviderProfileCategory> categoryAssociations(
+            Set<String> categoryIds, ProviderStatus profileStatus) {
+        ProviderCategoryStatus categoryStatus = profileStatus == ProviderStatus.APPROVED
+                ? ProviderCategoryStatus.APPROVED
+                : ProviderCategoryStatus.PENDING;
+        Set<ProviderProfileCategory> associations = new HashSet<>();
+        categoryIds.forEach(id -> associations.add(new ProviderProfileCategory(id, categoryStatus)));
+        return associations;
     }
 }

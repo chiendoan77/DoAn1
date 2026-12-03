@@ -19,6 +19,8 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated
+    publisher-returns: true
 
 security:
   jwt:
@@ -33,6 +35,9 @@ service:
 services:
   identity:
     url: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://localhost:8086}
+    api-key: ${PROFILE_CATALOG_API_KEY:}
 
 management:
   tracing:

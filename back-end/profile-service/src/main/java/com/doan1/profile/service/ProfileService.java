@@ -3,17 +3,23 @@ package com.doan1.profile.service;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
 import com.doan1.profile.dto.request.ProviderDecisionRequest;
 import com.doan1.profile.dto.request.CustomerProfileRequest;
-import com.doan1.profile.dto.response.CategoryResponse;
+import com.doan1.profile.dto.request.ProviderCategoryDecisionRequest;
+import com.doan1.profile.dto.request.ProviderCategoryRegistrationRequest;
 import com.doan1.profile.dto.response.AdminProviderPageResponse;
 import com.doan1.profile.dto.response.AdminProviderResponse;
+import com.doan1.profile.dto.response.CategoryRequestPageResponse;
+import com.doan1.profile.dto.response.CategoryRequestResponse;
+import com.doan1.profile.dto.response.CategoryResponse;
 import com.doan1.profile.dto.response.InternalProviderResponse;
 import com.doan1.profile.dto.response.ProviderEligibilityResponse;
 import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.client.IdentityAccountClient;
+import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.entity.AdminAuditLog;
 import com.doan1.profile.entity.ProviderProfile;
 import com.doan1.profile.enums.ProviderStatus;
+import com.doan1.profile.enums.ProviderCategoryStatus;
 import com.doan1.profile.mapper.ProfileMapper;
 import com.doan1.profile.repository.AdminAuditLogRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
@@ -33,6 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,21 +49,26 @@ public class ProfileService {
 
     private final ProviderProfileRepository providers;
     private final IdentityAccountClient identity;
+    private final CatalogCategoryClient catalogCategories;
     private final ProviderRatingReviewRepository ratingReviews;
     private final CustomerProfileRepository customerProfiles;
     private final RabbitTemplate rabbitTemplate;
     private final AdminAuditLogRepository auditLogs;
+    private final ProviderCategoryEventOutbox categoryEvents;
 
     public ProfileService(ProviderProfileRepository providers, IdentityAccountClient identity,
+            CatalogCategoryClient catalogCategories,
             ProviderRatingReviewRepository ratingReviews, CustomerProfileRepository customerProfiles,
             @Autowired(required = false) RabbitTemplate rabbitTemplate,
-            AdminAuditLogRepository auditLogs) {
+            AdminAuditLogRepository auditLogs, ProviderCategoryEventOutbox categoryEvents) {
         this.providers = providers;
         this.identity = identity;
+        this.catalogCategories = catalogCategories;
         this.ratingReviews = ratingReviews;
         this.customerProfiles = customerProfiles;
         this.rabbitTemplate = rabbitTemplate;
         this.auditLogs = auditLogs;
+        this.categoryEvents = categoryEvents;
     }
 
     @Transactional(readOnly = true)
@@ -82,16 +94,14 @@ public class ProfileService {
                 profile.getAvatarUrl());
     }
 
-    public List<CategoryResponse> categories() { return CategoryResponse.all(); }
-
     public List<ProviderResponse> providers(String categoryId, int limit) {
         return providerPage(categoryId, 0, limit).content();
     }
 
     public ProviderPageResponse providerPage(String categoryId, int page, int limit) {
-        requireCategory(categoryId);
+        catalogCategories.requireActiveCategory(normalizeCategory(categoryId));
         Page<ProviderProfile> result = providers.findPublicByCategory(
-                normalizeCategory(categoryId), ProviderStatus.APPROVED,
+                normalizeCategory(categoryId), ProviderCategoryStatus.APPROVED, ProviderStatus.APPROVED,
                 PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE))));
         return new ProviderPageResponse(
                 result.getContent().stream().map(ProfileMapper::toResponse).toList(),
@@ -103,6 +113,9 @@ public class ProfileService {
 
     public ProviderPageResponse searchProviders(String categoryId, String q, Double minRating, String sort, int page, int limit) {
         String normalizedCategory = categoryId != null && !categoryId.isBlank() ? normalizeCategory(categoryId) : null;
+        if (normalizedCategory != null) {
+            catalogCategories.requireActiveCategory(normalizedCategory);
+        }
         String query = q != null && !q.isBlank() ? q.trim() : null;
         Sort providerSort = switch (sort == null ? "rating" : sort) {
             case "reviews" -> Sort.by(Sort.Direction.DESC, "reviewCount")
@@ -114,7 +127,7 @@ public class ProfileService {
                     .and(Sort.by(Sort.Direction.ASC, "fullName"));
         };
         Page<ProviderProfile> result = providers.searchPublicProviders(
-                normalizedCategory, query, minRating, ProviderStatus.APPROVED,
+                normalizedCategory, ProviderCategoryStatus.APPROVED, query, minRating, ProviderStatus.APPROVED,
                   PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE)), providerSort));
         return new ProviderPageResponse(
                 result.getContent().stream().map(ProfileMapper::toResponse).toList(),
@@ -132,21 +145,21 @@ public class ProfileService {
     }
 
     public ProviderResponse providerForCategory(String categoryId, UUID providerId) {
-        requireCategory(categoryId);
+        catalogCategories.requireActiveCategory(normalizeCategory(categoryId));
         String normalizedCategoryId = normalizeCategory(categoryId);
         ProviderProfile profile = providers.findById(providerId)
                 .filter(p -> p.getStatus() == ProviderStatus.APPROVED && !p.isSuspended())
-                .filter(p -> p.getCategoryIds().contains(normalizedCategoryId))
+                .filter(p -> p.getApprovedCategoryIds().contains(normalizedCategoryId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy nhà cung cấp."));
         return ProfileMapper.toResponse(profile);
     }
 
     public InternalProviderResponse internalProvider(UUID providerId, String categoryId) {
-        requireCategory(categoryId);
+        catalogCategories.requireActiveCategory(normalizeCategory(categoryId));
         String normalizedCategoryId = normalizeCategory(categoryId);
         ProviderProfile profile = providers.findById(providerId)
                 .filter(p -> p.getStatus() == ProviderStatus.APPROVED && !p.isSuspended())
-                .filter(p -> p.getCategoryIds().contains(normalizedCategoryId))
+                .filter(p -> p.getApprovedCategoryIds().contains(normalizedCategoryId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Provider is not approved for this category."));
         if (!identity.isActive(profile.getIdentityAccountId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Provider is not available.");
@@ -189,6 +202,77 @@ public class ProfileService {
         return ProfileMapper.toOwnResponse(profile);
     }
 
+    @Transactional
+    public com.doan1.profile.dto.response.OwnProviderProfileResponse registerCategories(
+            UUID accountId, ProviderCategoryRegistrationRequest input) {
+        requireActiveAccount(accountId);
+        ProviderProfile profile = providers.findByIdentityAccountId(accountId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bạn chưa gửi hồ sơ nhà cung cấp."));
+        if (profile.getStatus() != ProviderStatus.APPROVED || profile.isSuspended()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Hồ sơ phải được duyệt và không bị tạm khóa.");
+        }
+        Set<String> normalizedCategoryIds = normalizeCategories(input.categoryIds());
+        for (String categoryId : normalizedCategoryIds) {
+            if (!profile.requestCategory(categoryId)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Danh mục đã được đăng ký hoặc đang chờ duyệt.");
+            }
+        }
+        return ProfileMapper.toOwnResponse(profile);
+    }
+
+    @Transactional
+    public void withdrawCategory(UUID accountId, String categoryId) {
+        requireActiveAccount(accountId);
+        ProviderProfile profile = providers.findByIdentityAccountId(accountId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bạn chưa gửi hồ sơ nhà cung cấp."));
+        String normalizedCategoryId = normalizeCategory(categoryId);
+        ProviderCategoryStatus status = profile.categoryStatus(normalizedCategoryId);
+        if (status == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Danh mục chưa được đăng ký.");
+        }
+        if (status != ProviderCategoryStatus.PENDING || !profile.withdrawCategory(normalizedCategoryId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ có thể rút yêu cầu đang chờ duyệt.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public CategoryRequestPageResponse categoryRequests(ProviderCategoryStatus status, int page, int size) {
+        Page<CategoryRequestResponse> result = providers.findCategoryRequests(
+                status, PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100))));
+        return new CategoryRequestPageResponse(result.getContent(), result.getTotalElements(),
+                result.getTotalPages(), result.getSize(), result.getNumber());
+    }
+
+    @Transactional
+    public CategoryResponse decideCategory(
+            UUID adminId, UUID providerId, String categoryId, ProviderCategoryDecisionRequest decision) {
+        String normalizedCategoryId = normalizeCategory(categoryId);
+        boolean approved = decision.decision() == ProviderCategoryDecisionRequest.Decision.APPROVE;
+        String reason = decision.reason() == null ? null : decision.reason().trim();
+        if (!approved && (reason == null || reason.isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần nhập lý do khi từ chối danh mục.");
+        }
+        ProviderProfile profile = providers.findById(providerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ."));
+        if (profile.categoryStatus(normalizedCategoryId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Danh mục chưa được đăng ký.");
+        }
+        if (!profile.reviewCategory(normalizedCategoryId, adminId, approved, reason)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Yêu cầu danh mục đã được xử lý.");
+        }
+
+        String eventType = approved ? "ProviderCategoryApproved" : "ProviderCategoryRejected";
+        String action = approved ? "PROVIDER_CATEGORY_APPROVED" : "PROVIDER_CATEGORY_REJECTED";
+        auditLogs.save(new AdminAuditLog(adminId, action, "PROVIDER_CATEGORY",
+                providerId.toString(), "categoryId=" + normalizedCategoryId
+                        + (reason == null ? "" : "; reason=" + reason)));
+        categoryEvents.enqueue(eventType, providerId, profile.getIdentityAccountId(), normalizedCategoryId, reason);
+        return new CategoryResponse(normalizedCategoryId, profile.categoryStatus(normalizedCategoryId),
+                profile.getCategories().stream()
+                        .filter(category -> category.getCategoryId().equals(normalizedCategoryId))
+                        .findFirst().orElseThrow().getRejectionReason());
+    }
+
     public List<ProviderResponse> pendingProviders() {
         return providers.findByStatusOrderByCreatedAtAsc(ProviderStatus.PENDING)
                 .stream().map(ProfileMapper::toResponse).toList();
@@ -218,6 +302,9 @@ public class ProfileService {
         }
         profile.setStatus(decision.approved() ? ProviderStatus.APPROVED : ProviderStatus.REJECTED);
         profile.setRejectionReason(decision.reason());
+        if (decision.approved()) {
+            profile.approvePendingCategories(adminId);
+        }
 
         // Ghi audit log
         String action = decision.approved() ? "PROVIDER_APPROVED" : "PROVIDER_REJECTED";
@@ -231,7 +318,8 @@ public class ProfileService {
                         decision.approved() ? "ProviderApproved" : "ProviderRejected",
                         profile.getId(),
                         profile.getIdentityAccountId(),
-                        decision.reason()
+                        decision.reason(),
+                        null
                 );
                 rabbitTemplate.convertAndSend("doan1.events",
                         "profile.provider." + (decision.approved() ? "approved" : "rejected"), event);
@@ -249,9 +337,7 @@ public class ProfileService {
         if (providers.findByIdentityAccountId(input.identityAccountId()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản này đã có hồ sơ nhà cung cấp.");
         }
-        Set<String> normalizedCategoryIds = input.categoryIds().stream()
-                .map(ProfileService::normalizeCategory)
-                .collect(java.util.stream.Collectors.toSet());
+        Set<String> normalizedCategoryIds = normalizeCategories(List.copyOf(input.categoryIds()));
         ProviderProfile profile = new ProviderProfile(
                 input.identityAccountId(),
                 input.fullName().trim(),
@@ -267,11 +353,14 @@ public class ProfileService {
         return ProfileMapper.toResponse(saved);
     }
 
-    public ProviderEligibilityResponse eligibility(UUID accountId) {
+    public ProviderEligibilityResponse eligibility(UUID accountId, String categoryId) {
         boolean active = identity.isActive(accountId);
+        String normalizedCategoryId = normalizeCategory(categoryId);
         return providers.findByIdentityAccountId(accountId)
                 .map(p -> new ProviderEligibilityResponse(
-                        active && p.getStatus() == ProviderStatus.APPROVED && !p.isSuspended(), p.getId()))
+                        active && p.getStatus() == ProviderStatus.APPROVED && !p.isSuspended()
+                                && p.getApprovedCategoryIds().contains(normalizedCategoryId),
+                        p.getId()))
                 .orElse(new ProviderEligibilityResponse(false, null));
     }
 
@@ -303,18 +392,19 @@ public class ProfileService {
                 "PROVIDER_PROFILE", id.toString(), null));
     }
 
-    private static void requireCategory(String categoryId) {
-        if (categoryId == null || CategoryResponse.all().stream().noneMatch(c -> c.id().equals(normalizeCategory(categoryId)))) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Danh mục dịch vụ không tồn tại.");
-        }
-    }
-
     private static String normalizeCategory(String categoryId) {
         return categoryId.toLowerCase(Locale.ROOT);
     }
 
-    private static Set<String> normalizeCategories(List<String> categoryIds) {
-        categoryIds.forEach(ProfileService::requireCategory);
-        return categoryIds.stream().map(ProfileService::normalizeCategory).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    private Set<String> normalizeCategories(List<String> categoryIds) {
+        Set<String> normalized = new LinkedHashSet<>();
+        for (String categoryId : categoryIds) {
+            String id = normalizeCategory(categoryId);
+            if (!normalized.add(id)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh mục không được lặp lại.");
+            }
+            catalogCategories.requireActiveCategory(id);
+        }
+        return Set.copyOf(normalized);
     }
 }
