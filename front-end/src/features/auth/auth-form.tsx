@@ -58,6 +58,8 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
   const [role, setRole] = useState<"CUSTOMER" | "PROVIDER">(defaultRole);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -116,18 +118,103 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
     });
   }
 
+  async function finishRegistration() {
+    await apiRequest<{ account: Account }>("auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        identifier: form.email,
+        password: form.password,
+      }),
+    });
+
+    if (role === "PROVIDER") {
+      if (!imageFile) {
+        throw new Error("Vui lòng chọn ảnh hồ sơ nhà cung cấp.");
+      }
+      const uploadedImage = await uploadProfileImage("provider/profile/image", imageFile);
+      const profile = await apiRequest<OwnProviderProfile>("provider/applications", {
+        method: "POST",
+        body: JSON.stringify({
+          fullName: form.fullName,
+          phoneNumber: form.phoneNumber,
+          categoryIds: form.categoryIds,
+          address: form.address,
+          imageUrl: uploadedImage.imageUrl,
+          description: form.description,
+        }),
+      });
+      setVerificationPending(false);
+      setNotice(`Đã tạo tài khoản. Hồ sơ nhà cung cấp đang ${profile.status === "PENDING" ? "chờ Admin duyệt" : profile.status.toLowerCase()}.`);
+      return;
+    }
+
+    await apiRequest<CustomerProfile>("customer/profile", {
+      method: "PUT",
+      body: JSON.stringify({
+        displayName: form.fullName,
+        phoneNumber: form.phoneNumber,
+        defaultAddress: form.address,
+        avatarUrl: null,
+      }),
+    });
+
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+  }
+
+  async function verifyEmail() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    let emailVerified = false;
+    try {
+      await apiRequest("auth/email-verification/verify", {
+        method: "POST",
+        body: JSON.stringify({ email: form.email, code: verificationCode }),
+      });
+      emailVerified = true;
+      await finishRegistration();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.";
+      setError(emailVerified
+        ? `Email đã được xác thực nhưng chưa thể hoàn tất đăng nhập và hồ sơ: ${message}`
+        : message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendVerificationCode() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await apiRequest<{ message: string }>("auth/email-verification/resend", {
+        method: "POST",
+        body: JSON.stringify({ email: form.email }),
+      });
+      setNotice(response.message);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể gửi lại mã xác thực.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (verificationPending) {
+      await verifyEmail();
+      return;
+    }
     if (mode === "register" && role === "PROVIDER" && form.categoryIds.length === 0) {
       setError("Vui lòng chọn ít nhất một danh mục dịch vụ.");
       return;
     }
 
-    let providerImageFile: File | null = null;
     if (mode === "register" && role === "PROVIDER") {
-      providerImageFile = imageFile;
-      const imageError = profileImageValidationError(providerImageFile);
-      if (!providerImageFile || imageError) {
+      const imageError = profileImageValidationError(imageFile);
+      if (!imageFile || imageError) {
         setFieldErrors((current) => ({
           ...current,
           imageFile: imageError ?? "Vui lòng chọn ảnh hồ sơ nhà cung cấp.",
@@ -138,7 +225,6 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
     setBusy(true);
     setError("");
     setNotice("");
-    let registrationCreated = false;
     try {
       if (mode === "register") {
         await apiRequest<Account>("auth/register", {
@@ -152,7 +238,9 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
             role,
           }),
         });
-        registrationCreated = true;
+        setVerificationPending(true);
+        setNotice("Mã xác thực đã được gửi đến email của bạn. Vui lòng nhập mã gồm 8 chữ số.");
+        return;
       }
 
       const login = await apiRequest<{ account: Account }>("auth/login", {
@@ -162,51 +250,16 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
           password: form.password,
         }),
       });
-      if (mode === "login") await refresh();
+      await refresh();
 
-      if (mode === "register" && role === "PROVIDER") {
-        if (!providerImageFile) {
-          throw new Error("Vui lòng chọn ảnh hồ sơ nhà cung cấp.");
-        }
-        const uploadedImage = await uploadProfileImage("provider/profile/image", providerImageFile);
-        const profile = await apiRequest<OwnProviderProfile>("provider/applications", {
-          method: "POST",
-          body: JSON.stringify({
-            fullName: form.fullName,
-            phoneNumber: form.phoneNumber,
-            categoryIds: form.categoryIds,
-            address: form.address,
-            imageUrl: uploadedImage.imageUrl,
-            description: form.description,
-          }),
-        });
-        setNotice(`Đã tạo tài khoản. Hồ sơ nhà cung cấp đang ${profile.status === "PENDING" ? "chờ Admin duyệt" : profile.status.toLowerCase()}.`);
-        return;
-      }
-
-      if (mode === "register" && role === "CUSTOMER") {
-        await apiRequest<CustomerProfile>("customer/profile", {
-          method: "PUT",
-          body: JSON.stringify({
-            displayName: form.fullName,
-            phoneNumber: form.phoneNumber,
-            defaultAddress: form.address,
-            avatarUrl: null,
-          }),
-        });
-      }
-
-      if (mode === "login" && login.account.role === "ADMIN") {
+      if (login.account.role === "ADMIN") {
         router.push("/admin/providers");
         return;
       }
       const next = new URLSearchParams(window.location.search).get("next");
       router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.";
-      setError(registrationCreated
-        ? `Tài khoản đã được tạo nhưng chưa hoàn tất hồ sơ: ${message} Hãy đăng nhập, bấm avatar và lưu hồ sơ trước khi đặt lịch.`
-        : message);
+      setError(cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.");
     } finally {
       setBusy(false);
     }
@@ -224,6 +277,53 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         : "Dùng email hoặc số điện thoại đã đăng ký."}
     >
       <form className={isRegister ? "space-y-2.5" : "space-y-4"} onSubmit={(event) => void submit(event)}>
+        {verificationPending ? (
+          <>
+            <p className="text-sm leading-6 text-muted">
+              Nhập mã 8 chữ số đã gửi đến <strong className="text-text">{form.email}</strong> để xác thực email và tiếp tục.
+            </p>
+            {notice && (
+              <p role="status" className="rounded-md border border-success/20 bg-success-bg px-3 py-2 text-sm leading-6 text-success">
+                {notice}
+              </p>
+            )}
+            <FormField htmlFor="verificationCode" label="Mã xác thực email">
+              <Input
+                id="verificationCode"
+                name="verificationCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                autoFocus
+                required
+                minLength={8}
+                maxLength={8}
+                pattern="[0-9]{8}"
+                value={verificationCode}
+                onChange={(event) => setVerificationCode(event.target.value)}
+                placeholder="Nhập mã 8 chữ số"
+              />
+            </FormField>
+            {error && (
+              <p role="alert" className="rounded-md border border-danger/20 bg-danger-bg px-3 py-2 text-sm leading-6 text-danger">
+                {error}
+              </p>
+            )}
+            <Button type="submit" size="lg" loading={busy} className="w-full">
+              Xác thực email
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={busy}
+              onClick={() => void resendVerificationCode()}
+              className="w-full"
+            >
+              Gửi lại mã
+            </Button>
+          </>
+        ) : (
+          <>
         {isRegister && (
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-text">Tôi muốn tham gia với vai trò</legend>
@@ -469,6 +569,8 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         >
           {busy ? "Đang xử lý…" : isRegister ? "Tạo tài khoản" : "Đăng nhập"}
         </Button>
+          </>
+        )}
       </form>
 
       {mode === "login" && <p className="mt-4 text-right text-sm"><Link className="font-semibold text-brand-700 underline" href="/forgot-password">Quên mật khẩu?</Link></p>}

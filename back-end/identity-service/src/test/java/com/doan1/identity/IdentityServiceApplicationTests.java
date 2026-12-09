@@ -6,6 +6,7 @@ import com.doan1.identity.entity.Account;
 import com.doan1.identity.enums.Role;
 import com.doan1.security.test.JwtTestKeys;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -25,6 +26,8 @@ import java.util.Properties;
 import org.mockito.ArgumentCaptor;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.times;
+import static org.mockito.ArgumentMatchers.any;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
@@ -64,6 +67,12 @@ class IdentityServiceApplicationTests {
     @MockBean
     private JavaMailSender mailSender;
 
+    @BeforeEach
+    void configureMailSender() {
+        when(mailSender.createMimeMessage())
+                .thenAnswer(invocation -> new MimeMessage(Session.getInstance(new Properties())));
+    }
+
     @Test
     void registersAndAuthenticatesWithEmailAndPhoneWithoutReturningPasswordHash() throws Exception {
         String registration = """
@@ -81,7 +90,12 @@ class IdentityServiceApplicationTests {
                         .content(registration))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role", is("CUSTOMER")))
-                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.verificationCode").doesNotExist())
+                .andExpect(jsonPath("$.emailVerificationCodeHash").doesNotExist());
+        String code = captureVerificationCode();
+        org.junit.jupiter.api.Assertions.assertFalse(
+                accounts.findByEmailIgnoreCase("customer@example.com").orElseThrow().isEmailVerified());
         org.junit.jupiter.api.Assertions.assertNotEquals(
                 "StrongPass123",
                 accounts.findByEmailIgnoreCase("customer@example.com").orElseThrow().getPasswordHash());
@@ -89,6 +103,19 @@ class IdentityServiceApplicationTests {
         String login = """
                 {"identifier":"customer@example.com","password":"StrongPass123"}
                 """;
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(login))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail", containsString("Email chưa được xác thực")));
+
+        mockMvc.perform(post("/api/auth/email-verification/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"customer@example.com\",\"code\":\"" + code + "\"}"))
+                .andExpect(status().isOk());
+        org.junit.jupiter.api.Assertions.assertTrue(
+                accounts.findByEmailIgnoreCase("customer@example.com").orElseThrow().isEmailVerified());
+
         String token = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(login))
@@ -264,14 +291,8 @@ class IdentityServiceApplicationTests {
 
     @Test
     void rotatesRefreshTokensAndRevokesTheEntireFamilyWhenAnOldTokenIsReused() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"email":"rotation@example.com","phoneNumber":"+84902223355",
-                                 "username":"rotation_user","fullName":"Rotation","password":"StrongPass123",
-                                 "role":"CUSTOMER"}
-                                """))
-                .andExpect(status().isOk());
+        accounts.save(new Account("rotation@example.com", "+84902223355", "rotation_user", "Rotation",
+                new BCryptPasswordEncoder().encode("StrongPass123"), Role.CUSTOMER));
 
         String login = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -449,12 +470,8 @@ class IdentityServiceApplicationTests {
         String phone = "+84903" + suffix.substring(0, 7);
         String correctPassword = "CorrectPass123";
 
-        mockMvc.perform(post("/api/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(("{\"email\":\"%s\",\"phoneNumber\":\"%s\",\"username\":\"%s\"," +
-                                "\"fullName\":\"Lockout User\",\"password\":\"%s\",\"role\":\"CUSTOMER\"}")
-                                .formatted(email, phone, username, correctPassword)))
-                .andExpect(status().isOk());
+        accounts.save(new Account(email, phone, username, "Lockout User",
+                new BCryptPasswordEncoder().encode(correctPassword), Role.CUSTOMER));
 
         // Đăng nhập sai 5 lần
         for (int i = 0; i < 5; i++) {
@@ -469,6 +486,66 @@ class IdentityServiceApplicationTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"identifier\":\"%s\",\"password\":\"%s\"}").formatted(email, correctPassword)))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void resendDoesNotSendAnotherVerificationCodeWithinCooldown() throws Exception {
+        String identity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String email = "resend-" + identity + "@example.com";
+        registerCustomer(email, "+8490" + java.util.concurrent.ThreadLocalRandom.current()
+                .nextInt(100_000_000, 1_000_000_000), "resend_" + identity);
+        captureVerificationCode();
+
+        mockMvc.perform(post("/api/auth/email-verification/resend")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message", containsString("Nếu tài khoản cần xác thực")));
+
+        verify(mailSender, times(1)).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void invalidVerificationCodeIsLimitedToFiveAttempts() throws Exception {
+        String identity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String email = "attempts-" + identity + "@example.com";
+        registerCustomer(email, "+8490" + java.util.concurrent.ThreadLocalRandom.current()
+                .nextInt(100_000_000, 1_000_000_000), "attempts_" + identity);
+        String validCode = captureVerificationCode();
+        String invalidCode = validCode.equals("00000000") ? "00000001" : "00000000";
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mockMvc.perform(post("/api/auth/email-verification/verify")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"email\":\"" + email + "\",\"code\":\"" + invalidCode + "\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        mockMvc.perform(post("/api/auth/email-verification/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"code\":\"" + validCode + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private void registerCustomer(String email, String phone, String username) throws Exception {
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","phoneNumber":"%s","username":"%s",
+                                 "fullName":"Email Verification","password":"StrongPass123","role":"CUSTOMER"}
+                                """.formatted(email, phone, username)))
+                .andExpect(status().isOk());
+    }
+
+    private String captureVerificationCode() throws Exception {
+        ArgumentCaptor<MimeMessage> emailCaptor = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender).send(emailCaptor.capture());
+        String emailBody = emailCaptor.getValue().getContent().toString();
+        java.util.regex.Matcher codeMatch = java.util.regex.Pattern
+                .compile("Mã xác thực email của bạn là: ([0-9]{8})")
+                .matcher(emailBody);
+        org.junit.jupiter.api.Assertions.assertTrue(codeMatch.find());
+        return codeMatch.group(1);
     }
 
     private static String token(UUID id, String role) {

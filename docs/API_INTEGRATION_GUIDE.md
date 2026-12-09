@@ -24,6 +24,7 @@ Ghép base URL với path API, ví dụ `http://localhost:8080/api/catalog/packa
 ## 3. Đăng ký, đăng nhập và phiên
 
 Đăng ký user public chỉ chấp nhận role `CUSTOMER` hoặc `PROVIDER`. Admin được khởi tạo riêng bằng cấu hình server-side; không đăng ký Admin qua API.
+Sau `POST /api/auth/register`, Identity gửi mã xác thực 8 chữ số qua SMTP. Gọi `POST /api/auth/email-verification/verify` với `{ email, code }` trước khi đăng nhập; nếu cần gửi lại, gọi `POST /api/auth/email-verification/resend` với `{ email }`. Mã hết hạn sau 10 phút, tối đa 5 lần nhập sai, và resend có cooldown 60 giây. Tài khoản hiện hữu được giữ trạng thái đã xác thực.
 
 PowerShell example:
 

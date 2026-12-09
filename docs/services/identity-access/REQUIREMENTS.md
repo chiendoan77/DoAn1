@@ -7,6 +7,7 @@ Identity owns accounts, credentials, roles, active/suspended account status, and
 ## Implemented
 
 - Register CUSTOMER/PROVIDER and authenticate by email or phone.
+- New accounts must verify their email with an emailed 8-digit, one-time code before login. Codes expire after 10 minutes, allow at most 5 failed attempts, and can be resent after a 60-second cooldown; existing accounts remain verified.
 - BCrypt password hashing and RS256 access JWT with issuer/audience checks.
 - Opaque refresh token rotation; database stores SHA-256 hash and family revocation state.
 - `GET /api/me` and optional bootstrap Admin.
@@ -16,7 +17,7 @@ Identity owns accounts, credentials, roles, active/suspended account status, and
 
 ## Not implemented
 
-- Password reset qua SMTP có implementation nhưng mặc định tắt cho tới khi cấu hình; email/phone verification chưa triển khai.
+- Phone verification is not implemented. Password reset via SMTP remains disabled until configured.
 - Immediate access-token revocation (access tokens remain valid until TTL), mTLS/service-token authorization.
 - Admin user search and role-management workflow; Admin accounts are read-only from the status interface.
 

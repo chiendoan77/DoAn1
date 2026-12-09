@@ -2,7 +2,10 @@ package com.doan1.identity.service;
 
 import com.doan1.identity.dto.request.LoginRequest;
 import com.doan1.identity.dto.request.RegisterRequest;
+import com.doan1.identity.dto.request.ResendEmailVerificationRequest;
+import com.doan1.identity.dto.request.VerifyEmailRequest;
 import com.doan1.identity.dto.response.AccountResponse;
+import com.doan1.identity.dto.response.EmailVerificationResponse;
 import com.doan1.identity.dto.response.LoginResponse;
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.enums.Role;
@@ -21,27 +24,36 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.security.SecureRandom;
 import java.util.Locale;
 import java.util.UUID;
 
 @Service
 public class AuthServiceImpl implements AuthService {
+    private static final Duration EMAIL_VERIFICATION_TTL = Duration.ofMinutes(10);
+    private static final Duration EMAIL_VERIFICATION_RESEND_DELAY = Duration.ofSeconds(60);
+    private static final int MAX_EMAIL_VERIFICATION_ATTEMPTS = 5;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final AccountRepository accounts;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final JwtTokenService tokens;
     private final RefreshTokenService refreshTokens;
     private final com.doan1.identity.repository.PasswordResetTokenRepository resetTokens;
     private final PasswordResetEmailSender resetEmail;
+    private final EmailVerificationEmailSender emailVerificationEmail;
 
     public AuthServiceImpl(AccountRepository accounts, JwtTokenService tokens,
             RefreshTokenService refreshTokens,
             com.doan1.identity.repository.PasswordResetTokenRepository resetTokens,
-            PasswordResetEmailSender resetEmail) {
+            PasswordResetEmailSender resetEmail, EmailVerificationEmailSender emailVerificationEmail) {
         this.accounts = accounts;
         this.tokens = tokens;
         this.refreshTokens = refreshTokens;
         this.resetTokens = resetTokens;
         this.resetEmail = resetEmail;
+        this.emailVerificationEmail = emailVerificationEmail;
     }
 
     @Override
@@ -68,8 +80,76 @@ public class AuthServiceImpl implements AuthService {
                 username,
                 request.fullName().trim(),
                 passwordEncoder.encode(request.password()),
-                role));
+                role,
+                false));
+        String code = newEmailVerificationCode();
+        Instant now = Instant.now();
+        account.issueEmailVerificationCode(
+                passwordEncoder.encode(code), now.plus(EMAIL_VERIFICATION_TTL), now);
+        try {
+            emailVerificationEmail.send(account.getEmail(), account.getFullName(), code);
+        } catch (RuntimeException exception) {
+            org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
+                    .warn("Registration email verification could not be delivered.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Không thể gửi mã xác thực email. Vui lòng thử lại sau.");
+        }
         return AccountMapper.toResponse(account);
+    }
+
+    @Override
+    @Transactional
+    public boolean verifyEmail(VerifyEmailRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        Account account = accounts.findByEmailIgnoreCaseForUpdate(email).orElse(null);
+        if (account == null) {
+            return false;
+        }
+        if (account.isEmailVerified()) {
+            return true;
+        }
+
+        Instant now = Instant.now();
+        if (account.getEmailVerificationCodeHash() == null
+                || account.getEmailVerificationExpiresAt() == null
+                || !now.isBefore(account.getEmailVerificationExpiresAt())) {
+            account.clearEmailVerificationCode();
+            return false;
+        }
+        if (!passwordEncoder.matches(request.code(), account.getEmailVerificationCodeHash())) {
+            account.incrementEmailVerificationAttempts();
+            if (account.getEmailVerificationAttempts() >= MAX_EMAIL_VERIFICATION_ATTEMPTS) {
+                account.clearEmailVerificationCode();
+            }
+            return false;
+        }
+
+        account.markEmailVerified();
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public EmailVerificationResponse resendEmailVerification(ResendEmailVerificationRequest request) {
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        Account account = accounts.findByEmailIgnoreCaseForUpdate(email).orElse(null);
+        if (account != null && !account.isEmailVerified()
+                && (account.getEmailVerificationSentAt() == null
+                        || !Instant.now().isBefore(account.getEmailVerificationSentAt()
+                                .plus(EMAIL_VERIFICATION_RESEND_DELAY)))) {
+            String code = newEmailVerificationCode();
+            try {
+                emailVerificationEmail.send(account.getEmail(), account.getFullName(), code);
+                Instant now = Instant.now();
+                account.issueEmailVerificationCode(
+                        passwordEncoder.encode(code), now.plus(EMAIL_VERIFICATION_TTL), now);
+            } catch (RuntimeException exception) {
+                org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
+                        .warn("Email verification resend could not be delivered.");
+            }
+        }
+        return new EmailVerificationResponse(
+                "Nếu tài khoản cần xác thực, mã sẽ được gửi đến email đã đăng ký.");
     }
 
     /** Số lần đăng nhập sai tối đa trước khi khóa tạm 15 phút */
@@ -98,6 +178,11 @@ public class AuthServiceImpl implements AuthService {
             // Ghi counter trong transaction riêng để không bị rollback cùng lỗi
             recordFailedAttempt(account.getId());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
+        }
+
+        if (!account.isEmailVerified()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Email chưa được xác thực. Vui lòng nhập mã 8 số đã gửi.");
         }
 
         if (account.getStatus() != AccountStatus.ACTIVE) {
@@ -222,10 +307,15 @@ public class AuthServiceImpl implements AuthService {
                 if (hex.length() == 1) hexString.append('0');
                 hexString.append(hex);
             }
+
             return hexString.toString();
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 algorithm not available", e);
         }
+    }
+
+    private static String newEmailVerificationCode() {
+        return String.format(Locale.ROOT, "%08d", SECURE_RANDOM.nextInt(100_000_000));
     }
 
     private static Role parseRegistrationRole(String requestedRole) {

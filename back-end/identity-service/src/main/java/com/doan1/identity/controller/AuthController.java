@@ -1,14 +1,19 @@
 package com.doan1.identity.controller;
 
 import com.doan1.identity.dto.request.LoginRequest;
-import com.doan1.identity.dto.request.RegisterRequest;
 import com.doan1.identity.dto.request.RefreshTokenRequest;
+import com.doan1.identity.dto.request.RegisterRequest;
+import com.doan1.identity.dto.request.ResendEmailVerificationRequest;
+import com.doan1.identity.dto.request.VerifyEmailRequest;
 import com.doan1.identity.dto.response.AccountResponse;
+import com.doan1.identity.dto.response.EmailVerificationResponse;
 import com.doan1.identity.dto.response.LoginResponse;
 import com.doan1.identity.service.AuthService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,6 +32,21 @@ public class AuthController {
     @PostMapping("/auth/register")
     public AccountResponse register(@Valid @RequestBody RegisterRequest request) {
         return auth.register(request);
+    }
+
+    @PostMapping("/auth/email-verification/verify")
+    public EmailVerificationResponse verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        if (!auth.verifyEmail(request)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Mã xác thực không hợp lệ hoặc đã hết hạn. Hãy gửi mã mới.");
+        }
+        return new EmailVerificationResponse("Email đã được xác thực.");
+    }
+
+    @PostMapping("/auth/email-verification/resend")
+    public EmailVerificationResponse resendEmailVerification(
+            @Valid @RequestBody ResendEmailVerificationRequest request) {
+        return auth.resendEmailVerification(request);
     }
 
     @PostMapping("/auth/login")

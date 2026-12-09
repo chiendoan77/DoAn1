@@ -51,10 +51,30 @@ public class Account {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = true;
+
+    @Column(name = "email_verification_code_hash", length = 60)
+    private String emailVerificationCodeHash;
+
+    @Column(name = "email_verification_expires_at")
+    private Instant emailVerificationExpiresAt;
+
+    @Column(name = "email_verification_sent_at")
+    private Instant emailVerificationSentAt;
+
+    @Column(name = "email_verification_attempts", nullable = false)
+    private int emailVerificationAttempts;
+
     protected Account() {
     }
 
     public Account(String email, String phoneNumber, String username, String fullName, String passwordHash, Role role) {
+        this(email, phoneNumber, username, fullName, passwordHash, role, true);
+    }
+
+    public Account(String email, String phoneNumber, String username, String fullName, String passwordHash,
+            Role role, boolean emailVerified) {
         this.id = UUID.randomUUID();
         this.email = email;
         this.phoneNumber = phoneNumber;
@@ -63,6 +83,7 @@ public class Account {
         this.passwordHash = passwordHash;
         this.role = role;
         this.createdAt = Instant.now();
+        this.emailVerified = emailVerified;
     }
 
     public UUID getId() {
@@ -132,5 +153,48 @@ public class Account {
 
     public boolean isTemporarilyLocked() {
         return lockedUntil != null && Instant.now().isBefore(lockedUntil);
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public String getEmailVerificationCodeHash() {
+        return emailVerificationCodeHash;
+    }
+
+    public Instant getEmailVerificationExpiresAt() {
+        return emailVerificationExpiresAt;
+    }
+
+    public Instant getEmailVerificationSentAt() {
+        return emailVerificationSentAt;
+    }
+
+    public int getEmailVerificationAttempts() {
+        return emailVerificationAttempts;
+    }
+
+    public void issueEmailVerificationCode(String codeHash, Instant expiresAt, Instant sentAt) {
+        this.emailVerificationCodeHash = codeHash;
+        this.emailVerificationExpiresAt = expiresAt;
+        this.emailVerificationSentAt = sentAt;
+        this.emailVerificationAttempts = 0;
+    }
+
+    public void incrementEmailVerificationAttempts() {
+        emailVerificationAttempts++;
+    }
+
+    public void clearEmailVerificationCode() {
+        emailVerificationCodeHash = null;
+        emailVerificationExpiresAt = null;
+        emailVerificationAttempts = 0;
+    }
+
+    public void markEmailVerified() {
+        emailVerified = true;
+        clearEmailVerificationCode();
+        emailVerificationSentAt = null;
     }
 }

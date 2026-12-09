@@ -171,6 +171,7 @@ describe('AuthForm — mode login', () => {
 describe('AuthForm — mode register', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockApiRequest.mockReset()
   })
 
   it('hiển thị role selector khi mode=register', () => {
@@ -191,8 +192,40 @@ describe('AuthForm — mode register', () => {
     expect(screen.getByRole('img', { name: 'Ảnh đang chọn: chưa chọn ảnh' })).toBeInTheDocument()
   })
 
+  it('xác thực email trước khi đăng nhập và tạo hồ sơ khách hàng', async () => {
+    mockApiRequest
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ account: { role: 'CUSTOMER' } })
+      .mockResolvedValueOnce({})
+    const user = userEvent.setup()
+    render(<AuthForm mode="register" defaultRole="CUSTOMER" />)
+
+    await user.type(document.getElementById('fullName')!, 'Nguyen An')
+    await user.type(document.getElementById('username')!, 'nguyen.an')
+    await user.type(document.getElementById('email')!, 'customer@example.com')
+    await user.type(document.getElementById('phoneNumber')!, '0901234567')
+    await user.type(document.getElementById('address')!, 'Ha Noi')
+    await user.type(getPasswordInput(), 'Password123')
+    await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
+
+    const verificationCode = await screen.findByLabelText(/mã xác thực email/i)
+    expect(mockApiRequest).not.toHaveBeenCalledWith('auth/login', expect.anything())
+    await user.type(verificationCode, '87654321')
+    await user.click(screen.getByRole('button', { name: /xác thực email/i }))
+
+    await waitFor(() => {
+      expect(mockApiRequest).toHaveBeenCalledWith(
+        'customer/profile',
+        expect.objectContaining({ method: 'PUT', body: expect.stringContaining('"displayName":"Nguyen An"') }),
+      )
+    })
+  })
+
   it('gửi tên và số điện thoại hồ sơ khi đăng ký provider', async () => {
     mockApiRequest
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ message: 'Nếu tài khoản cần xác thực, mã sẽ được gửi đến email đã đăng ký.' })
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ account: { role: 'PROVIDER' } })
       .mockResolvedValueOnce({ imageUrl: 'https://images.example.com/provider' })
@@ -211,6 +244,32 @@ describe('AuthForm — mode register', () => {
     await user.type(document.getElementById('password')!, 'Password123')
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: /tạo tài khoản/i }))
+
+    const verificationCode = await screen.findByLabelText(/mã xác thực email/i)
+    expect(verificationCode).toHaveFocus()
+    expect(screen.getByText(/mã xác thực đã được gửi/i)).toBeInTheDocument()
+    expect(mockApiRequest).not.toHaveBeenCalledWith('auth/login', expect.anything())
+    await user.click(screen.getByRole('button', { name: /gửi lại mã/i }))
+    await waitFor(() => {
+      expect(mockApiRequest).toHaveBeenCalledWith(
+        'auth/email-verification/resend',
+        expect.objectContaining({ method: 'POST', body: expect.stringContaining('provider@example.com') }),
+      )
+    })
+    await user.type(verificationCode, '00123456')
+    await user.click(screen.getByRole('button', { name: /xác thực email/i }))
+
+    expect(mockApiRequest).toHaveBeenCalledWith(
+      'auth/email-verification/verify',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"code":"00123456"'),
+      }),
+    )
+    expect(mockApiRequest).toHaveBeenCalledWith(
+      'auth/login',
+      expect.objectContaining({ method: 'POST' }),
+    )
 
     await waitFor(() => {
       expect(mockApiRequest).toHaveBeenCalledWith(

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Xác thực email khi đăng ký
+
+- Tài khoản mới nhận mã xác thực 8 chữ số qua SMTP và phải xác minh email trước khi đăng nhập; mã có hạn 10 phút, tối đa 5 lần nhập sai và cooldown gửi lại 60 giây.
+- Tài khoản hiện hữu được giữ xác thực; frontend đăng ký có bước nhập mã và gửi lại, chỉ đăng nhập/tạo hồ sơ sau khi xác minh thành công.
+- Thêm API verify/resend và migration Identity V8; mã lưu dạng hash, resend dùng phản hồi chung để tránh tiết lộ tài khoản.
+
 ## 2026-12-10 — Bảo đảm thông báo email khi duyệt nhà cung cấp
 
 - Quyết định duyệt/từ chối hồ sơ provider được ghi vào transactional outbox cùng transaction với cập nhật trạng thái và audit, tránh mất event khi RabbitMQ tạm thời lỗi.
