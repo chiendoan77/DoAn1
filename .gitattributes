@@ -1,0 +1,2 @@
+docker/mysql/init/*.sh text eol=lf
+back-end/backup-service/*.sh text eol=lf

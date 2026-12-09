@@ -38,3 +38,5 @@ services:
     url: ${BOOKING_SERVICE_URL:http://localhost:8083}
   notification:
     url: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+  backup:
+    url: ${BACKUP_SERVICE_URL:http://localhost:8090}

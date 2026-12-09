@@ -83,6 +83,18 @@
 
 Booking kiểm tra slot overlap; booking thứ hai cùng customer/category chờ Admin (`PENDING_ADMIN_REVIEW`) và giữ quota/slot, lần ba bị chặn. Admin xem booking mở trước đó rồi approve/reject; khách có thể hủy khi chờ. Slot timezone/boundaries và complaint workflow/context riêng còn mở. Reschedule và notification read/delete chưa triển khai.
 
+## Database backup và recovery
+
+| Method | Path | Quyền | Hợp đồng |
+|---|---|---|---|
+| POST | `/api/admin/backups` | ADMIN | Tạo và upload Full Backup gzip/SHA256 lên R2. |
+| GET | `/api/admin/backups` | ADMIN | Danh sách full backup có metadata. |
+| GET | `/api/admin/backups/status` | ADMIN | Trạng thái backup, archive và restore. |
+| GET | `/api/admin/backups/binlogs` | ADMIN | Danh sách Binary Log đã archive. |
+| POST | `/api/admin/backups/restore` | ADMIN | `{backupId,targetTime,target:"recovery",confirmed:true}`; trả `202` + `jobId`, chỉ restore vào recovery instance độc lập. |
+
+Chi tiết PITR, R2, giới hạn và lệnh vận hành nằm trong [Backup và Recovery](./BACKUP_RECOVERY.md).
+
 ## Payment
 
 Payment service chỉ có adapter-registry skeleton. Chưa có endpoint tạo/tra cứu transaction, webhook, refund hay event `PaymentSucceeded`; không gọi `/api/payments/**` như một contract đã hỗ trợ.

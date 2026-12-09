@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-09 — Chuyển Backup Worker sang Java
+
+- Thay Python worker trong Docker Compose bằng Java Spring Boot `backup-service`; giữ nguyên API Admin, Gateway authorization, định dạng R2 và volume trạng thái để tương thích.
+- Thêm backup service vào Maven reactor và route Gateway; bổ sung tài liệu ownership, deployment, backup/recovery và quyết định kiến trúc.
+- Xóa source Python, dừng container worker cũ và chuyển Compose sang Java; giữ nguyên MySQL/state volumes. Java healthy; scheduled full backup và binlog archive thành công trên R2 sau khi sửa quyền file trạng thái cũ.
+- Xác minh 19 focused Maven tests, Docker Compose config và Docker image build. PITR runtime bằng Java chưa được chạy.
+
+## 2026-12-09 — Cloud Database Backup và PITR
+
+- Thêm MySQL binary logging, Python Backup Worker (được thay bằng Java Backup Service trong mục cập nhật phía trên), Cloudflare R2 archive và MySQL recovery instance độc lập.
+- Thêm API `/api/admin/backups/**` qua Gateway và giao diện `/admin/backups` cho ADMIN.
+- Full backup sử dụng gzip, SHA256 và mysqldump với single transaction, routines, triggers và events.
+- Restore phải xác nhận rõ ràng và chạy trên recovery instance; chưa tự ghi đè MySQL chính.
+- Thêm tài liệu vận hành tại [Backup và Recovery](./BACKUP_RECOVERY.md).
+- Đã kiểm thử MySQL 8 cô lập với S3Mock và Cloudflare R2 test bucket: Full Backup, SHA256 read-back, Binlog archive và PITR replay vào recovery instance đều thành công; MySQL chính không bị thay đổi. Test objects được giữ trong bucket riêng để kiểm tra.
+
 ## 2026-12-04 — Danh mục dịch vụ động và duyệt danh mục nhà cung cấp
 
 - Catalog là nguồn dữ liệu danh mục; Admin có thể tạo, sửa và bật/tắt danh mục, còn API công khai chỉ trả danh mục đang hoạt động. API nội bộ được bảo vệ bằng service API key.

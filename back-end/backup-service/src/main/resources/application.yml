@@ -1,0 +1,50 @@
+server:
+  port: ${SERVER_PORT:8090}
+
+spring:
+  application:
+    name: backup-service
+
+security:
+  jwt:
+    public-key-base64: ${JWT_PUBLIC_KEY_BASE64}
+
+backup:
+  state-dir: ${BACKUP_STATE_DIR:/var/lib/backup-worker}
+  mysql:
+    host: ${MYSQL_HOST:mysql}
+    port: ${MYSQL_PORT:3306}
+    username: ${MYSQL_BACKUP_USERNAME:doan1_backup}
+    password: ${MYSQL_BACKUP_PASSWORD:}
+  recovery:
+    mysql-host: ${RECOVERY_MYSQL_HOST:mysql-recovery}
+    mysql-port: ${RECOVERY_MYSQL_PORT:3306}
+    mysql-root-password: ${RECOVERY_MYSQL_ROOT_PASSWORD:}
+  r2:
+    account-id: ${R2_ACCOUNT_ID:}
+    access-key-id: ${R2_ACCESS_KEY_ID:}
+    secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    restore-access-key-id: ${R2_RESTORE_ACCESS_KEY_ID:}
+    restore-secret-access-key: ${R2_RESTORE_SECRET_ACCESS_KEY:}
+    bucket: ${R2_BUCKET:}
+    endpoint: ${R2_ENDPOINT:}
+    region: ${R2_REGION:auto}
+  schedule:
+    full-backup-seconds: ${BACKUP_SCHEDULE_SECONDS:86400}
+    binlog-archive-seconds: ${BACKUP_BINLOG_ARCHIVE_SECONDS:60}
+
+management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

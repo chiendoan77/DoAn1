@@ -141,3 +141,10 @@
 - **Quy tắc:** Category `PENDING`/`REJECTED` không được dùng trong public provider lookup hoặc tạo package. Provider được rút yêu cầu `PENDING`; có thể gửi lại category `REJECTED`. Category Catalog bị tắt bị ẩn khỏi public và không dùng cho package/booking mới nhưng không đổi trạng thái duyệt của provider.
 - **Tích hợp:** Profile xác minh từng category với Catalog qua API nội bộ có service key và fail closed. Category decisions ghi audit và Profile outbox trong cùng transaction; Notification xử lý event idempotently.
 - **Lý do:** Danh mục là dữ liệu vận hành, không nên cần thay đổi code/migration cho từng loại hình; duyệt từng association tránh làm gián đoạn dịch vụ đã được chấp thuận.
+
+## DEC-022 — Backup Service là operational service
+
+- **Trạng thái:** Đã triển khai; full backup/binlog archive đã xác minh runtime (2026-12-09). PITR runtime bằng Java chưa được xác minh.
+- **Quyết định:** Thay Python backup worker bằng Java Spring Boot `backup-service`; giữ nguyên API Admin, định dạng status/audit và tên volume local để chuyển đổi không mất trạng thái. Gateway tiếp tục xác thực JWT/role ADMIN và service cũng xác minh role.
+- **Ranh giới:** Đây là hạ tầng vận hành, không phải domain service và không sở hữu schema nghiệp vụ. Service dùng tài khoản MySQL backup riêng để dump các schema được khai báo, archive binlog qua volume mount read-only, ghi object lên R2, và chỉ restore vào MySQL recovery riêng. Có thể flush binary log trên MySQL chính để đóng file cần archive, nhưng không sửa dữ liệu nghiệp vụ.
+- **Rollback:** Khôi phục phiên bản triển khai trước đó hoặc build lại service từ Git; giữ nguyên volume `backup-worker-state` và R2 object format. Không xóa database/recovery volumes trong quá trình chuyển đổi.

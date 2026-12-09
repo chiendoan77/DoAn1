@@ -56,5 +56,6 @@ Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không p
 - [Tổng quan dự án](docs/PROJECT_OVERVIEW.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Yêu cầu](docs/REQUIREMENTS.md)
 - [Sơ đồ cấu trúc source](docs/PROJECT_STRUCTURE.md) · [Database](docs/DATABASE_DESIGN.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
 - [Changelog](docs/CHANGELOG.md) · [Open questions](docs/requirements/open-questions.md)
+- [Database backup và PITR](docs/BACKUP_RECOVERY.md)
 
 README và tài liệu mô tả trạng thái quan sát được; một endpoint hoặc cấu hình tồn tại không tự chứng minh toàn bộ workflow đã được kiểm thử.

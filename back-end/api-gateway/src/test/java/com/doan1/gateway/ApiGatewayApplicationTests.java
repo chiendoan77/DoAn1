@@ -94,6 +94,22 @@ class ApiGatewayApplicationTests {
     }
 
     @Test
+    void backupGatewayRouteMatchesAdminBackupEndpoints() {
+        var routes = routeLocator.getRoutes().collectList().block();
+        org.junit.jupiter.api.Assertions.assertNotNull(routes);
+
+        Route backupRoute = routes.stream()
+                .filter(route -> route.getId().equals("backup"))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(Mono.from(backupRoute.getPredicate().apply(MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/admin/backups").build()))).block());
+        assertTrue(Mono.from(backupRoute.getPredicate().apply(MockServerWebExchange.from(
+                MockServerHttpRequest.post("/api/admin/backups/restore").build()))).block());
+    }
+
+    @Test
     void rateLimitsRepeatedAuthRequests() {
         for (int i = 0; i < 10; i++) {
             webTestClient.post()

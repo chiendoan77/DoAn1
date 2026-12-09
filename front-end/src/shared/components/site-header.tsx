@@ -45,6 +45,7 @@ export function SiteHeader() {
           { href: "/admin/packages", label: "Duyệt gói" },
           { href: "/admin/reviews", label: "Đánh giá" },
           { href: "/admin/accounts", label: "Tài khoản" },
+          { href: "/admin/backups", label: "Sao lưu" },
         ]
       : [
           { href: "/#services", label: "Dịch vụ" },
@@ -156,6 +157,7 @@ export function SiteHeader() {
               <Link href="/admin/packages" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Duyệt gói</Link>
               <Link href="/admin/categories" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Danh mục</Link>
               <Link href="/admin/reviews" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Đánh giá</Link>
+              <Link href="/admin/backups" className="flex min-h-11 items-center px-3 text-sm font-semibold text-brand-700">Sao lưu</Link>
             </>
           )}
         </nav>

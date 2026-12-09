@@ -80,6 +80,20 @@ Các port có thể override qua biến trong `.env`; xem `docker-compose.yml` �
 
 Identity, Profile, Catalog, Booking, Review và Notification dùng Flyway. Trước khi nâng cấp database có dữ liệu: backup, phục hồi vào môi trường riêng, chạy migration, đối chiếu số lượng/constraint và xác nhận rollback/restore.
 
+## Database Backup và PITR
+
+Sau khi cấu hình Cloudflare R2 trong `.env`, backup worker chạy định kỳ theo `BACKUP_SCHEDULE_SECONDS` và archive Binlog theo `BACKUP_BINLOG_ARCHIVE_SECONDS`.
+
+```powershell
+# Nếu nâng cấp từ Python worker, hãy dừng container cũ trước khi chạy service mới.
+docker compose up --build -d mysql backup-service api-gateway
+docker compose --profile recovery up --build -d mysql-recovery
+docker compose logs -f backup-service
+docker compose ps
+```
+
+Mở `http://localhost:3000/admin/backups` bằng tài khoản ADMIN để tạo Full Backup, xem trạng thái và khởi tạo PITR trên recovery instance. Restore không ghi đè MySQL chính. Chi tiết object R2, SHA256, độ chính xác stop position/datetime và giới hạn nằm trong [Backup và Recovery](./BACKUP_RECOVERY.md).
+
 ## Cấu hình TLS Reverse Proxy và CORS (Nginx)
 
 Repository đã cung cấp cấu hình mẫu cho Nginx Reverse Proxy xử lý TLS termination tại `docker/nginx/nginx.conf`:
@@ -94,12 +108,12 @@ Repository đã cung cấp cấu hình mẫu cho Nginx Reverse Proxy xử lý TL
 
 ## Production — chưa được chứng nhận
 
-Repository chưa cung cấp production domain, TLS termination, secrets manager, network policy, rate limiting, backup/restore runbook, log aggregation hoặc CI/CD. Trước khi public:
+Repository chưa cung cấp production domain, TLS termination, secrets manager, network policy, rate limiting, log aggregation hoặc CI/CD. Trước khi public:
 
 1. Chỉ expose reverse proxy/API Gateway bằng HTTPS; không expose MySQL, RabbitMQ hoặc từng service port.
 2. Thay mọi credential local và dùng RSA private key/API key/RabbitMQ/DB secrets được quản lý an toàn.
 3. Cấu hình allowlisted CORS origins, firewall/network policy và rate limiting.
-4. Thiết lập backup/restore và migration rehearsal.
+4. Diễn tập backup/restore với Cloudflare R2 thật và migration rehearsal.
 5. Xác minh health checks, outbox/broker recovery, metrics/traces, central logs và alerting.
 6. Chạy contract/E2E/security tests trong staging trước rollout.
 

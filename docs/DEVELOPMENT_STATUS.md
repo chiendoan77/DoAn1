@@ -1,10 +1,10 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration, full backend tests và frontend checks: 2026-12-04.
+Ngày đối chiếu source/configuration và các kiểm tra thay đổi backup service: 2026-12-09.
 
 ## Kiến trúc và inventory
 
-- Backend Maven reactor gồm API Gateway, 1 module `security-common` và 6 Spring Boot services: Identity, Profile, Catalog, Booking, Review và Notification. Marketplace, Payment và security-test-support đã được dọn dẹp/gom gọn.
+- Backend Maven reactor gồm API Gateway, 1 module `security-common`, 6 domain services và 1 operational service: Identity, Profile, Catalog, Booking, Review, Notification và Backup. Marketplace, Payment và security-test-support đã được dọn dẹp/gom gọn.
 - Frontend là Next.js App Router/React/TypeScript trong `front-end/`; browser đi qua BFF và API Gateway.
 - Các service có dữ liệu sở hữu schema riêng.
 - Admin là role/portal, không có `admin-service`; Review có service và database riêng.
@@ -29,6 +29,7 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - **payment-service (DEC-019):** Đã loại bỏ hoàn toàn khỏi backend reactor, docker-compose và gateway routing.
 - **marketplace-service (DEC-018):** Đã loại bỏ hoàn toàn (chấp nhận bắt đầu dữ liệu từ đầu); không còn service, schema hay route nào liên quan.
 - **Nginx reverse proxy:** Cấu hình mẫu tại `docker/nginx/nginx.conf`; service `nginx` trong `docker-compose.yml` với Docker Profile `nginx` (không bật mặc định). TLS, security headers, proxy upstream đã cấu hình đầy đủ.
+- **Backup Service:** Thay Python worker bằng Java Spring Boot, giữ các API Admin, R2 object format và volume trạng thái cũ; Gateway bảo vệ API theo role ADMIN. Source Python đã xóa; Compose chạy Java service healthy. Scheduled full backup và binlog archive đã thành công với MySQL/R2 hiện cấu hình.
 
 ## Persistence và vận hành
 
@@ -48,6 +49,7 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 - Service API keys: thay 7 khóa ngẫu nhiên local bằng chuỗi 32 ký tự (8 biến môi trường, trong đó Catalog–Booking dùng chung một khóa); xác minh khớp ở Profile–Identity, Booking–Profile, Catalog–Profile, Catalog–Booking, Review–Booking và Notification–Identity. Khóa Review→Profile được cấu hình 32 ký tự nhưng chưa có caller đang hoạt động; migration key không bật.
 - Recreate Identity, Profile, Catalog, Booking, Review và Notification; tất cả healthy. Probe endpoint nội bộ với UUID không tồn tại xác nhận các khóa vượt qua authentication (404/400 ở các endpoint thử). Probe Catalog→Profile trả 503 do Identity client ánh xạ lỗi account không tồn tại; cùng endpoint trả 401 với khóa sai, xác nhận khóa hợp lệ đã qua kiểm tra. Không thay database/volume; SMTP delivery chưa kiểm chứng.
 - Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn test` toàn reactor mới nhất (2026-12-04): BUILD SUCCESS, 73 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
+- Backup migration focused verification (2026-12-09): Maven `backup-service` + API Gateway chạy 19 tests, không failure/error/skip; `docker compose config -q`, Docker image build, Java 21, `mysqldump`, `mysqlbinlog`, `curl` và `gosu` trong image đều pass. Java container healthy; scheduled full backup và binlog archive thành công, không có binlog gap. Đã sửa entrypoint để nhận quyền sở hữu các file cũ trong state volume. PITR runtime bằng Java chưa được xác minh.
 - Số test theo module (2026-12-04): API Gateway 7, Identity 13, Profile 18, Catalog 10 (gồm 2 outbox tests), Review 4, Booking 8 (gồm 2 contract tests), Notification 13; tổng 73, không có failure/error/skip. Mail health indicator bị tắt vì SMTP là kênh tùy chọn, không phải readiness dependency.
 - Frontend mới nhất (2026-12-04): lint/typecheck pass, Vitest 84/84 trên 19 test files; `next build --webpack` thành công và tạo route `/admin/categories` cùng `/services/[category]`. Playwright E2E với mock Gateway pass 2/2 tại local; GitHub Actions chưa chạy lại trên commit sửa harness. `docker compose config -q` pass. Chưa xác minh migrations mới trên MySQL/Compose runtime hoặc E2E với backend thật. [TEST_CASES.csv](./TEST_CASES.csv) là sổ theo dõi test cases; browser/runtime/SMTP evidence được ghi riêng theo từng case.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
@@ -56,6 +58,7 @@ Ngày đối chiếu source/configuration, full backend tests và frontend check
 
 ## Chưa triển khai hoặc chưa xác minh
 
+- **Database Backup/PITR:** Java full backup và binlog archive đã được xác minh runtime. Luồng PITR của Python worker trước đó đã được kiểm thử trên MySQL 8 cô lập và R2 test bucket; PITR runtime bằng Java chưa được chạy.
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.

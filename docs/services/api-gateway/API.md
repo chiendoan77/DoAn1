@@ -12,8 +12,9 @@ API Gateway local chạy ở `http://localhost:8080`. Đây là public entry poi
 | `/api/reviews/**`, `/api/admin/reviews/**` | Review | `ReviewController`; customer/provider review operations and Admin moderation/listing. |
 | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | Booking | Booking và Admin tra cứu danh sách đã có; API Gateway yêu cầu JWT/role tương ứng. |
 | `/api/notifications/**` | Notification | `NotificationController`; authenticated in-app inbox. |
+| `/api/admin/backups/**` | Backup Service | Admin-only backup status, full backup creation, Binlog listing and restore on isolated recovery MySQL. |
 
-Gateway xác minh JWT RS256, issuer `doan1-identity` và audience `doan1-platform` cho protected prefixes; endpoint public tiếp tục cho phép anonymous. Domain service vẫn kiểm tra role và ownership. Route tồn tại không xác nhận endpoint/business workflow tồn tại.
+Gateway xác minh JWT RS256, issuer `doan1-identity` và audience `doan1-platform` cho protected prefixes; endpoint public tiếp tục cho phép anonymous. Domain service vẫn kiểm tra role và ownership. Backup Service xác minh lại JWT và role ADMIN. Route tồn tại không xác nhận endpoint/business workflow tồn tại.
 
 Không có route `/internal/**`; internal HTTP và RabbitMQ chỉ hoạt động trong backend network, xác thực bằng API key/credentials riêng. Không công bố port service ra Internet.
 

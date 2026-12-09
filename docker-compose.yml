@@ -1,14 +1,53 @@
 services:
   mysql:
     image: mysql:8.0
+    command:
+      - --server-id=1
+      - --log-bin=doan1-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+      - --sync-binlog=1
+      - --innodb-flush-log-at-trx-commit=1
+      - --binlog-expire-logs-seconds=604800
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_db_password}
       MYSQL_ROOT_HOST: "%"
+      MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:-change_me_backup_password}
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/init/001-create-schemas.sql:/docker-entrypoint-initdb.d/001-create-schemas.sql:ro
+      - ./docker/mysql/init/002-create-backup-user.sh:/docker-entrypoint-initdb.d/002-create-backup-user.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - backend
+
+  mysql-recovery:
+    image: mysql:8.0
+    command:
+      - --server-id=2
+      - --log-bin=doan1-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+      - --sync-binlog=1
+      - --innodb-flush-log-at-trx-commit=1
+      - --binlog-expire-logs-seconds=604800
+    profiles:
+      - recovery
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:-change_me_recovery_password}
+      MYSQL_ROOT_HOST: "%"
+    ports:
+      - "127.0.0.1:${RECOVERY_MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql-recovery-data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
       interval: 5s
@@ -341,6 +380,7 @@ services:
       CATALOG_SERVICE_URL: http://catalog-service:8086
       BOOKING_SERVICE_URL: http://booking-service:8083
       NOTIFICATION_SERVICE_URL: http://notification-service:8087
+      BACKUP_SERVICE_URL: http://backup-service:8090
       REVIEW_SERVICE_URL: http://review-service:8088
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
@@ -357,12 +397,54 @@ services:
         condition: service_healthy
       notification-service:
         condition: service_healthy
+      backup-service:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 20
       start_period: 60s
+    networks:
+      - backend
+
+  backup-service:
+    build:
+      context: ./back-end
+      dockerfile: backup-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "8090"
+      BACKUP_STATE_DIR: /var/lib/backup-worker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:-change_me_backup_password}
+      RECOVERY_MYSQL_HOST: mysql-recovery
+      RECOVERY_MYSQL_PORT: "3306"
+      RECOVERY_MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:-change_me_recovery_password}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_RESTORE_ACCESS_KEY_ID: ${R2_RESTORE_ACCESS_KEY_ID:-}
+      R2_RESTORE_SECRET_ACCESS_KEY: ${R2_RESTORE_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+      R2_REGION: ${R2_REGION:-auto}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      BACKUP_SCHEDULE_SECONDS: ${BACKUP_SCHEDULE_SECONDS:-86400}
+      BACKUP_BINLOG_ARCHIVE_SECONDS: ${BACKUP_BINLOG_ARCHIVE_SECONDS:-60}
+    volumes:
+      - mysql-data:/var/lib/mysql:ro
+      - backup-worker-state:/var/lib/backup-worker
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
     networks:
       - backend
 
@@ -410,6 +492,8 @@ services:
 
 volumes:
   mysql-data:
+  mysql-recovery-data:
+  backup-worker-state:
   prometheus-data:
   grafana-data:
 

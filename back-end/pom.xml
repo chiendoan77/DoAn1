@@ -27,6 +27,7 @@
         <module>review-service</module>
         <module>booking-service</module>
         <module>notification-service</module>
+        <module>backup-service</module>
     </modules>
 
     <properties>

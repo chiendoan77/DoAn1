@@ -16,7 +16,8 @@ public class GatewayRoutes {
             @Value("${services.catalog.url:http://localhost:8086}") String catalogUrl,
             @Value("${services.review.url:http://localhost:8088}") String reviewUrl,
             @Value("${services.booking.url:http://localhost:8083}") String bookingUrl,
-            @Value("${services.notification.url:http://localhost:8087}") String notificationUrl) {
+            @Value("${services.notification.url:http://localhost:8087}") String notificationUrl,
+            @Value("${services.backup.url:http://localhost:8090}") String backupUrl) {
         return builder.routes()
                 .route("identity", route -> route
                         .path("/api/auth/**", "/api/me/**", "/api/admin/users/**")
@@ -41,6 +42,9 @@ public class GatewayRoutes {
                 .route("booking", route -> route
                         .path("/api/bookings/**", "/api/provider/bookings/**", "/api/admin/bookings/**")
                         .uri(bookingUrl))
+                .route("backup", route -> route
+                        .path("/api/admin/backups/**")
+                        .uri(backupUrl))
                 .build();
     }
 }
