@@ -9,6 +9,7 @@
 - Provider category requests have no provider-side count limit; Catalog validates each category as active, while Profile stores per-category moderation status and rejection reason. Additional requests do not reset profile or existing approved category status; pending requests can be withdrawn and rejected requests can be resubmitted.
 - Admin category-request queue/decision writes audit and transactional outbox events; Notification consumes approval/rejection decisions.
 - Customer profile CRUD for display name, phone and default address.
+- Customer avatar and provider profile image uploads through authenticated Profile endpoints; only JPEG/PNG/WebP up to 5 MB are accepted and the stored public URL is written through existing profile APIs.
 - Rating projection consumes `ReviewSubmitted` idempotently by review ID.
 - Import legacy provider profiles qua API thay vì database access chéo service.
 

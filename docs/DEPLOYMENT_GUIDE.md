@@ -80,6 +80,10 @@ Các port có thể override qua biến trong `.env`; xem `docker-compose.yml` �
 
 Identity, Profile, Catalog, Booking, Review và Notification dùng Flyway. Trước khi nâng cấp database có dữ liệu: backup, phục hồi vào môi trường riêng, chạy migration, đối chiếu số lượng/constraint và xác nhận rollback/restore.
 
+## Profile image storage
+
+Profile uploads ảnh JPEG, PNG hoặc WebP tối đa 5 MB vào Cloudflare R2. Cấu hình `R2_ACCOUNT_ID`, credentials riêng `PROFILE_IMAGE_R2_ACCESS_KEY_ID`/`PROFILE_IMAGE_R2_SECRET_ACCESS_KEY`, cùng tên bucket và public base URL cho provider/customer trong `.env`. Token ảnh chỉ cần quyền ghi object vào hai bucket này; không dùng token database-backup. Hai bucket phải cho phép public read qua các URL đã cấu hình; ảnh hồ sơ và avatar là nội dung công khai. Thiếu credentials không ngăn service khởi động, nhưng upload sẽ trả lỗi cấu hình.
+
 ## Database Backup và PITR
 
 Sau khi cấu hình Cloudflare R2 trong `.env`, backup worker chạy định kỳ theo `BACKUP_SCHEDULE_SECONDS` và archive Binlog theo `BACKUP_BINLOG_ARCHIVE_SECONDS`.

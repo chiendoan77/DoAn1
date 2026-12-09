@@ -133,6 +133,28 @@ export type CustomerProfile = {
   avatarUrl?: string | null;
 };
 
+export type ProfileImageUploadResponse = {
+  imageUrl: string;
+};
+
+export const MAX_PROFILE_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+
+export function profileImageValidationError(file: File | null): string | null {
+  if (file && file.size > MAX_PROFILE_IMAGE_SIZE_BYTES) {
+    return "Ảnh không được vượt quá 5 MB.";
+  }
+  return null;
+}
+
+export async function uploadProfileImage(path: string, file: File): Promise<ProfileImageUploadResponse> {
+  const validationError = profileImageValidationError(file);
+  if (validationError) throw new Error(validationError);
+
+  const body = new FormData();
+  body.append("file", file);
+  return apiRequest<ProfileImageUploadResponse>(path, { method: "POST", body });
+}
+
 export type Review = {
   id: string;
   bookingId: string;
@@ -211,13 +233,42 @@ function getValidationErrors(payload: unknown): ApiFieldErrors {
   }));
 }
 
+function getGatewayErrorMessage(payload: unknown, status: number): string | null {
+  if (status < 500 || !payload || typeof payload !== "object" || !("error" in payload)) {
+    return null;
+  }
+
+  let message: string;
+  switch (payload.error) {
+    case "Internal Server Error":
+      message = "Máy chủ gặp lỗi";
+      break;
+    case "Bad Gateway":
+      message = "Dịch vụ phụ trợ tạm thời không phản hồi";
+      break;
+    case "Service Unavailable":
+      message = "Dịch vụ tạm thời chưa sẵn sàng";
+      break;
+    default:
+      return null;
+  }
+
+  const requestId = "requestId" in payload
+    && typeof payload.requestId === "string"
+    && /^[A-Za-z0-9-]{1,64}$/.test(payload.requestId)
+    ? `, mã yêu cầu ${payload.requestId}`
+    : "";
+  return `${message} (HTTP ${status}${requestId}).`;
+}
+
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (typeof init?.body === "string" && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
   const response = await fetch(`/api/backend/${path.replace(/^\/+/, "")}`, {
     ...init,
-    headers: {
-      ...(init?.body ? { "content-type": "application/json" } : {}),
-      ...init?.headers,
-    },
+    headers,
     cache: "no-store",
   });
   const text = await response.text();
@@ -239,7 +290,7 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
         ? String(payload.detail)
         : payload && typeof payload === "object" && "message" in payload
           ? String(payload.message)
-          : "Yêu cầu không thành công.";
+          : getGatewayErrorMessage(payload, response.status) ?? "Yêu cầu không thành công.";
     throw new ApiRequestError(error, response.status, fieldErrors);
   }
   if (text && typeof payload === "string") {

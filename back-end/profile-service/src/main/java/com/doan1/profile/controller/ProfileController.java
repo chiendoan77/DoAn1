@@ -11,10 +11,14 @@ import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.dto.response.OwnProviderProfileResponse;
 import com.doan1.profile.dto.response.CategoryRequestPageResponse;
+import com.doan1.profile.dto.response.ProfileImageUploadResponse;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.profile.service.ProfileService;
+import com.doan1.profile.service.ProfileImageStorage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -26,10 +30,19 @@ import com.doan1.profile.enums.ProviderCategoryStatus;
 public class ProfileController {
     private final ProfileService profiles;
     private final JwtPrincipalService principals;
+    private final ProfileImageStorage imageStorage;
 
-    public ProfileController(ProfileService profiles, JwtPrincipalService principals) {
+    public ProfileController(ProfileService profiles, JwtPrincipalService principals, ProfileImageStorage imageStorage) {
         this.profiles = profiles;
         this.principals = principals;
+        this.imageStorage = imageStorage;
+    }
+
+    @PostMapping(value = "/customer/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProfileImageUploadResponse uploadCustomerAvatar(
+            HttpServletRequest request, @RequestPart("file") MultipartFile file) {
+        var principal = principals.requireRole(request, "CUSTOMER");
+        return new ProfileImageUploadResponse(imageStorage.uploadCustomerAvatar(principal.accountId(), file));
     }
 
     @GetMapping("/customer/profile")
@@ -86,6 +99,14 @@ public class ProfileController {
     @GetMapping("/provider/profile")
     public OwnProviderProfileResponse ownProfile(HttpServletRequest request) {
         return profiles.ownProfile(principals.requireRole(request, "PROVIDER").accountId());
+    }
+
+    @PostMapping(value = "/provider/profile/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProfileImageUploadResponse uploadProviderImage(
+            HttpServletRequest request, @RequestPart("file") MultipartFile file) {
+        var principal = principals.requireRole(request, "PROVIDER");
+        profiles.requireActiveProviderAccount(principal.accountId());
+        return new ProfileImageUploadResponse(imageStorage.uploadProviderImage(principal.accountId(), file));
     }
 
     @PutMapping("/provider/profile")
@@ -147,6 +168,14 @@ public class ProfileController {
             @Valid @RequestBody com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
         var admin = principals.requireRole(request, "ADMIN");
         return profiles.adminCreateProvider(admin.accountId(), input);
+    }
+
+    @PostMapping(value = "/admin/providers/{identityAccountId}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ProfileImageUploadResponse uploadAdminProviderImage(HttpServletRequest request,
+            @PathVariable UUID identityAccountId, @RequestPart("file") MultipartFile file) {
+        principals.requireRole(request, "ADMIN");
+        profiles.requireNewAdminProviderImageTarget(identityAccountId);
+        return new ProfileImageUploadResponse(imageStorage.uploadProviderImage(identityAccountId, file));
     }
 
     @PatchMapping("/admin/providers/{providerId}/suspension")

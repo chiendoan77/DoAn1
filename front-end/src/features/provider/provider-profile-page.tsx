@@ -4,11 +4,20 @@ import styles from "./provider-profile-page.module.css";
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Account, ApiRequestError, OwnProviderProfile, ServiceCategory, apiRequest } from "@/lib/api";
+import {
+  Account,
+  ApiRequestError,
+  OwnProviderProfile,
+  ServiceCategory,
+  apiRequest,
+  profileImageValidationError,
+  uploadProfileImage,
+} from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { SafeImage } from "@/shared/ui/safe-image";
 import { useToast } from "@/shared/ui/toast";
+import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -50,7 +59,10 @@ export function ProviderProfilePage() {
   const [saving, setSaving] = useState(false);
   const [categoryActionLoading, setCategoryActionLoading] = useState(false);
   const [error, setError] = useState("");
+  const [imageError, setImageError] = useState("");
   const [showConfirm, setShowConfirm] = useState(false);
+  const [confirmError, setConfirmError] = useState("");
+  const { file: imageFile, previewUrl, selectFile } = useProfileImageFile();
 
   const loadData = useCallback(async () => {
     setError("");
@@ -178,8 +190,8 @@ export function ProviderProfilePage() {
       setError("Vui lòng nhập địa chỉ hoạt động.");
       return;
     }
-    if (!form.imageUrl.trim()) {
-      setError("Vui lòng nhập URL ảnh đại diện hoặc cơ sở.");
+    if (!form.imageUrl.trim() && !imageFile) {
+      setImageError("Vui lòng chọn ảnh đại diện hoặc cơ sở.");
       return;
     }
     if (!form.description.trim()) {
@@ -188,34 +200,46 @@ export function ProviderProfilePage() {
     }
 
     if (profile && profile.status === "APPROVED") {
+      setConfirmError("");
       setShowConfirm(true);
     } else {
       void saveProfile();
     }
   }
 
-  async function saveProfile() {
+  async function saveProfile(inConfirmationDialog = false) {
     setSaving(true);
     setError("");
+    setConfirmError("");
+    setImageError("");
     try {
+      const imageUrl = imageFile
+        ? (await uploadProfileImage("provider/profile/image", imageFile)).imageUrl
+        : form.imageUrl;
+      const formData = { ...form, imageUrl };
       let updated: OwnProviderProfile;
       if (profile) {
         updated = await apiRequest<OwnProviderProfile>("provider/profile", {
           method: "PUT",
-          body: JSON.stringify(form),
+          body: JSON.stringify(formData),
         });
         toast.success("Đã cập nhật hồ sơ. Hồ sơ đã được chuyển về trạng thái chờ duyệt (PENDING).");
       } else {
         updated = await apiRequest<OwnProviderProfile>("provider/applications", {
           method: "POST",
-          body: JSON.stringify(form),
+          body: JSON.stringify(formData),
         });
         toast.success("Đã gửi hồ sơ đăng ký nhà cung cấp thành công.");
       }
       setProfile(updated);
+      setForm((current) => ({ ...current, imageUrl: updated.imageUrl }));
+      selectFile(null);
       setShowConfirm(false);
+      setConfirmError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không lưu được hồ sơ.");
+      const message = cause instanceof Error ? cause.message : "Không lưu được hồ sơ.";
+      if (inConfirmationDialog) setConfirmError(message);
+      else setError(message);
     } finally {
       setSaving(false);
     }
@@ -304,7 +328,7 @@ export function ProviderProfilePage() {
           <aside className={styles.profileAside} aria-labelledby="provider-summary-title">
             <div className={styles.imageFrame}>
               <SafeImage
-                src={form.imageUrl}
+                src={previewUrl ?? form.imageUrl}
                 alt="Ảnh hồ sơ nhà cung cấp"
                 className={styles.profileImage}
               />
@@ -543,22 +567,36 @@ export function ProviderProfilePage() {
                   </div>
 
                   <div className={`${styles.field} ${styles.fieldWide}`}>
-                    <label htmlFor="imageUrl" className={styles.label}>
-                      URL hình ảnh đại diện / cơ sở <span aria-hidden="true">*</span>
+                    <label htmlFor="provider-image-file" className={styles.label}>
+                      Ảnh đại diện / cơ sở {!form.imageUrl && <span aria-hidden="true">*</span>}
                     </label>
                     <input
-                      id="imageUrl"
-                      type="url"
-                      required
-                      value={form.imageUrl}
-                      onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                      id="provider-image-file"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      required={!form.imageUrl}
+                      onChange={(event) => {
+                        const selected = event.currentTarget.files?.[0] ?? null;
+                        const validationError = profileImageValidationError(selected);
+                        if (validationError) {
+                          selectFile(null);
+                          setImageError(validationError);
+                          return;
+                        }
+                        setImageError("");
+                        selectFile(selected);
+                      }}
                       className={styles.input}
-                      placeholder="https://example.com/avatar.jpg"
-                      maxLength={2048}
-                      aria-describedby="provider-image-help"
+                      aria-describedby={imageError ? "provider-image-error" : "provider-image-help"}
+                      aria-invalid={Boolean(imageError)}
                     />
+                    {imageError && (
+                      <span id="provider-image-error" role="alert" className={styles.fieldHint}>
+                        {imageError}
+                      </span>
+                    )}
                     <span id="provider-image-help" className={styles.fieldHint}>
-                      Ảnh xem trước nằm bên trái; dùng ảnh rõ nét, phù hợp với dịch vụ của bạn.
+                      URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB. Ảnh xem trước nằm bên trái.
                     </span>
                   </div>
 
@@ -604,9 +642,18 @@ export function ProviderProfilePage() {
         confirmLabel="Đồng ý cập nhật"
         cancelLabel="Xem lại"
         loading={saving}
-        onConfirm={() => void saveProfile()}
-        onCancel={() => setShowConfirm(false)}
-      />
+        onConfirm={() => void saveProfile(true)}
+        onCancel={() => {
+          setShowConfirm(false);
+          setConfirmError("");
+        }}
+      >
+        {confirmError && (
+          <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger-bg p-3 text-sm text-danger">
+            {confirmError}
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

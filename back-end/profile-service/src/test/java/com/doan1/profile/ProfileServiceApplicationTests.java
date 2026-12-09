@@ -7,6 +7,7 @@ import com.doan1.profile.enums.ProviderStatus;
 import com.doan1.profile.repository.ProviderProfileRepository;
 import com.doan1.profile.repository.CustomerProfileRepository;
 import com.doan1.profile.repository.ProfileOutboxEventRepository;
+import com.doan1.profile.service.ProfileImageStorage;
 import com.doan1.security.test.JwtTestKeys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -27,11 +29,17 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import static org.hamcrest.Matchers.is;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -65,9 +73,11 @@ class ProfileServiceApplicationTests {
     @Autowired private ProfileOutboxEventRepository outboxEvents;
     @MockBean private IdentityAccountClient identity;
     @MockBean private CatalogCategoryClient catalogCategories;
+    @MockBean private ProfileImageStorage imageStorage;
 
     @BeforeEach
     void clearProfiles() {
+        reset(imageStorage);
         providers.deleteAll();
         customers.deleteAll();
         auditLogs.deleteAll();
@@ -75,6 +85,62 @@ class ProfileServiceApplicationTests {
         org.mockito.Mockito.when(catalogCategories.requireActiveCategory(org.mockito.ArgumentMatchers.anyString()))
                 .thenAnswer(invocation -> new CatalogCategoryClient.CategoryDetails(
                         invocation.getArgument(0), invocation.getArgument(0), true));
+    }
+
+    @Test
+    void customerCanUploadOwnAvatar() throws Exception {
+        UUID customerId = UUID.randomUUID();
+        MockMultipartFile image = new MockMultipartFile(
+                        "file", "avatar.png", "image/png", new byte[] {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10});
+        String imageUrl = "https://images.example.com/customers/avatar";
+        when(imageStorage.uploadCustomerAvatar(eq(customerId), any())).thenReturn(imageUrl);
+
+        mockMvc.perform(multipart("/api/customer/profile/avatar")
+                                .file(image)
+                                .header("Authorization", "Bearer " + token(customerId, "CUSTOMER")))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.imageUrl", is(imageUrl)));
+
+        verify(imageStorage).uploadCustomerAvatar(eq(customerId), any());
+    }
+
+    @Test
+    void providerCannotUploadCustomerAvatar() throws Exception {
+        mockMvc.perform(multipart("/api/customer/profile/avatar")
+                                .file(new MockMultipartFile("file", "avatar.png", "image/png", new byte[] {1}))
+                                .header("Authorization", "Bearer " + token(UUID.randomUUID(), "PROVIDER")))
+                        .andExpect(status().isForbidden());
+
+        verifyNoInteractions(imageStorage);
+    }
+
+    @Test
+    void inactiveProviderCannotUploadProfileImage() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        when(identity.isActive(accountId)).thenReturn(false);
+
+        mockMvc.perform(multipart("/api/provider/profile/image")
+                        .file(new MockMultipartFile("file", "provider.png", "image/png", new byte[] {1}))
+                        .header("Authorization", "Bearer " + token(accountId, "PROVIDER")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(imageStorage);
+    }
+
+    @Test
+    void adminCanUploadImageOnlyForActiveAccountWithoutProviderProfile() throws Exception {
+        UUID accountId = UUID.randomUUID();
+        when(identity.isActive(accountId)).thenReturn(true);
+        when(imageStorage.uploadProviderImage(eq(accountId), any()))
+                        .thenReturn("https://images.example.com/providers/profile");
+
+        mockMvc.perform(multipart("/api/admin/providers/" + accountId + "/image")
+                                .file(new MockMultipartFile("file", "provider.png", "image/png", new byte[] {1}))
+                                .header("Authorization", "Bearer " + token(UUID.randomUUID(), "ADMIN")))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.imageUrl", is("https://images.example.com/providers/profile")));
+
+        verify(imageStorage).uploadProviderImage(eq(accountId), any());
     }
 
     @Test

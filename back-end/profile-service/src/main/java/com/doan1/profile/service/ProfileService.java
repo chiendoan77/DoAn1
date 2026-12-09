@@ -331,12 +331,7 @@ public class ProfileService {
 
     @Transactional
     public ProviderResponse adminCreateProvider(UUID adminId, com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
-        if (!identity.isActive(input.identityAccountId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không hoạt động.");
-        }
-        if (providers.findByIdentityAccountId(input.identityAccountId()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản này đã có hồ sơ nhà cung cấp.");
-        }
+        requireNewAdminProviderImageTarget(input.identityAccountId());
         Set<String> normalizedCategoryIds = normalizeCategories(List.copyOf(input.categoryIds()));
         ProviderProfile profile = new ProviderProfile(
                 input.identityAccountId(),
@@ -351,6 +346,19 @@ public class ProfileService {
         auditLogs.save(new AdminAuditLog(adminId, "ADMIN_CREATE_PROVIDER", "PROVIDER_PROFILE",
                 saved.getId().toString(), "fullName=" + input.fullName().trim()));
         return ProfileMapper.toResponse(saved);
+    }
+
+    public void requireNewAdminProviderImageTarget(UUID identityAccountId) {
+        if (!identity.isActive(identityAccountId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không hoạt động.");
+        }
+        if (providers.findByIdentityAccountId(identityAccountId).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản này đã có hồ sơ nhà cung cấp.");
+        }
+    }
+
+    public void requireActiveProviderAccount(UUID accountId) {
+        requireActiveAccount(accountId);
     }
 
     public ProviderEligibilityResponse eligibility(UUID accountId, String categoryId) {

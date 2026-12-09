@@ -3,13 +3,22 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Account, CustomerProfile, apiRequest } from "@/lib/api";
+import {
+  Account,
+  CustomerProfile,
+  apiRequest,
+  profileImageValidationError,
+  uploadProfileImage,
+} from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
 import { Input } from "@/shared/ui/input";
+import { SafeImage } from "@/shared/ui/safe-image";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toast";
+import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
+import { UserRound } from "lucide-react";
 
 export function AccountProfilePage() {
   const router = useRouter();
@@ -19,6 +28,8 @@ export function AccountProfilePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [imageError, setImageError] = useState("");
+  const { file: imageFile, previewUrl, selectFile } = useProfileImageFile();
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -64,10 +75,17 @@ export function AccountProfilePage() {
     setSaving(true);
     setError("");
     try {
-      setProfile(await apiRequest<CustomerProfile>("customer/profile", {
+      let avatarUrl = profile.avatarUrl ?? null;
+      if (imageFile) {
+        avatarUrl = (await uploadProfileImage("customer/profile/avatar", imageFile)).imageUrl;
+      }
+      const updatedProfile = await apiRequest<CustomerProfile>("customer/profile", {
         method: "PUT",
-        body: JSON.stringify(profile),
-      }));
+        body: JSON.stringify({ ...profile, avatarUrl }),
+      });
+      setProfile(updatedProfile);
+      selectFile(null);
+      setImageError("");
       toast.success("Đã lưu hồ sơ khách hàng.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không cập nhật được hồ sơ cá nhân.");
@@ -108,6 +126,39 @@ export function AccountProfilePage() {
             className="mt-8 space-y-5 rounded-lg border border-border bg-surface p-5 sm:p-7"
           >
             <p className="text-sm text-muted">Email tài khoản: <strong className="text-text">{account?.email}</strong></p>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <SafeImage
+                src={previewUrl ?? profile.avatarUrl}
+                alt="Ảnh đại diện khách hàng"
+                className="h-20 w-20 shrink-0 rounded-full"
+                placeholderIcon={<UserRound className="h-8 w-8" />}
+              />
+              <FormField
+                htmlFor="customer-avatar"
+                label="Ảnh đại diện"
+                error={imageError}
+                helper="URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB."
+              >
+                <input
+                  id="customer-avatar"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="block min-h-11 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text file:mr-3 file:rounded file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:font-semibold file:text-brand-700"
+                  onChange={(event) => {
+                    const selected = event.currentTarget.files?.[0] ?? null;
+                    const validationError = profileImageValidationError(selected);
+                    if (validationError) {
+                      selectFile(null);
+                      setImageError(validationError);
+                      return;
+                    }
+                    setImageError("");
+                    selectFile(selected);
+                  }}
+                  aria-describedby={imageError ? "customer-avatar-error" : undefined}
+                />
+              </FormField>
+            </div>
             <FormField htmlFor="account-display-name" label="Tên hiển thị">
               <Input
                 id="account-display-name"

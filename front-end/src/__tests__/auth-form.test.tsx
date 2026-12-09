@@ -21,9 +21,15 @@ vi.mock('next/link', () => ({
 }))
 
 const mockApiRequest = vi.fn()
-vi.mock('@/lib/api', () => ({
-  apiRequest: (...args: unknown[]) => mockApiRequest(...args),
-}))
+vi.mock('@/lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api')>()
+  return {
+    ...actual,
+    apiRequest: (...args: unknown[]) => mockApiRequest(...args),
+    uploadProfileImage: (path: string, file: File) =>
+      mockApiRequest(path, { method: 'POST', body: file }),
+  }
+})
 
 vi.mock('@/shared/hooks/use-categories', () => ({
   useCategories: () => ({
@@ -187,6 +193,7 @@ describe('AuthForm — mode register', () => {
     mockApiRequest
       .mockResolvedValueOnce({})
       .mockResolvedValueOnce({ account: { role: 'PROVIDER' } })
+      .mockResolvedValueOnce({ imageUrl: 'https://images.example.com/provider' })
       .mockResolvedValueOnce({ status: 'PENDING' })
     const user = userEvent.setup()
     render(<AuthForm mode="register" defaultRole="PROVIDER" />)
@@ -196,7 +203,8 @@ describe('AuthForm — mode register', () => {
     await user.type(document.getElementById('email')!, 'provider@example.com')
     await user.type(document.getElementById('phoneNumber')!, '0901234567')
     await user.type(document.getElementById('providerAddress')!, 'Ha Noi')
-    await user.type(document.getElementById('imageUrl')!, 'https://example.com/provider.jpg')
+    const providerImageInput = document.getElementById('imageFile') as HTMLInputElement
+    await user.upload(providerImageInput, new File(['image'], 'provider.jpg', { type: 'image/jpeg' }))
     await user.type(document.getElementById('description')!, 'Dich vu gia dinh')
     await user.type(document.getElementById('password')!, 'Password123')
     await user.click(screen.getByRole('checkbox'))
@@ -216,6 +224,7 @@ describe('AuthForm — mode register', () => {
       fullName: 'Nguyen An',
       phoneNumber: '0901234567',
       categoryIds: ['home-care'],
+      imageUrl: 'https://images.example.com/provider',
     })
     expect(screen.getByRole('link', { name: 'Xem hồ sơ' })).toHaveAttribute('href', '/provider/profile')
   })

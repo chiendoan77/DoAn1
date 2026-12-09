@@ -12,6 +12,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api", () => ({
   apiRequest: mocks.apiRequest,
+  profileImageValidationError: (file: File | null) => file && file.size > 5 * 1024 * 1024
+    ? "Ảnh không được vượt quá 5 MB."
+    : null,
+  uploadProfileImage: (path: string, file: File) => mocks.apiRequest(path, { method: "POST", body: file }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -53,7 +57,11 @@ describe("customer account profile", () => {
           displayName: "Lan",
           phoneNumber: "0900000000",
           defaultAddress: "Hà Nội",
+          avatarUrl: null,
         };
+      }
+      if (path === "customer/profile/avatar") {
+        return { imageUrl: "https://images.example.com/customer-avatar" };
       }
       return {};
     });
@@ -78,11 +86,32 @@ describe("customer account profile", () => {
             displayName: "Lan Nguyễn",
             phoneNumber: "0900000000",
             defaultAddress: "Hà Nội",
+            avatarUrl: null,
           }),
         }),
       );
     });
     expect(mocks.success).toHaveBeenCalledWith("Đã lưu hồ sơ khách hàng.");
+  });
+
+  it("uploads a selected avatar before saving its URL to the customer profile", async () => {
+    const user = userEvent.setup();
+    render(<AccountProfilePage />);
+
+    const file = new File(["image bytes"], "avatar.png", { type: "image/png" });
+    await user.upload(await screen.findByLabelText("Ảnh đại diện"), file);
+    await user.click(screen.getByRole("button", { name: "Lưu hồ sơ" }));
+
+    await waitFor(() => {
+      expect(mocks.apiRequest).toHaveBeenCalledWith("customer/profile/avatar", {
+        method: "POST",
+        body: file,
+      });
+      expect(mocks.apiRequest).toHaveBeenCalledWith("customer/profile", expect.objectContaining({
+        method: "PUT",
+        body: expect.stringContaining("\"avatarUrl\":\"https://images.example.com/customer-avatar\""),
+      }));
+    });
   });
 
   it("shows a retryable error when the profile cannot be loaded", async () => {

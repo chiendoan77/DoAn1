@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiRequestError } from "@/lib/api";
 import { ProviderProfilePage } from "@/features/provider/provider-profile-page";
 
@@ -13,7 +13,11 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
-  return { ...actual, apiRequest: mocks.apiRequest };
+  return {
+    ...actual,
+    apiRequest: mocks.apiRequest,
+    uploadProfileImage: (path: string, file: File) => mocks.apiRequest(path, { method: "POST", body: file }),
+  };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 vi.mock("next/link", () => ({
@@ -24,14 +28,17 @@ vi.mock("next/link", () => ({
 vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success: mocks.success, error: mocks.error }) }));
 vi.mock("@/shared/ui/confirm-dialog", () => ({
-  ConfirmDialog: ({ open, title, confirmLabel, onConfirm }: {
+  ConfirmDialog: ({ open, title, confirmLabel, loading, onConfirm, children }: {
     open: boolean;
     title: string;
     confirmLabel: string;
+    loading: boolean;
     onConfirm: () => void;
+    children?: React.ReactNode;
   }) => open ? (
     <div role="dialog" aria-label={title}>
-      <button onClick={onConfirm}>{confirmLabel}</button>
+      {children}
+      <button disabled={loading} onClick={onConfirm}>{confirmLabel}</button>
     </div>
   ) : null,
 }));
@@ -76,6 +83,7 @@ describe("provider profile management", () => {
     mocks.apiRequest.mockImplementation(async (path: string, options?: { method?: string; body?: string }) => {
       if (path === "me") return account;
       if (path === "catalog/categories") return catalogCategories;
+      if (path === "provider/profile/image") return { imageUrl: "https://images.example.com/new-provider.jpg" };
       if (path === "provider/profile" && options?.method === "PUT") {
         return { ...profile, ...JSON.parse(options.body ?? "{}"), status: "PENDING", rejectionReason: null };
       }
@@ -89,7 +97,7 @@ describe("provider profile management", () => {
 
     expect(await screen.findByDisplayValue("Tên hồ sơ hiện tại")).toBeInTheDocument();
     expect(screen.getByDisplayValue("0901234567")).toBeInTheDocument();
-    expect(screen.getByDisplayValue("https://example.com/provider.jpg")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ảnh đại diện / cơ sở")).toBeInTheDocument();
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
 
@@ -138,13 +146,12 @@ describe("provider profile management", () => {
     await renderPage();
     fireEvent.change(await screen.findByLabelText(/Tên nhà cung cấp/), { target: { value: "Tên mới" } });
     fireEvent.change(await screen.findByLabelText(/Số điện thoại liên hệ/), { target: { value: "0987654321" } });
-    fireEvent.change(await screen.findByLabelText(/URL hình ảnh đại diện \/ cơ sở/), {
-      target: { value: "https://example.com/new-provider.jpg" },
+    const imageFile = new File(["image bytes"], "provider.jpg", { type: "image/jpeg" });
+    fireEvent.change(await screen.findByLabelText("Ảnh đại diện / cơ sở"), {
+      target: { files: [imageFile] },
     });
 
     expect(screen.getByRole("heading", { name: "Tên mới" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Ảnh hồ sơ nhà cung cấp" }))
-      .toHaveAttribute("src", "https://example.com/new-provider.jpg");
 
     const form = screen.getByLabelText(/Tên nhà cung cấp/).closest("form");
     expect(form).toBeValid();
@@ -160,9 +167,38 @@ describe("provider profile management", () => {
     expect(JSON.parse(updateCall?.[1]?.body ?? "{}")).toMatchObject({
       fullName: "Tên mới",
       phoneNumber: "0987654321",
-      imageUrl: "https://example.com/new-provider.jpg",
+      imageUrl: "https://images.example.com/new-provider.jpg",
     });
+    expect(mocks.apiRequest).toHaveBeenCalledWith("provider/profile/image", {
+      method: "POST",
+      body: imageFile,
+    });
+    expect(screen.getByRole("img", { name: "Ảnh hồ sơ nhà cung cấp" }))
+      .toHaveAttribute("src", "https://images.example.com/new-provider.jpg");
     expect(await screen.findByText("Hồ sơ đang chờ Admin duyệt")).toBeInTheDocument();
+  });
+
+  it("shows a failed image upload in the confirmation dialog and re-enables retry", async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return account;
+      if (path === "catalog/categories") return catalogCategories;
+      if (path === "provider/profile/image") throw new ApiRequestError("Không thể lưu ảnh hồ sơ.", 502);
+      if (path === "provider/profile") return profile;
+      return {};
+    });
+
+    await renderPage();
+    const imageFile = new File(["image bytes"], "provider.jpg", { type: "image/jpeg" });
+    fireEvent.change(await screen.findByLabelText("Ảnh đại diện / cơ sở"), {
+      target: { files: [imageFile] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu và gửi duyệt lại" }));
+    const dialog = await screen.findByRole("dialog", { name: "Xác nhận cập nhật hồ sơ" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Đồng ý cập nhật" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Không thể lưu ảnh hồ sơ.");
+    expect(within(dialog).getByRole("button", { name: "Đồng ý cập nhật" })).toBeEnabled();
+    expect(mocks.apiRequest).not.toHaveBeenCalledWith("provider/profile", expect.objectContaining({ method: "PUT" }));
   });
 
   it("treats a missing profile as an application form, not a login failure", async () => {

@@ -15,7 +15,14 @@ import {
   Tag,
   UserRound,
 } from "lucide-react";
-import { Account, CustomerProfile, OwnProviderProfile, apiRequest } from "@/lib/api";
+import {
+  Account,
+  CustomerProfile,
+  OwnProviderProfile,
+  apiRequest,
+  profileImageValidationError,
+  uploadProfileImage,
+} from "@/lib/api";
 import { AuthLayout } from "@/shared/layout/auth-layout";
 import { useSession } from "@/shared/state/session";
 import { Button } from "@/shared/ui/button";
@@ -24,7 +31,9 @@ import { Input } from "@/shared/ui/input";
 import { RoleCard } from "@/shared/ui/role-card";
 import { useCategories } from "@/shared/hooks/use-categories";
 import { CategoryIcon } from "@/shared/components/category-icon";
+import { SafeImage } from "@/shared/ui/safe-image";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 
 type Props = {
   mode: "login" | "register";
@@ -39,7 +48,6 @@ type AuthFormData = {
   password: string;
   categoryIds: string[];
   address: string;
-  imageUrl: string;
   description: string;
 };
 
@@ -53,6 +61,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { file: imageFile, previewUrl, selectFile } = useProfileImageFile();
   const [form, setForm] = useState<AuthFormData>({
     email: "",
     phoneNumber: "",
@@ -61,7 +70,6 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
     password: "",
     categoryIds: [],
     address: "",
-    imageUrl: "",
     description: "",
   });
 
@@ -114,6 +122,19 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
       setError("Vui lòng chọn ít nhất một danh mục dịch vụ.");
       return;
     }
+
+    let providerImageFile: File | null = null;
+    if (mode === "register" && role === "PROVIDER") {
+      providerImageFile = imageFile;
+      const imageError = profileImageValidationError(providerImageFile);
+      if (!providerImageFile || imageError) {
+        setFieldErrors((current) => ({
+          ...current,
+          imageFile: imageError ?? "Vui lòng chọn ảnh hồ sơ nhà cung cấp.",
+        }));
+        return;
+      }
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -144,6 +165,10 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
       if (mode === "login") await refresh();
 
       if (mode === "register" && role === "PROVIDER") {
+        if (!providerImageFile) {
+          throw new Error("Vui lòng chọn ảnh hồ sơ nhà cung cấp.");
+        }
+        const uploadedImage = await uploadProfileImage("provider/profile/image", providerImageFile);
         const profile = await apiRequest<OwnProviderProfile>("provider/applications", {
           method: "POST",
           body: JSON.stringify({
@@ -151,7 +176,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
             phoneNumber: form.phoneNumber,
             categoryIds: form.categoryIds,
             address: form.address,
-            imageUrl: form.imageUrl,
+            imageUrl: uploadedImage.imageUrl,
             description: form.description,
           }),
         });
@@ -355,9 +380,40 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
             <FormField htmlFor="providerAddress" label="Địa chỉ/khu vực" error={fieldErrors.providerAddress}>
               <Input id="providerAddress" name="providerAddress" required maxLength={500} icon={<MapPin />} value={form.address} onChange={(event) => update("address", event.target.value)} />
             </FormField>
-            <FormField htmlFor="imageUrl" label="Liên kết ảnh (HTTPS)" error={fieldErrors.imageUrl}>
-              <Input id="imageUrl" name="imageUrl" required type="url" pattern="https://.+"
-                icon={<ImageIcon />} value={form.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} placeholder="https://…" />
+            <FormField
+              htmlFor="imageFile"
+              label="Ảnh đại diện / cơ sở"
+              error={fieldErrors.imageFile}
+              helper="URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB."
+            >
+              <Input
+                id="imageFile"
+                name="imageFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                icon={<ImageIcon />}
+                invalid={Boolean(fieldErrors.imageFile)}
+                onInvalid={(event) => fieldError(event, "Ảnh hồ sơ")}
+                onInput={() => clearFieldError("imageFile")}
+                onChange={(event) => {
+                  const selected = event.currentTarget.files?.[0] ?? null;
+                  const imageError = profileImageValidationError(selected);
+                  if (imageError) {
+                    selectFile(null);
+                    setFieldErrors((current) => ({ ...current, imageFile: imageError }));
+                    return;
+                  }
+                  clearFieldError("imageFile");
+                  selectFile(selected);
+                }}
+              />
+              {previewUrl && (
+                <SafeImage
+                  src={previewUrl}
+                  alt="Ảnh xem trước hồ sơ nhà cung cấp"
+                  className="mt-2 h-20 w-20 rounded-md"
+                />
+              )}
             </FormField>
             <div className="col-span-2">
               <FormField htmlFor="description" label="Giới thiệu dịch vụ" error={fieldErrors.description}>

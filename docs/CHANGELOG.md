@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 — Upload ảnh hồ sơ lên Cloudflare R2
+
+- Thay nhập URL bằng chọn ảnh cho avatar khách hàng, hồ sơ/đăng ký nhà cung cấp và Admin tạo hồ sơ provider.
+- Profile API xác thực JWT role và nội dung ảnh JPEG/PNG/WebP tối đa 5 MB; credentials upload dùng riêng, tách khỏi Backup service.
+- Ảnh customer/provider dùng chung bucket `doan1` và public URL; object được tách bằng prefix `customers/` và `providers/`. URL được lưu bằng các trường profile hiện có, không cần migration.
+- Nếu cập nhật ảnh provider thất bại, hộp xác nhận hiển thị hướng dẫn theo HTTP status/mã R2 an toàn; lỗi 5xx Gateway hiển thị status và mã request để tra log. Không trả raw provider message, stack trace hoặc credentials.
+- Đã xác minh focused Profile tests (25) và frontend tests (33). Chưa xác minh upload thực tới R2 vì cần credentials được cấu hình.
+
 ## 2026-12-09 — Chuyển Backup Worker sang Java
 
 - Thay Python worker trong Docker Compose bằng Java Spring Boot `backup-service`; giữ nguyên API Admin, Gateway authorization, định dạng R2 và volume trạng thái để tương thích.

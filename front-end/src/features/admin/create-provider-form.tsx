@@ -1,9 +1,17 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { AdminAccount, ServiceCategory, apiRequest } from "@/lib/api";
+import {
+  AdminAccount,
+  ServiceCategory,
+  apiRequest,
+  profileImageValidationError,
+  uploadProfileImage,
+} from "@/lib/api";
 import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
+import { SafeImage } from "@/shared/ui/safe-image";
+import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import { errorMessage, requestFieldErrors, requestStatus } from "./admin-request";
 
 type ProviderForm = {
@@ -11,7 +19,6 @@ type ProviderForm = {
   fullName: string;
   categoryIds: string[];
   address: string;
-  imageUrl: string;
   description: string;
 };
 
@@ -20,7 +27,6 @@ const emptyForm: ProviderForm = {
   fullName: "",
   categoryIds: [],
   address: "",
-  imageUrl: "",
   description: "",
 };
 
@@ -32,35 +38,39 @@ type Props = {
   onForbidden: () => void;
 };
 
-function validate(form: ProviderForm): Partial<Record<keyof ProviderForm, string>> {
-  const errors: Partial<Record<keyof ProviderForm, string>> = {};
+function validate(form: ProviderForm, imageFile: File | null): Partial<Record<keyof ProviderForm | "imageFile", string>> {
+  const errors: Partial<Record<keyof ProviderForm | "imageFile", string>> = {};
   if (!form.identityAccountId) errors.identityAccountId = "Hãy chọn tài khoản nhà cung cấp.";
   if (!form.fullName.trim()) errors.fullName = "Tên nhà cung cấp không được để trống.";
   else if (form.fullName.trim().length > 120) errors.fullName = "Tên tối đa 120 ký tự.";
   if (!form.categoryIds.length) errors.categoryIds = "Chọn ít nhất một danh mục.";
   if (!form.address.trim()) errors.address = "Địa chỉ không được để trống.";
   else if (form.address.trim().length > 500) errors.address = "Địa chỉ tối đa 500 ký tự.";
-  if (!form.imageUrl.trim()) errors.imageUrl = "Đường dẫn ảnh không được để trống.";
-  else if (form.imageUrl.trim().length > 2048) errors.imageUrl = "Đường dẫn ảnh tối đa 2048 ký tự.";
+  if (!imageFile) errors.imageFile = "Hãy chọn ảnh hồ sơ nhà cung cấp.";
+  else {
+    const imageError = profileImageValidationError(imageFile);
+    if (imageError) errors.imageFile = imageError;
+  }
   if (!form.description.trim()) errors.description = "Mô tả không được để trống.";
   else if (form.description.trim().length > 1000) errors.description = "Mô tả tối đa 1000 ký tự.";
   return errors;
 }
 
-const apiFieldNames: Record<string, keyof ProviderForm> = {
+const apiFieldNames: Record<string, keyof ProviderForm | "imageFile"> = {
   identityAccountId: "identityAccountId",
   fullName: "fullName",
   categoryIds: "categoryIds",
   address: "address",
-  imageUrl: "imageUrl",
+  imageUrl: "imageFile",
   description: "description",
 };
 
 export function AdminCreateProviderForm({ accounts, categories, onCreated, onUnauthorized, onForbidden }: Props) {
   const [form, setForm] = useState(emptyForm);
-  const [errors, setErrors] = useState<Partial<Record<keyof ProviderForm, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof ProviderForm | "imageFile", string>>>({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { file: imageFile, previewUrl, selectFile } = useProfileImageFile();
 
   function update<K extends keyof ProviderForm>(key: K, value: ProviderForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -70,24 +80,30 @@ export function AdminCreateProviderForm({ accounts, categories, onCreated, onUna
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const validationErrors = validate(form);
+    const validationErrors = validate(form, imageFile);
     setErrors(validationErrors);
     setFormError("");
     if (Object.keys(validationErrors).length) return;
+    if (!imageFile) return;
 
     setBusy(true);
     try {
+      const uploadedImage = await uploadProfileImage(
+        `admin/providers/${encodeURIComponent(form.identityAccountId)}/image`,
+        imageFile,
+      );
       await apiRequest("admin/providers", {
         method: "POST",
         body: JSON.stringify({
           ...form,
           fullName: form.fullName.trim(),
           address: form.address.trim(),
-          imageUrl: form.imageUrl.trim(),
+          imageUrl: uploadedImage.imageUrl,
           description: form.description.trim(),
         }),
       });
       setForm(emptyForm);
+      selectFile(null);
       onCreated();
     } catch (cause) {
       const status = requestStatus(cause);
@@ -111,7 +127,17 @@ export function AdminCreateProviderForm({ accounts, categories, onCreated, onUna
       {formError && <p role="alert" className="mt-4 rounded-md bg-danger-bg p-3 text-sm text-danger">{formError}</p>}
       <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)} noValidate>
         <FormField label="Tài khoản nhà cung cấp" htmlFor="provider-account" error={errors.identityAccountId}>
-          <select id="provider-account" className={inputClass} value={form.identityAccountId} onChange={(event) => update("identityAccountId", event.target.value)} aria-invalid={!!errors.identityAccountId}>
+          <select
+            id="provider-account"
+            className={inputClass}
+            value={form.identityAccountId}
+            onChange={(event) => {
+              update("identityAccountId", event.target.value);
+              selectFile(null);
+              setErrors((current) => ({ ...current, imageFile: undefined }));
+            }}
+            aria-invalid={!!errors.identityAccountId}
+          >
             <option value="">Chọn tài khoản</option>
             {accounts.map((account) => <option key={account.id} value={account.id}>{account.fullName} · {account.email || account.phoneNumber}</option>)}
           </select>
@@ -123,8 +149,38 @@ export function AdminCreateProviderForm({ accounts, categories, onCreated, onUna
         <FormField label="Địa chỉ" htmlFor="provider-address" error={errors.address}>
           <input id="provider-address" className={inputClass} maxLength={500} value={form.address} onChange={(event) => update("address", event.target.value)} aria-invalid={!!errors.address} />
         </FormField>
-        <FormField label="Đường dẫn ảnh" htmlFor="provider-image" error={errors.imageUrl}>
-          <input id="provider-image" className={inputClass} maxLength={2048} value={form.imageUrl} onChange={(event) => update("imageUrl", event.target.value)} aria-invalid={!!errors.imageUrl} />
+        <FormField
+          label="Ảnh đại diện / cơ sở"
+          htmlFor="provider-image-file"
+          error={errors.imageFile}
+          helper="URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB."
+        >
+          <input
+            id="provider-image-file"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className={inputClass}
+            aria-invalid={Boolean(errors.imageFile)}
+            onChange={(event) => {
+              const selected = event.currentTarget.files?.[0] ?? null;
+              const imageError = profileImageValidationError(selected);
+              if (imageError) {
+                selectFile(null);
+                setErrors((current) => ({ ...current, imageFile: imageError }));
+                return;
+              }
+              selectFile(selected);
+              setErrors((current) => ({ ...current, imageFile: undefined }));
+              setFormError("");
+            }}
+          />
+          {previewUrl && (
+            <SafeImage
+              src={previewUrl}
+              alt="Ảnh xem trước hồ sơ nhà cung cấp"
+              className="mt-2 h-20 w-20 rounded-md"
+            />
+          )}
         </FormField>
         <FormField label="Mô tả" htmlFor="provider-description" error={errors.description}>
           <textarea id="provider-description" className={`${inputClass} min-h-28 py-2`} maxLength={1000} value={form.description} onChange={(event) => update("description", event.target.value)} aria-invalid={!!errors.description} />

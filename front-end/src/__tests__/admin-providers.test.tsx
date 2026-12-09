@@ -5,7 +5,14 @@ const { apiRequest, success, error, replace, router } = vi.hoisted(() => {
   const replace = vi.fn();
   return { apiRequest: vi.fn(), success: vi.fn(), error: vi.fn(), replace, router: { replace } };
 });
-vi.mock("@/lib/api", () => ({ apiRequest }));
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>();
+  return {
+    ...actual,
+    apiRequest,
+    uploadProfileImage: (path: string, file: File) => apiRequest(path, { method: "POST", body: file }),
+  };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success, error }) }));
@@ -30,6 +37,9 @@ function setupApi() {
     if (path === "admin/providers?page=0&size=20") return { content: [provider], totalElements: 1, totalPages: 1, size: 20, number: 0 };
     if (path === "admin/users?page=0&size=100") return { content: [account], totalElements: 1, totalPages: 1, size: 100, number: 0 };
     if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
+    if (path.endsWith("/image") && options?.method === "POST") {
+      return { imageUrl: "https://images.example.com/provider" };
+    }
     if (path === "admin/providers/provider-1/suspension" && options?.method === "PATCH") return undefined;
     if (path === "admin/providers" && options?.method === "POST") return provider;
     return undefined;
@@ -72,7 +82,7 @@ describe("Admin provider management", () => {
     expect(screen.getByText("Tên nhà cung cấp không được để trống.")).toBeInTheDocument();
     expect(screen.getByText("Chọn ít nhất một danh mục.")).toBeInTheDocument();
     expect(screen.getByText("Địa chỉ không được để trống.")).toBeInTheDocument();
-    expect(screen.getByText("Đường dẫn ảnh không được để trống.")).toBeInTheDocument();
+    expect(screen.getByText("Hãy chọn ảnh hồ sơ nhà cung cấp.")).toBeInTheDocument();
     expect(screen.getByText("Mô tả không được để trống.")).toBeInTheDocument();
     expect(apiRequest).not.toHaveBeenCalledWith("admin/providers", expect.anything());
   });
@@ -84,6 +94,9 @@ describe("Admin provider management", () => {
       if (path === "admin/providers?page=0&size=20") return { content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 };
       if (path === "admin/users?page=0&size=100") return { content: [account], totalElements: 1, totalPages: 1, size: 100, number: 0 };
       if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
+      if (path.endsWith("/image") && options?.method === "POST") {
+        return { imageUrl: "https://images.example.com/provider" };
+      }
       if (path === "admin/providers" && options?.method === "POST") {
         throw Object.assign(new Error("Tên đã tồn tại"), { status: 400, fieldErrors: { fullName: "Tên nhà cung cấp không hợp lệ." } });
       }
@@ -94,22 +107,26 @@ describe("Admin provider management", () => {
     fireEvent.change(screen.getByLabelText("Tài khoản nhà cung cấp"), { target: { value: account.id } });
     fireEvent.change(screen.getByLabelText("Tên hiển thị"), { target: { value: "Trần Bình" } });
     fireEvent.change(screen.getByLabelText("Địa chỉ"), { target: { value: "Hà Nội" } });
-    fireEvent.change(screen.getByLabelText("Đường dẫn ảnh"), { target: { value: "https://example.com/provider.jpg" } });
+    const imageFile = new File(["image bytes"], "provider.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByLabelText("Ảnh đại diện / cơ sở"), { target: { files: [imageFile] } });
     fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Dịch vụ sửa chữa" } });
     fireEvent.click(screen.getByLabelText("Dọn dẹp nhà"));
     fireEvent.click(screen.getByRole("button", { name: "Tạo hồ sơ" }));
     expect(await screen.findByText("Tên nhà cung cấp không hợp lệ.")).toBeInTheDocument();
-    expect(apiRequest).toHaveBeenCalledWith("admin/providers", expect.objectContaining({
-      method: "POST",
-      body: JSON.stringify({
-        identityAccountId: account.id,
-        fullName: "Trần Bình",
-        categoryIds: ["cleaning"],
-        address: "Hà Nội",
-        imageUrl: "https://example.com/provider.jpg",
-        description: "Dịch vụ sửa chữa",
-      }),
-    }));
+    const createCall = apiRequest.mock.calls.find(([path, options]) =>
+      path === "admin/providers" && options?.method === "POST");
+    expect(JSON.parse(createCall?.[1]?.body ?? "{}")).toMatchObject({
+      identityAccountId: account.id,
+      fullName: "Trần Bình",
+      categoryIds: ["cleaning"],
+      address: "Hà Nội",
+      imageUrl: "https://images.example.com/provider",
+      description: "Dịch vụ sửa chữa",
+    });
+    expect(apiRequest).toHaveBeenCalledWith(
+      `admin/providers/${account.id}/image`,
+      { method: "POST", body: imageFile },
+    );
   });
 
   it("redirects an expired Admin session to login", async () => {
