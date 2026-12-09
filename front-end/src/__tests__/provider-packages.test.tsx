@@ -24,6 +24,22 @@ const providerProfile = {
   rejectionReason: null,
 };
 
+const existingPackage = {
+  id: "package-1",
+  providerId: "provider-profile",
+  categoryId: "cleaning",
+  name: "Dọn nhà cơ bản",
+  description: "Vệ sinh căn hộ",
+  price: 250000,
+  durationMinutes: 90,
+  providerPhone: providerProfile.phoneNumber,
+  status: "APPROVED",
+  rejectionReason: null,
+  version: 3,
+  createdAt: "2026-01-01T00:00:00Z",
+  updatedAt: "2026-01-01T00:00:00Z",
+};
+
 vi.mock("@/lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api")>();
   return { ...actual, apiRequest: mocks.apiRequest };
@@ -73,6 +89,30 @@ describe("provider package creation validation", () => {
       method: "POST",
       body: expect.stringContaining(`"providerPhone":"${providerProfile.phoneNumber}"`),
     })));
+  });
+
+  it("places package entry beside the package list and opens the selected package for editing", async () => {
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { role: "PROVIDER", phoneNumber: providerProfile.phoneNumber };
+      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100") return { content: [existingPackage] };
+      if (path === "provider/profile") return providerProfile;
+      return {};
+    });
+
+    await renderPage();
+
+    const formSection = screen.getByRole("heading", { name: "Tạo gói mới" }).closest("section");
+    const listSection = screen.getByRole("heading", { name: "Danh sách gói" }).closest("section");
+    expect(formSection?.parentElement).toBe(listSection?.parentElement);
+
+    fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
+
+    expect(screen.getByRole("heading", { name: "Cập nhật gói" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Tên gói")).toHaveValue(existingPackage.name);
+    expect(screen.getByLabelText("Giá cố định (VND)")).toHaveValue(existingPackage.price);
+    expect(screen.getByLabelText("Thời lượng (phút)")).toHaveValue(existingPackage.durationMinutes);
+    expect(screen.getByLabelText("Mô tả")).toHaveValue(existingPackage.description);
   });
 
   it("uses the registered account phone when a legacy profile has no phone", async () => {

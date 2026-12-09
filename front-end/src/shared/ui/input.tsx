@@ -21,7 +21,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
         {...props}
         ref={ref}
         aria-invalid={invalid || undefined}
-        className={`h-12 w-full rounded-md border bg-surface text-base text-text placeholder:text-muted/80 transition outline-none ${
+        className={`h-12 w-full rounded-md border bg-surface text-base text-text placeholder:text-muted/80 transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-bg disabled:text-muted ${
           icon ? "pl-11" : "pl-3.5"
         } ${trailing ? "pr-12" : "pr-3.5"} ${
           invalid ? "border-danger" : "border-border"

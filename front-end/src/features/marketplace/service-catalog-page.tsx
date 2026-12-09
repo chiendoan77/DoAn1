@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, Check, Clock3, MapPin, Search, SlidersHorizontal, Sparkles, Star, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, MapPin, Search, Sparkles, X } from "lucide-react";
 import {
   Booking,
   CustomerProfile,
@@ -21,9 +21,9 @@ import { FormField } from "@/shared/ui/form-field";
 import { Input } from "@/shared/ui/input";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { SafeImage } from "@/shared/ui/safe-image";
+import { ProviderCard } from "@/shared/ui/provider-card";
 import { useToast } from "@/shared/ui/toast";
 import { useSession } from "@/shared/state/session";
-import { CategoryIcon } from "@/shared/components/category-icon";
 
 type Props = { category: ServiceCategory };
 
@@ -246,131 +246,113 @@ export function ServiceCatalogPage({ category }: Props) {
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
 
-      <section className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-[1280px] px-6 py-8">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-brand-700">
-            <ArrowLeft className="h-4 w-4" /> Trang chủ
-          </Link>
-          <div className="mt-4 flex items-end justify-between">
-            <div>
-              <p className="text-sm font-bold text-brand-600">Danh mục dịch vụ</p>
-              <h1 className="mt-2 text-4xl font-bold text-text">{category.name}</h1>
+      <section id="content-start" tabIndex={-1} className="scroll-mt-28 border-b border-border bg-surface">
+        <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <p className="text-sm font-bold text-brand-600">Danh mục dịch vụ</p>
+            <form
+              onSubmit={submitSearch}
+              role="search"
+              aria-label={`Tìm và lọc nhà cung cấp ${category.name}`}
+              className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:w-[46rem] xl:flex-none xl:grid-cols-[18rem_10rem_10rem_auto] xl:items-end"
+            >
+              <div className="flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-bg p-1.5 transition-colors focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 sm:col-span-3 xl:col-span-1">
+                <Search className="ml-2 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+                <input
+                  id="service-search"
+                  type="search"
+                  aria-label="Tìm nhà cung cấp"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Tìm theo tên hoặc khu vực..."
+                  className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm text-text outline-none placeholder:text-muted"
+                />
+                <button type="submit" className="h-9 shrink-0 rounded-md bg-brand-600 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-700">
+                  Tìm kiếm
+                </button>
+              </div>
+              <label htmlFor="service-min-rating" className="grid gap-1.5 text-xs font-bold text-muted">
+                Đánh giá tối thiểu
+                <select id="service-min-rating" value={minimumRating} onChange={(event) => setMinimumRating(event.target.value)} className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal text-text outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30">
+                  <option value="">Mọi đánh giá</option>
+                  <option value="4">Từ 4 sao</option>
+                  <option value="4.5">Từ 4,5 sao</option>
+                </select>
+              </label>
+              <label htmlFor="service-sort" className="grid gap-1.5 text-xs font-bold text-muted">
+                Sắp xếp
+                <select
+                  id="service-sort"
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                  className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal text-text outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                >
+                  <option value="rating">Đánh giá cao nhất</option>
+                  <option value="reviews">Nhiều đánh giá nhất</option>
+                  <option value="name">Tên A-Z</option>
+                </select>
+              </label>
+              <button type="button" onClick={() => { setSearch(""); setSubmittedSearch(""); setMinimumRating(""); setSubmittedMinimumRating(""); setProviderPage(0); setSort("rating"); }} className="h-11 self-end rounded-md border border-border px-4 text-sm font-semibold text-text transition-colors hover:bg-brand-50">
+                Đặt lại
+              </button>
+            </form>
+          </div>
+          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="mt-2 break-words text-3xl font-bold tracking-tight text-text sm:text-4xl">{category.name}</h1>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-muted">{category.description}</p>
             </div>
-            <span className="grid h-16 w-16 place-items-center rounded-lg bg-brand-50 text-brand-700">
-              <CategoryIcon icon={category.icon} className="h-8 w-8" aria-hidden="true" />
-            </span>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1280px] px-6 py-8">
-        <div className="grid grid-cols-[220px_minmax(0,1fr)] items-start gap-6">
-          <aside className="sticky top-[120px] rounded-lg border border-border bg-surface p-5">
-            <div className="flex items-center gap-2 text-sm font-bold text-text">
-              <SlidersHorizontal className="h-4 w-4" /> Bộ lọc
-            </div>
-            <form onSubmit={submitSearch} className="mt-5">
-              <label htmlFor="service-search" className="text-xs font-bold text-muted">Từ khóa</label>
-              <div className="mt-2 flex h-11 items-center rounded-md border border-border bg-surface">
-                <Search className="ml-3 h-4 w-4 text-muted" />
-                <input
-                  id="service-search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Tên hoặc khu vực"
-                  className="h-full min-w-0 flex-1 px-2 text-sm outline-none"
-                />
-              </div>
-            </form>
-            <label htmlFor="service-min-rating" className="mt-5 block text-xs font-bold text-muted">Đánh giá tối thiểu</label>
-            <select id="service-min-rating" value={minimumRating} onChange={(event) => setMinimumRating(event.target.value)} className="mt-2 h-11 w-full rounded-md border border-border bg-surface px-3 text-sm outline-none">
-              <option value="">Mọi đánh giá</option>
-              <option value="4">Từ 4 sao</option>
-              <option value="4.5">Từ 4,5 sao</option>
-            </select>
-            <label htmlFor="service-sort" className="mt-5 block text-xs font-bold text-muted">Sắp xếp</label>
-            <select
-              id="service-sort"
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-              className="mt-2 h-11 w-full rounded-md border border-border bg-surface px-3 text-sm outline-none"
-            >
-              <option value="rating">Đánh giá cao nhất</option>
-              <option value="reviews">Nhiều đánh giá nhất</option>
-              <option value="name">Tên A-Z</option>
-            </select>
-            <button type="button" onClick={() => { setSearch(""); setSubmittedSearch(""); setMinimumRating(""); setSubmittedMinimumRating(""); setProviderPage(0); setSort("rating"); }} className="mt-4 h-11 w-full rounded-md border border-border text-sm font-semibold text-text hover:bg-brand-50">
-              Đặt lại
-            </button>
-          </aside>
-
-          <div className="min-w-0">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-sm font-bold text-brand-600">Nhà cung cấp</p>
-                <h2 className="mt-1 text-2xl font-bold text-text">{category.name} gần bạn</h2>
-              </div>
-              <p className="text-sm text-muted">{providers.length} kết quả trên trang</p>
-            </div>
-
-            {error && <p role="alert" className="mt-5 rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">{error}</p>}
-            {loading ? (
-              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {[1, 2, 3].map((item) => <Skeleton key={item} className="h-72" />)}
-              </div>
-            ) : providers.length === 0 ? (
-              <div className="mt-5"><EmptyState title="Không tìm thấy nhà cung cấp" description="Thử từ khóa khác hoặc đặt lại bộ lọc." /></div>
-            ) : (
-              <div className="mt-5 grid grid-cols-1 items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {providers.map((provider) => {
-                  const isSelected = selectedProvider?.id === provider.id;
-                  return (
-                    <article key={provider.id} className={`overflow-hidden rounded-lg border bg-surface ${isSelected ? "border-brand-600 ring-2 ring-brand-600" : "border-border"}`}>
-                      <Link href={`/providers/${provider.id}`} className="block aspect-[16/10] bg-brand-50">
-                        <SafeImage src={provider.imageUrl} alt={provider.fullName} className="h-full w-full" />
-                      </Link>
-                      <div className="p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <Link href={`/providers/${provider.id}`} className="font-bold text-text hover:text-brand-700">{provider.fullName}</Link>
-                          <span className="flex items-center gap-1 rounded-full bg-warning-bg px-2 py-1 text-xs font-bold text-warning">
-                            <Star className="h-3.5 w-3.5 fill-current" /> {provider.rating.toFixed(1)}
-                          </span>
-                        </div>
-                        <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-muted">
-                          <MapPin className="mt-1 h-4 w-4 shrink-0" /> {provider.address}
-                        </p>
-                        <p className="mt-3 line-clamp-2 min-h-12 text-sm leading-6 text-muted">{provider.description}</p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              deselectProvider();
-                              return;
-                            }
-                            void chooseProvider(provider);
-                          }}
-                          aria-pressed={isSelected}
-                          className={`mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-md border text-sm font-bold ${isSelected ? "border-brand-600 bg-brand-50 text-brand-700" : "border-brand-600 text-brand-700 hover:bg-brand-50"}`}
-                        >
-                          {isSelected ? <><Check className="h-4 w-4" /> Đang chọn</> : "Chọn nhà cung cấp"}
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
-
-            {providerResult && providerResult.totalPages > 1 && (
-              <nav aria-label="Phân trang nhà cung cấp" className="mt-6 flex items-center justify-center gap-3">
-                <button type="button" disabled={providerPage === 0} onClick={() => setProviderPage((value) => value - 1)} className="h-11 rounded-md border border-border px-4 text-sm font-semibold disabled:opacity-50">Trước</button>
-                <span className="text-sm text-muted">Trang {providerPage + 1}/{providerResult.totalPages}</span>
-                <button type="button" disabled={providerPage + 1 >= providerResult.totalPages} onClick={() => setProviderPage((value) => value + 1)} className="h-11 rounded-md border border-border px-4 text-sm font-semibold disabled:opacity-50">Sau</button>
-              </nav>
-            )}
-          </div>
+      <section aria-labelledby="provider-results-title" className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6 sm:py-6">
+        <h2 id="provider-results-title" className="sr-only">{category.name} gần bạn</h2>
+        <div className="flex justify-end">
+          <p className="shrink-0 text-sm text-muted">{providers.length} kết quả trên trang</p>
         </div>
+
+        {error && <p role="alert" className="mt-5 rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">{error}</p>}
+        {loading ? (
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+            {[1, 2, 3].map((item) => <Skeleton key={item} className="h-72" />)}
+          </div>
+        ) : providers.length === 0 ? (
+          <div className="mt-5"><EmptyState title="Không tìm thấy nhà cung cấp" description="Thử từ khóa khác hoặc đặt lại bộ lọc." /></div>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
+            {providers.map((provider) => {
+              const isSelected = selectedProvider?.id === provider.id;
+              return (
+                <ProviderCard
+                  key={provider.id}
+                  imageUrl={provider.imageUrl}
+                  rating={provider.rating}
+                  reviewCount={provider.reviewCount}
+                  name={provider.fullName}
+                  address={provider.address}
+                  description={provider.description}
+                  selected={isSelected}
+                  onClick={() => {
+                    if (isSelected) {
+                      deselectProvider();
+                      return;
+                    }
+                    void chooseProvider(provider);
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        {providerResult && providerResult.totalPages > 1 && (
+          <nav aria-label="Phân trang nhà cung cấp" className="mt-6 flex items-center justify-center gap-3">
+            <button type="button" disabled={providerPage === 0} onClick={() => setProviderPage((value) => value - 1)} className="h-11 rounded-md border border-border px-4 text-sm font-semibold disabled:opacity-50">Trước</button>
+            <span className="text-sm text-muted">Trang {providerPage + 1}/{providerResult.totalPages}</span>
+            <button type="button" disabled={providerPage + 1 >= providerResult.totalPages} onClick={() => setProviderPage((value) => value + 1)} className="h-11 rounded-md border border-border px-4 text-sm font-semibold disabled:opacity-50">Sau</button>
+          </nav>
+        )}
 
       </section>
 
@@ -388,11 +370,11 @@ export function ServiceCatalogPage({ category }: Props) {
             aria-labelledby="booking-dialog-title"
             tabIndex={-1}
             lang="vi-VN"
-            className="mx-auto my-2 grid max-h-[calc(100vh-32px)] w-full max-w-5xl overflow-hidden rounded-lg bg-surface shadow-md lg:my-0 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]"
+            className="mx-auto my-2 grid max-h-[calc(100vh-32px)] w-full max-w-4xl overflow-hidden rounded-lg bg-surface shadow-md sm:my-6 sm:max-h-[calc(100vh-48px)] lg:my-auto lg:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]"
           >
-            <aside className="flex min-h-0 flex-col bg-brand-50">
-              <SafeImage src={selectedProvider.imageUrl} alt={selectedProvider.fullName} className="aspect-[16/7] w-full lg:aspect-[4/5] lg:flex-1" />
-              <div className="grid gap-2 p-5">
+              <aside className="flex min-h-0 flex-col bg-brand-50">
+                <SafeImage src={selectedProvider.imageUrl} alt={selectedProvider.fullName} className="aspect-[16/7] max-h-56 w-full" />
+                <div className="grid gap-1.5 p-4">
                 <p className="text-sm font-semibold text-brand-700">Nhà cung cấp</p>
                 <h3 className="text-lg font-bold text-text">{selectedProvider.fullName}</h3>
                 <p className="text-sm text-muted">{selectedPackage?.name ?? "Chưa chọn gói dịch vụ"}</p>
@@ -404,7 +386,7 @@ export function ServiceCatalogPage({ category }: Props) {
               </div>
             </aside>
             <div className="min-h-0 overflow-y-auto">
-              <header className="flex items-start justify-between border-b border-border px-6 py-5">
+              <header className="flex items-start justify-between border-b border-border px-4 py-3">
                 <div>
                   <p className="text-sm font-bold text-brand-600">Gửi yêu cầu</p>
                   <h2 id="booking-dialog-title" className="mt-1 text-xl font-bold text-text">Đặt lịch dịch vụ</h2>
@@ -419,8 +401,8 @@ export function ServiceCatalogPage({ category }: Props) {
                   <X className="h-5 w-5" />
                 </button>
               </header>
-              <form onSubmit={prepareBooking} className="grid gap-5 p-6">
-                <section aria-labelledby="booking-packages-title" className="grid gap-3">
+              <form onSubmit={prepareBooking} className="grid gap-3 p-4">
+                <section aria-labelledby="booking-packages-title" className="grid gap-2">
                   <h3 id="booking-packages-title" className="font-bold text-text">Chọn gói dịch vụ</h3>
                   {packagesError ? (
                     <p role="alert" className="rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">{packagesError}</p>
@@ -431,29 +413,32 @@ export function ServiceCatalogPage({ category }: Props) {
                   ) : visiblePackages.length === 0 ? (
                     <EmptyState title="Nhà cung cấp chưa có gói được duyệt" description="Hãy chọn nhà cung cấp khác hoặc quay lại sau." />
                   ) : (
-                    <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
+                    <div className="grid gap-2">
                       {visiblePackages.map((item) => {
                         const isPackageSelected = selectedPackage?.id === item.id;
                         return (
-                          <article key={item.id} className={`flex h-full flex-col rounded-lg border p-4 ${isPackageSelected ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-border bg-surface"}`}>
-                            <p className="text-sm font-bold text-brand-600">{category.name}</p>
-                            <h4 className="mt-2 text-base font-bold text-text">{item.name}</h4>
-                            <p className="mt-2 line-clamp-2 min-h-12 text-sm leading-6 text-muted">{item.description}</p>
-                            <p className="mt-3 whitespace-nowrap text-xl font-bold text-brand-700">
-                              {new Intl.NumberFormat("vi-VN").format(item.price)} ₫
-                            </p>
-                            <p className="mt-2 flex items-center gap-2 text-sm text-muted">
-                              <Clock3 className="h-4 w-4" /> {item.durationMinutes} phút
-                            </p>
-                            <button
+                          <button
+                              key={item.id}
                               type="button"
                               onClick={() => choosePackage(item)}
                               aria-pressed={isPackageSelected}
-                              className={`mt-auto min-h-11 w-full rounded-md text-sm font-bold ${isPackageSelected ? "border border-brand-600 bg-surface text-brand-700" : "bg-brand-600 text-white hover:bg-brand-700"}`}
+                              aria-label={`${isPackageSelected ? "Đã chọn gói này" : "Chọn gói này"}: ${item.name}`}
+                              className={`flex min-h-14 w-full items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors ${isPackageSelected ? "border-brand-600 bg-brand-50" : "border-border bg-surface hover:border-brand-500"}`}
                             >
-                              {isPackageSelected ? "Đã chọn gói này" : "Chọn gói này"}
+                              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border ${isPackageSelected ? "border-brand-600 bg-brand-600 text-white" : "border-border bg-surface text-transparent"}`}>
+                                <Check className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-bold text-text">{item.name}</span>
+                                <span className="mt-0.5 block truncate text-xs text-muted">{item.description}</span>
+                              </span>
+                              <span className="shrink-0 text-right">
+                                <span className="block whitespace-nowrap text-sm font-bold text-brand-700">{new Intl.NumberFormat("vi-VN").format(item.price)} ₫</span>
+                                <span className="mt-0.5 flex items-center justify-end gap-1 text-xs text-muted">
+                                  <Clock3 className="h-3.5 w-3.5" /> {item.durationMinutes} phút
+                                </span>
+                              </span>
                             </button>
-                          </article>
                         );
                       })}
                     </div>

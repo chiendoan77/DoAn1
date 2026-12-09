@@ -101,13 +101,16 @@ describe("provider profile management", () => {
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
 
-  it("shows the profile photo and approval notice in an accessible summary", async () => {
+  it("shows the profile photo without redundant approval notices", async () => {
     await renderPage();
 
     const photo = await screen.findByRole("img", { name: "Ảnh hồ sơ nhà cung cấp" });
     const summary = screen.getByRole("complementary", { name: "Tên hồ sơ hiện tại" });
     expect(summary).toContainElement(photo);
-    expect(await screen.findByRole("status")).toHaveTextContent("Hồ sơ đã được phê duyệt");
+    expect(screen.getByRole("img", { name: "Ảnh có sẵn" })).toHaveAttribute("src", profile.imageUrl);
+    expect(screen.getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lưu ý khi cập nhật hồ sơ")).not.toBeInTheDocument();
   });
 
   it("shows rejection feedback in an accessible status notice", async () => {

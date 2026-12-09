@@ -50,20 +50,20 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section className="border-b border-border bg-surface">
-        <div className="mx-auto max-w-[1280px] px-6 py-8">
+      <section id="content-start" tabIndex={-1} className="scroll-mt-28 border-b border-border bg-surface">
+        <div className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6">
           <Link href={provider?.categoryIds[0] ? `/services/${encodeURIComponent(provider.categoryIds[0])}` : "/#services"} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted hover:text-brand-700">
             <ArrowLeft className="h-4 w-4" /> Quay lại danh sách
           </Link>
           {loading ? (
-            <div className="mt-6 grid grid-cols-[280px_1fr] gap-8">
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-[minmax(14rem,280px)_minmax(0,1fr)] md:gap-8">
               <Skeleton className="aspect-[4/3]" />
               <div className="space-y-3"><Skeleton className="h-10 w-72" /><Skeleton className="h-24 w-full" /></div>
             </div>
           ) : error ? (
             <p role="alert" className="mt-6 rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">{error}</p>
           ) : provider ? (
-            <div className="mt-6 grid grid-cols-[280px_1fr] gap-8">
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-[minmax(14rem,280px)_minmax(0,1fr)] md:gap-8">
               <SafeImage
                 src={provider.imageUrl}
                 alt={provider.fullName}
@@ -71,12 +71,12 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
                 placeholderIcon={<BadgeCheck className="h-12 w-12" />}
               />
               <div>
-                <div className="flex items-start justify-between gap-6">
-                  <div>
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
                     <p className="flex items-center gap-2 text-sm font-bold text-brand-600">
                       <BadgeCheck className="h-4 w-4" /> Hồ sơ đã duyệt
                     </p>
-                    <h1 className="mt-2 text-4xl font-bold text-text">{provider.fullName}</h1>
+                    <h1 className="mt-2 break-words text-3xl font-bold tracking-tight text-text sm:text-4xl">{provider.fullName}</h1>
                   </div>
                   <span className="flex items-center gap-1 rounded-full bg-warning-bg px-3 py-1.5 text-sm font-bold text-warning">
                     <Star className="h-4 w-4 fill-current" /> {provider.rating.toFixed(1)} · {provider.reviewCount} đánh giá
@@ -99,17 +99,17 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-[1280px] px-6 py-10">
-        <div className="grid grid-cols-[1fr_280px] gap-6">
+      <section className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 sm:py-10">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div>
             <p className="text-sm font-bold text-brand-600">Gói dịch vụ</p>
             <h2 className="mt-1 text-2xl font-bold text-text">Chọn gói phù hợp</h2>
             {loading ? (
-              <div className="mt-5 grid grid-cols-2 gap-4"><Skeleton className="h-56" /><Skeleton className="h-56" /></div>
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"><Skeleton className="h-56" /><Skeleton className="h-56" /></div>
             ) : packages.length === 0 ? (
               <div className="mt-5"><EmptyState title="Chưa có gói dịch vụ" description="Nhà cung cấp chưa công khai gói dịch vụ." /></div>
             ) : (
-              <div className="mt-5 grid grid-cols-2 gap-4">
+              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {packages.map((item) => (
                   <article key={item.id} className="rounded-lg border border-border bg-surface p-5">
                     <p className="text-xs font-bold text-brand-600">{categories.find((category) => category.id === item.categoryId)?.name ?? item.categoryId}</p>
@@ -127,7 +127,7 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
               </div>
             )}
           </div>
-          <aside className="h-fit rounded-lg border border-border bg-surface p-5">
+          <aside className="h-fit rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-32">
             <p className="text-sm font-bold text-text">Cam kết dịch vụ</p>
             <ul className="mt-4 grid gap-3 text-sm leading-6 text-muted">
               <li>Hồ sơ nhà cung cấp đã được duyệt.</li>

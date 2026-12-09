@@ -31,7 +31,7 @@ import { Input } from "@/shared/ui/input";
 import { RoleCard } from "@/shared/ui/role-card";
 import { useCategories } from "@/shared/hooks/use-categories";
 import { CategoryIcon } from "@/shared/components/category-icon";
-import { SafeImage } from "@/shared/ui/safe-image";
+import { ProfileImageComparison } from "@/shared/ui/profile-image-comparison";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 
@@ -227,7 +227,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         {isRegister && (
           <fieldset>
             <legend className="mb-2 text-sm font-semibold text-text">Tôi muốn tham gia với vai trò</legend>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <RoleCard
                 selected={role === "CUSTOMER"}
                 title="Khách hàng"
@@ -247,7 +247,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         )}
 
         {isRegister && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField htmlFor="fullName" label="Họ và tên" error={fieldErrors.fullName}>
               <Input
                 id="fullName"
@@ -284,7 +284,7 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         )}
 
         {isRegister ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField htmlFor="email" label="Email" error={fieldErrors.email}>
               <Input
                 id="email"
@@ -357,10 +357,10 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
         )}
 
         {isRegister && role === "PROVIDER" && (
-          <div className="grid grid-cols-2 gap-3 rounded-md border border-border bg-bg p-3">
+          <div className="grid grid-cols-1 gap-3 rounded-md border border-border bg-bg p-3 sm:grid-cols-2">
             <div className="col-span-2">
               <p className="text-sm font-semibold text-text">Thông tin hồ sơ dịch vụ</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {categoriesLoading ? <Skeleton className="col-span-2 h-12" /> : categoriesError ? (
                   <p role="alert" className="col-span-2 text-sm text-danger">{categoriesError}</p>
                 ) : categories.map((category) => (
@@ -380,41 +380,37 @@ export function AuthForm({ mode, defaultRole = "CUSTOMER" }: Props) {
             <FormField htmlFor="providerAddress" label="Địa chỉ/khu vực" error={fieldErrors.providerAddress}>
               <Input id="providerAddress" name="providerAddress" required maxLength={500} icon={<MapPin />} value={form.address} onChange={(event) => update("address", event.target.value)} />
             </FormField>
-            <FormField
-              htmlFor="imageFile"
-              label="Ảnh đại diện / cơ sở"
-              error={fieldErrors.imageFile}
-              helper="URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB."
-            >
-              <Input
-                id="imageFile"
-                name="imageFile"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                icon={<ImageIcon />}
-                invalid={Boolean(fieldErrors.imageFile)}
-                onInvalid={(event) => fieldError(event, "Ảnh hồ sơ")}
-                onInput={() => clearFieldError("imageFile")}
-                onChange={(event) => {
-                  const selected = event.currentTarget.files?.[0] ?? null;
-                  const imageError = profileImageValidationError(selected);
-                  if (imageError) {
-                    selectFile(null);
-                    setFieldErrors((current) => ({ ...current, imageFile: imageError }));
-                    return;
-                  }
-                  clearFieldError("imageFile");
-                  selectFile(selected);
-                }}
-              />
-              {previewUrl && (
-                <SafeImage
-                  src={previewUrl}
-                  alt="Ảnh xem trước hồ sơ nhà cung cấp"
-                  className="mt-2 h-20 w-20 rounded-md"
+            <div className="col-span-2">
+              <FormField
+                htmlFor="imageFile"
+                label="Ảnh đại diện / cơ sở"
+                error={fieldErrors.imageFile}
+                helper="JPEG, PNG hoặc WebP, tối đa 5 MB."
+              >
+                <Input
+                  id="imageFile"
+                  name="imageFile"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  icon={<ImageIcon />}
+                  invalid={Boolean(fieldErrors.imageFile)}
+                  onInvalid={(event) => fieldError(event, "Ảnh hồ sơ")}
+                  onInput={() => clearFieldError("imageFile")}
+                  onChange={(event) => {
+                    const selected = event.currentTarget.files?.[0] ?? null;
+                    const imageError = profileImageValidationError(selected);
+                    if (imageError) {
+                      selectFile(null);
+                      setFieldErrors((current) => ({ ...current, imageFile: imageError }));
+                      return;
+                    }
+                    clearFieldError("imageFile");
+                    selectFile(selected);
+                  }}
                 />
-              )}
-            </FormField>
+                <ProfileImageComparison selectedImageUrl={previewUrl} />
+              </FormField>
+            </div>
             <div className="col-span-2">
               <FormField htmlFor="description" label="Giới thiệu dịch vụ" error={fieldErrors.description}>
                 <textarea id="description" name="description" required maxLength={1000} rows={2}

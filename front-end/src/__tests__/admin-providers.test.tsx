@@ -57,6 +57,9 @@ describe("Admin provider management", () => {
 
   it("loads all provider states and confirms suspension before calling the API", async () => {
     render(<AdminProvidersPage />);
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Tìm hồ sơ trên trang này" }), {
+      target: { value: "ha noi" },
+    });
     expect(await screen.findByText("Trần Bình")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tạm khóa" }));
     expect(await screen.findByText("Tạm khóa Trần Bình?")).toBeInTheDocument();
@@ -73,9 +76,33 @@ describe("Admin provider management", () => {
     })));
   });
 
+  it("filters the pending provider queue", async () => {
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { id: "admin-1", role: "ADMIN" };
+      if (path === "admin/providers/pending") return [provider];
+      if (path === "admin/providers?page=0&size=20") return { content: [], totalElements: 0, totalPages: 0, size: 20, number: 0 };
+      if (path === "admin/users?page=0&size=100") return { content: [], totalElements: 0, totalPages: 0, size: 100, number: 0 };
+      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp nhà", description: "" }];
+      return undefined;
+    });
+
+    render(<AdminProvidersPage />);
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Tìm hồ sơ chờ duyệt" }), {
+      target: { value: "ve sinh" },
+    });
+
+    expect(screen.getByText("Dịch vụ vệ sinh")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm hồ sơ chờ duyệt" }), {
+      target: { value: "khong co" },
+    });
+    expect(screen.getByText("Không tìm thấy hồ sơ phù hợp")).toBeInTheDocument();
+  });
+
   it("validates each required DTO field before submitting", async () => {
     render(<AdminProvidersPage />);
     await screen.findByRole("heading", { name: "Tạo hồ sơ nhà cung cấp" });
+    expect(screen.getByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" })).toBeInTheDocument();
     const form = screen.getByRole("button", { name: "Tạo hồ sơ" }).closest("form");
     fireEvent.submit(form!);
     expect(await screen.findByText("Hãy chọn tài khoản nhà cung cấp.")).toBeInTheDocument();
@@ -157,6 +184,9 @@ describe("Admin provider management", () => {
 
     render(<AdminProvidersPage />);
     fireEvent.click(screen.getByRole("tab", { name: "Yêu cầu danh mục" }));
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Tìm yêu cầu trong trang này" }), {
+      target: { value: "repair" },
+    });
     expect(await screen.findByText(/Sửa chữa/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Duyệt" }));
     fireEvent.click(await screen.findByRole("button", { name: "Duyệt danh mục" }));

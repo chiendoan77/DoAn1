@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
@@ -72,6 +72,13 @@ describe("customer account profile", () => {
     render(<AccountProfilePage />);
 
     expect(await screen.findByRole("heading", { name: "Hồ sơ cá nhân" })).toBeInTheDocument();
+    const currentImagePanel = screen.getByRole("complementary", { name: "Ảnh hồ sơ hiện tại" });
+    const selectedImagePanel = screen.getByRole("complementary", { name: "Ảnh đang chọn" });
+    expect(await within(currentImagePanel).findByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" })).toBeInTheDocument();
+    expect(within(selectedImagePanel).getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" })).toBeInTheDocument();
+    const form = screen.getByLabelText("Ảnh đại diện").closest("form");
+    expect(form).not.toContainElement(within(currentImagePanel).getByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" }));
+    expect(form).not.toContainElement(within(selectedImagePanel).getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" }));
     const displayName = await screen.findByRole("textbox", { name: "Tên hiển thị" });
     await user.clear(displayName);
     await user.type(displayName, "Lan Nguyễn");

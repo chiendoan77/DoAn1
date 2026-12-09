@@ -122,9 +122,9 @@ export function HistoryPage() {
   }
 
   return (
-    <main className={styles.style1}>
+    <main id="main-content" className={styles.style1}>
       <SiteHeader />
-      <section className={styles.style2}>
+      <section id="content-start" tabIndex={-1} className={styles.style2}>
         <p className={styles.style3}>Tài khoản</p>
         <h1 className={styles.style4}>Lịch sử hoạt động</h1>
         {account && <p className={styles.style5}>Xin chào {account.fullName} · {account.role === "CUSTOMER" ? "Khách hàng" : "Nhà cung cấp"}</p>}

@@ -11,7 +11,7 @@ export function Footer() {
   const { categories, loading, error } = useCategories();
   return (
     <footer className="border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-[1280px] grid-cols-4 gap-10 px-6 py-12">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 sm:py-12 lg:grid-cols-4 lg:gap-10">
         <div>
           <Link href="/" className="flex items-center gap-2 text-lg font-bold text-brand-700">
             <span className="grid h-9 w-9 place-items-center rounded-md bg-brand-600 text-lg text-white">n</span>
@@ -55,7 +55,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-5 text-xs text-muted">
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>© 2026 Nhà Tốt.</p>
           <div className="flex gap-5">
             <Link href="/notifications" className="hover:text-brand-700">Điều khoản</Link>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const { apiRequest, success, error, replace, router } = vi.hoisted(() => {
   const replace = vi.fn();
@@ -40,6 +40,44 @@ describe("Admin review moderation", () => {
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith("admin/reviews/review-1/moderation", expect.objectContaining({
       method: "PATCH", body: JSON.stringify({ hidden: true, reason: "Nội dung vi phạm quy định" }),
     })));
+  });
+
+  it("searches reviews on the currently loaded page", async () => {
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { id: "admin-1", role: "ADMIN" };
+      return [
+        review,
+        { ...review, id: "review-2", bookingId: "booking-2", comment: "Chất lượng rất tốt" },
+      ];
+    });
+
+    render(<AdminReviewsPage />);
+    const search = await screen.findByRole("searchbox", { name: "Tìm đánh giá trong trang này" });
+    fireEvent.change(search, { target: { value: "chat luong" } });
+
+    expect(screen.getByText("Chất lượng rất tốt")).toBeInTheDocument();
+    expect(screen.queryByText("Dịch vụ tốt")).not.toBeInTheDocument();
+  });
+
+  it("keeps review cards compact and lets admins expand long comments", async () => {
+    const longComment = "Nhận xét chi tiết về dịch vụ. ".repeat(10);
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { id: "admin-1", role: "ADMIN" };
+      return [{ ...review, comment: longComment }];
+    });
+
+    render(<AdminReviewsPage />);
+
+    const summary = await screen.findByText("Xem toàn bộ nhận xét");
+    const card = summary.closest("article");
+    expect(card).toHaveClass("min-h-[132px]");
+    const details = summary.closest("details");
+    if (!(details instanceof HTMLElement)) throw new Error("Full review details were not rendered.");
+
+    fireEvent.click(summary);
+
+    expect(details).toHaveAttribute("open");
+    expect(within(details).getByText((_, element) => element?.tagName === "P")).toHaveTextContent(longComment.trim());
   });
 
   it("shows a clear forbidden state when the reviews API returns 403", async () => {

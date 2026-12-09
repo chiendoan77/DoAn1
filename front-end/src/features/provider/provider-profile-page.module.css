@@ -5,7 +5,7 @@
 }
 
 .wrapper {
-  @apply mx-auto max-w-6xl px-4 pb-16 pt-8;
+  @apply mx-auto max-w-[1600px] px-4 pb-10 pt-5 sm:px-6 sm:py-6;
 }
 
 .pageHeader {
@@ -36,8 +36,8 @@
   display: grid;
   grid-template-columns: minmax(17rem, 0.82fr) minmax(0, 1.7fr);
   align-items: start;
-  gap: 1.25rem;
-  margin-top: 1.75rem;
+  gap: 1rem;
+  margin-top: 1.25rem;
 }
 
 .profileAside,
@@ -47,7 +47,7 @@
 
 .imageFrame {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
   @apply bg-brand-50;
 }
@@ -64,7 +64,7 @@
 }
 
 .profileSummary {
-  @apply p-5;
+  @apply p-4;
 }
 
 .summaryEyebrow,
@@ -82,7 +82,7 @@
 }
 
 .profileFacts {
-  @apply mt-5 grid gap-4 border-t border-border pt-4;
+  @apply mt-4 grid gap-3 border-t border-border pt-3;
 }
 
 .profileFact {
@@ -110,12 +110,11 @@
 }
 
 .profileContent {
-  @apply grid min-w-0 gap-4;
+  @apply grid min-w-0 gap-3;
 }
 
 .statusNotice,
-.errorBox,
-.policyNotice {
+.errorBox {
   @apply flex items-start gap-3 rounded-xl border p-4;
 }
 
@@ -130,31 +129,30 @@
 }
 
 .noticeApproved {
-  border-color: #b7dfc8;
+  border-color: var(--color-success-border);
   background: var(--color-success-bg);
   color: var(--color-success);
 }
 
 .noticePending {
-  border-color: #c6dced;
+  border-color: var(--color-info-border);
   background: var(--color-info-bg);
   color: var(--color-info);
 }
 
 .noticeRejected,
 .errorBox {
-  border-color: #efc3c0;
+  border-color: var(--color-danger-border);
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
 
 .noticeIcon {
-  @apply grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/75;
+  @apply grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/75;
 }
 
 .noticeIcon svg,
-.errorBox svg,
-.policyNotice > svg {
+.errorBox svg {
   @apply h-5 w-5 shrink-0;
 }
 
@@ -187,26 +185,12 @@
   overflow-wrap: anywhere;
 }
 
-.policyNotice {
-  border-color: #edd39b;
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.policyNotice h2 {
-  @apply text-sm font-bold;
-}
-
-.policyNotice p {
-  @apply mt-1 text-xs leading-5 text-text;
-}
-
 .formCard {
-  @apply p-5;
+  @apply p-4;
 }
 
 .formHeader {
-  @apply flex items-end justify-between gap-4 border-b border-border pb-4;
+  @apply flex items-end justify-between gap-4 border-b border-border pb-3;
 }
 
 .formHeader h2 {
@@ -243,8 +227,8 @@
 .formGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.15rem 1rem;
-  padding-top: 1.25rem;
+  gap: 0.9rem 1rem;
+  padding-top: 1rem;
 }
 
 .field {
@@ -271,12 +255,12 @@
 }
 
 .input {
-  min-height: 2.85rem;
+  min-height: 2.65rem;
   padding: 0.7rem 0.85rem;
 }
 
 .textarea {
-  min-height: 7rem;
+  min-height: 6rem;
   padding: 0.75rem 0.85rem;
   resize: vertical;
 }
@@ -334,7 +318,7 @@
 }
 
 .withdrawButton {
-  @apply min-h-10 rounded-md border border-border bg-surface px-3 text-xs font-semibold text-text hover:border-danger hover:text-danger disabled:opacity-60;
+  @apply min-h-10 rounded-md border border-danger bg-danger px-3 text-xs font-semibold text-white hover:border-danger-700 hover:bg-danger-700 disabled:opacity-60;
 }
 
 .additionalCategories {

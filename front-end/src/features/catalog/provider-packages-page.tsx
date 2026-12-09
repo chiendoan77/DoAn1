@@ -168,9 +168,9 @@ export function ProviderPackagesPage() {
   }
 
   return (
-    <main className={styles.style1}>
+    <main id="main-content" className={styles.style1}>
       <SiteHeader />
-      <section className={styles.style2}>
+      <section id="content-start" tabIndex={-1} className={styles.style2}>
         <Link className={styles.style3} href="/history"><ArrowLeft className="mr-1 inline h-4 w-4" /> Quay lại tài khoản</Link>
         <p className={styles.style4}>Catalog</p>
         <h1 className={styles.style5}>Gói dịch vụ của tôi</h1>
@@ -185,9 +185,10 @@ export function ProviderPackagesPage() {
           </p>
         )}
 
-        <section className={styles.style8}>
-          <h2 className={styles.style9}>{editing ? "Cập nhật gói" : "Tạo gói mới"}</h2>
-          <form className={styles.style10} onSubmit={(event) => void save(event)}>
+        <div className={styles.workspace}>
+          <section className={styles.style8}>
+            <h2 className={styles.style9}>{editing ? "Cập nhật gói" : "Tạo gói mới"}</h2>
+            <form className={styles.style10} onSubmit={(event) => void save(event)}>
             <label className={styles.style11}>
               Danh mục
               <select required value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })} className={styles.style12}>
@@ -240,43 +241,44 @@ export function ProviderPackagesPage() {
               </button>
               {editing && <button type="button" onClick={resetForm} className={styles.style17}>Hủy sửa</button>}
             </div>
-          </form>
-        </section>
+            </form>
+          </section>
 
-        <section className={styles.style18}>
-          <h2 className={styles.style19}>Danh sách gói</h2>
-          {loading ? <p className={styles.style20}>Đang tải…</p> : packages.length === 0 ? (
-            <p className={styles.style21}>Bạn chưa tạo gói dịch vụ nào.</p>
-          ) : (
-            <div className={styles.style22}>
-              {packages.map((servicePackage) => (
-                <article key={servicePackage.id} className={styles.style23}>
-                  <div className={styles.style24}>
-                    <div>
-                      <p className={styles.style25}>{categories.find((category) => category.id === servicePackage.categoryId)?.name ?? servicePackage.categoryId}</p>
-                      <h3 className={styles.style26}>{servicePackage.name}</h3>
+          <section className={styles.style18} aria-labelledby="provider-package-list-title">
+            <h2 id="provider-package-list-title" className={styles.style19}>Danh sách gói</h2>
+            {loading ? <p className={styles.style20}>Đang tải…</p> : packages.length === 0 ? (
+              <p className={styles.style21}>Bạn chưa tạo gói dịch vụ nào.</p>
+            ) : (
+              <div className={styles.style22}>
+                {packages.map((servicePackage) => (
+                  <article key={servicePackage.id} className={styles.style23}>
+                    <div className={styles.style24}>
+                      <div>
+                        <p className={styles.style25}>{categories.find((category) => category.id === servicePackage.categoryId)?.name ?? servicePackage.categoryId}</p>
+                        <h3 className={styles.style26}>{servicePackage.name}</h3>
+                      </div>
+                      <span className={styles.style27}>{statusLabels[servicePackage.status]}</span>
                     </div>
-                    <span className={styles.style27}>{statusLabels[servicePackage.status]}</span>
-                  </div>
-                  <p className={styles.style6}>{servicePackage.description}</p>
-                  <p className={styles.style28}>{new Intl.NumberFormat("vi-VN").format(servicePackage.price)} ₫ · {servicePackage.durationMinutes} phút</p>
-                  {servicePackage.status === "REJECTED" && servicePackage.rejectionReason && <p className={styles.style29}>Lý do từ chối: {servicePackage.rejectionReason}</p>}
-                  <div className={styles.style30}>
-                    {servicePackage.status !== "PENDING_APPROVAL" && servicePackage.status !== "INACTIVE" && (
-                      <button onClick={() => startEdit(servicePackage)} className={styles.style31}>Chỉnh sửa</button>
-                    )}
-                    {(servicePackage.status === "DRAFT" || servicePackage.status === "REJECTED") && (
-                      <button onClick={() => void submitForApproval(servicePackage)} className={styles.style32}>Gửi duyệt</button>
-                    )}
-                    {servicePackage.status !== "INACTIVE" && (
-                      <button onClick={() => setArchivePackage(servicePackage)} className={styles.style33}>Ngừng hoạt động</button>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+                    <p className={styles.style6}>{servicePackage.description}</p>
+                    <p className={styles.style28}>{new Intl.NumberFormat("vi-VN").format(servicePackage.price)} ₫ · {servicePackage.durationMinutes} phút</p>
+                    {servicePackage.status === "REJECTED" && servicePackage.rejectionReason && <p className={styles.style29}>Lý do từ chối: {servicePackage.rejectionReason}</p>}
+                    <div className={styles.style30}>
+                      {servicePackage.status !== "PENDING_APPROVAL" && servicePackage.status !== "INACTIVE" && (
+                        <button type="button" onClick={() => startEdit(servicePackage)} className={styles.style31}>Chỉnh sửa</button>
+                      )}
+                      {(servicePackage.status === "DRAFT" || servicePackage.status === "REJECTED") && (
+                        <button type="button" onClick={() => void submitForApproval(servicePackage)} className={styles.style32}>Gửi duyệt</button>
+                      )}
+                      {servicePackage.status !== "INACTIVE" && (
+                        <button type="button" onClick={() => setArchivePackage(servicePackage)} className={styles.style33}>Ngừng hoạt động</button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </section>
       <ConfirmDialog
         open={archivePackage !== null}

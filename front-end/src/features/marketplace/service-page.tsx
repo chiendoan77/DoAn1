@@ -138,9 +138,9 @@ export function ServicePage({ category }: Props) {
   }
 
   return (
-    <main className={styles.style1}>
+    <main id="main-content" className={styles.style1}>
       <SiteHeader />
-      <section className={styles.style2}>
+      <section id="content-start" tabIndex={-1} className={styles.style2}>
         <div className={styles.style3}>
           <Link href="/" className={styles.style4}><ArrowLeft className="mr-1 inline h-4 w-4" /> Trang chủ</Link>
           <div className={styles.style5}>

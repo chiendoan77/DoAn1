@@ -16,6 +16,7 @@ import {
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { SafeImage } from "@/shared/ui/safe-image";
+import { ProfileImageComparison } from "@/shared/ui/profile-image-comparison";
 import { useToast } from "@/shared/ui/toast";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import {
@@ -311,8 +312,8 @@ export function ProviderProfilePage() {
   return (
     <div className={styles.container}>
       <SiteHeader />
-      <main className={styles.wrapper}>
-        <header className={styles.pageHeader}>
+      <main id="main-content" className={styles.wrapper}>
+        <header id="content-start" tabIndex={-1} className={styles.pageHeader}>
           <Link href="/provider/packages" className={styles.backLink}>
             <ArrowLeft aria-hidden="true" />
             <span>Về quản lý gói dịch vụ</span>
@@ -373,38 +374,27 @@ export function ProviderProfilePage() {
           </aside>
 
           <div className={styles.profileContent}>
-            <section
-              className={`${styles.statusNotice} ${statusNotice.className}`}
-              role="status"
-              aria-live="polite"
-            >
-              <span className={styles.noticeIcon}>{statusNotice.icon}</span>
-              <div className={styles.noticeContent}>
-                <span className={styles.noticeLabel}>{statusNotice.label}</span>
-                <h2>{statusNotice.title}</h2>
-                <p>{statusNotice.message}</p>
-                {statusNotice.detail && <p className={styles.noticeDetail}>{statusNotice.detail}</p>}
-              </div>
-            </section>
+            {!loading && profile?.status !== "APPROVED" && (
+              <section
+                className={`${styles.statusNotice} ${statusNotice.className}`}
+                role="status"
+                aria-live="polite"
+              >
+                <span className={styles.noticeIcon}>{statusNotice.icon}</span>
+                <div className={styles.noticeContent}>
+                  <span className={styles.noticeLabel}>{statusNotice.label}</span>
+                  <h2>{statusNotice.title}</h2>
+                  <p>{statusNotice.message}</p>
+                  {statusNotice.detail && <p className={styles.noticeDetail}>{statusNotice.detail}</p>}
+                </div>
+              </section>
+            )}
 
             {error && (
               <div className={styles.errorBox} role="alert">
                 <AlertTriangle aria-hidden="true" />
                 <p>{error}</p>
               </div>
-            )}
-
-            {profile?.status === "APPROVED" && (
-              <aside className={styles.policyNotice} aria-labelledby="approval-policy-title">
-                <AlertTriangle aria-hidden="true" />
-                <div>
-                  <h2 id="approval-policy-title">Lưu ý khi cập nhật hồ sơ</h2>
-                  <p>
-                    Theo quy định xét duyệt, lưu thay đổi sẽ chuyển hồ sơ về trạng thái chờ duyệt
-                    (PENDING) và tạm ẩn hồ sơ cho đến khi Admin duyệt lại.
-                  </p>
-                </div>
-              </aside>
             )}
 
             <section className={styles.formCard} aria-labelledby="profile-form-title" aria-busy={loading}>
@@ -596,8 +586,12 @@ export function ProviderProfilePage() {
                       </span>
                     )}
                     <span id="provider-image-help" className={styles.fieldHint}>
-                      URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB. Ảnh xem trước nằm bên trái.
+                      JPEG, PNG hoặc WebP, tối đa 5 MB.
                     </span>
+                    <ProfileImageComparison
+                      currentImageUrl={form.imageUrl}
+                      selectedImageUrl={previewUrl}
+                    />
                   </div>
 
                   <div className={`${styles.field} ${styles.fieldWide}`}>

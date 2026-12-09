@@ -13,6 +13,7 @@ import {
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toast";
+import { AdminSearch, matchesAdminSearch } from "./admin-search";
 
 export function AdminBackupsPage() {
   const router = useRouter();
@@ -26,6 +27,7 @@ export function AdminBackupsPage() {
   const [restoreBackupId, setRestoreBackupId] = useState("");
   const [targetTime, setTargetTime] = useState("");
   const [confirmRestore, setConfirmRestore] = useState(false);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -57,6 +59,10 @@ export function AdminBackupsPage() {
     const timer = window.setInterval(() => { void load(); }, 2000);
     return () => window.clearInterval(timer);
   }, [load, status?.operationStatus]);
+
+  const filteredBackups = backups.filter((backup) =>
+    matchesAdminSearch(search, backup.backupId, backup.createdAt, backup.sizeBytes, backup.sha256),
+  );
 
   async function createBackup() {
     setBusy(true);
@@ -102,7 +108,7 @@ export function AdminBackupsPage() {
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section className="mx-auto max-w-[1280px] px-6 py-10">
+      <section id="content-start" tabIndex={-1} className="mx-auto max-w-[1600px] scroll-mt-28 px-4 py-8 sm:px-6 sm:py-10">
         <p className="text-sm font-bold text-brand-600">Quản trị</p>
         <h1 className="mt-2 text-3xl font-bold text-text">Sao lưu và khôi phục dữ liệu</h1>
         <p className="mt-2 text-sm text-muted">Full Backup được lưu trên Cloudflare R2; restore chỉ chạy trên MySQL recovery độc lập.</p>
@@ -141,15 +147,18 @@ export function AdminBackupsPage() {
           </section>
         )}
 
-        <div className="mt-6 overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="mt-6">
+          <AdminSearch id="admin-backup-search" label="Tìm bản Full Backup" value={search} onChange={setSearch} />
+        </div>
+        <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
           <h2 className="p-5 text-lg font-bold text-text">Bản Full Backup</h2>
           {loading ? (
             <p role="status" className="p-5 text-sm text-muted">Đang tải...</p>
-          ) : backups.length ? (
-            <table className="w-full text-left text-sm">
+          ) : filteredBackups.length ? (
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-bg text-xs uppercase text-muted"><tr><th className="p-4">Backup</th><th className="p-4">Thời gian</th><th className="p-4">Dung lượng</th><th className="p-4">SHA256</th></tr></thead>
               <tbody>
-                {backups.map((item) => (
+                {filteredBackups.map((item) => (
                   <tr key={item.backupId} className="border-t border-border">
                     <td className="p-4 font-semibold text-text">{item.backupId}</td>
                     <td className="p-4">{new Date(item.createdAt).toLocaleString("vi-VN")}</td>
@@ -159,7 +168,7 @@ export function AdminBackupsPage() {
                 ))}
               </tbody>
             </table>
-          ) : <p className="p-5 text-sm text-muted">Chưa có bản backup.</p>}
+          ) : <p className="p-5 text-sm text-muted">{backups.length ? "Không tìm thấy bản backup phù hợp." : "Chưa có bản backup."}</p>}
         </div>
 
         <div className="mt-6 rounded-lg border border-border bg-surface p-5">
@@ -177,7 +186,7 @@ export function AdminBackupsPage() {
               <input type="datetime-local" value={targetTime} onChange={(event) => setTargetTime(event.target.value)} className="mt-2 min-h-11 w-full rounded-md border border-border bg-white px-3" />
             </label>
           </div>
-          <button type="button" disabled={busy || status?.operationStatus === "RUNNING"} onClick={() => setConfirmRestore(true)} className="mt-5 min-h-11 rounded-md border border-danger px-4 text-sm font-bold text-danger disabled:opacity-50">
+          <button type="button" disabled={busy || status?.operationStatus === "RUNNING"} onClick={() => setConfirmRestore(true)} className="mt-5 min-h-11 rounded-md border border-danger bg-danger px-4 text-sm font-bold text-white hover:border-danger-700 hover:bg-danger-700 disabled:opacity-50">
             Xác nhận khôi phục PITR
           </button>
         </div>

@@ -187,6 +187,8 @@ describe('AuthForm — mode register', () => {
   it('PROVIDER hiển thị trường địa chỉ provider', () => {
     render(<AuthForm mode="register" defaultRole="PROVIDER" />)
     expect(document.getElementById('providerAddress')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Ảnh có sẵn: chưa có ảnh' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Ảnh đang chọn: chưa chọn ảnh' })).toBeInTheDocument()
   })
 
   it('gửi tên và số điện thoại hồ sơ khi đăng ký provider', async () => {

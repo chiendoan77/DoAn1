@@ -8,6 +8,7 @@ import { Account, PackageApproval, PageResult, ServicePackage, apiRequest } from
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toast";
+import { AdminSearch, matchesAdminSearch } from "@/features/admin/admin-search";
 
 const statusLabels: Record<ServicePackage["status"], string> = {
   DRAFT: "Bản nháp",
@@ -40,6 +41,7 @@ export function AdminPackagesPage() {
   const [rejectPackage, setRejectPackage] = useState<ServicePackage | null>(null);
   const [deactivatePackage, setDeactivatePackage] = useState<ServicePackage | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     setError("");
@@ -62,6 +64,19 @@ export function AdminPackagesPage() {
   }, [allPackages, router]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  const filteredPackages = packages.filter((servicePackage) =>
+    matchesAdminSearch(
+      search,
+      servicePackage.id,
+      servicePackage.name,
+      servicePackage.description,
+      servicePackage.providerPhone,
+      servicePackage.price,
+      servicePackage.durationMinutes,
+      statusLabels[servicePackage.status],
+    ),
+  );
 
   async function approve(servicePackage: ServicePackage) {
     setActionBusy(true);
@@ -134,9 +149,9 @@ export function AdminPackagesPage() {
   }
 
   return (
-    <main className={styles.style1}>
+    <main id="main-content" className={styles.style1}>
       <SiteHeader />
-      <section className={styles.style2}>
+      <section id="content-start" tabIndex={-1} className={styles.style2}>
         <p className={styles.style3}>Catalog · Admin</p>
         <h1 className={styles.style4}>Kiểm duyệt gói dịch vụ</h1>
         <p className={styles.style5}>Chỉ gói được duyệt mới hiển thị công khai cho khách hàng.</p>
@@ -144,12 +159,15 @@ export function AdminPackagesPage() {
           <button onClick={() => setAllPackages(false)} aria-pressed={!allPackages} className={`${styles.filterButton} ${!allPackages ? styles.filterButtonActive : styles.filterButtonInactive}`}>Chờ duyệt</button>
           <button onClick={() => setAllPackages(true)} aria-pressed={allPackages} className={`${styles.filterButton} ${allPackages ? styles.filterButtonActive : styles.filterButtonInactive}`}>Tất cả</button>
         </div>
+        <div className="mt-4">
+          <AdminSearch id="admin-package-search" label="Tìm gói dịch vụ trong danh sách" value={search} onChange={setSearch} />
+        </div>
         {error && <p role="alert" className={styles.style7}>{error}</p>}
-        {loading ? <p className={styles.style8}>Đang tải…</p> : packages.length === 0 ? (
-          <p className={styles.style9}>Không có gói dịch vụ cần hiển thị.</p>
+        {loading ? <p className={styles.style8}>Đang tải…</p> : filteredPackages.length === 0 ? (
+          <p className={styles.style9}>{packages.length ? "Không tìm thấy gói phù hợp với từ khóa." : "Không có gói dịch vụ cần hiển thị."}</p>
         ) : (
           <div className={styles.style10}>
-            {packages.map((servicePackage) => (
+            {filteredPackages.map((servicePackage) => (
               <article key={servicePackage.id} className={styles.style11}>
                 <div className={styles.style12}>
                   <div>

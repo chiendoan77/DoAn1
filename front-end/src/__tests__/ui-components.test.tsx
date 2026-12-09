@@ -31,8 +31,15 @@ describe('Button', () => {
     render(<Button loading>Đang xử lý</Button>)
     const btn = screen.getByRole('button')
     expect(btn).toBeDisabled()
+    expect(btn).toHaveAttribute('aria-busy', 'true')
     // spinner có aria-hidden
     expect(document.querySelector('[aria-hidden="true"]')).toBeInTheDocument()
+  })
+
+  it('renders destructive actions as solid danger buttons', () => {
+    render(<Button variant="destructive">Xóa</Button>)
+    const btn = screen.getByRole('button', { name: 'Xóa' })
+    expect(btn).toHaveClass('bg-danger', 'text-white')
   })
 
   it('không gọi onClick khi disabled', async () => {

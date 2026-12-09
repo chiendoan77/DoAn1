@@ -40,19 +40,55 @@ describe("Admin account management", () => {
     })));
   });
 
+  it("searches only the loaded account page and matches Vietnamese names without diacritics", async () => {
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { id: "admin-1", role: "ADMIN" };
+      if (path === "admin/users?page=0&size=20") return {
+        content: [
+          { id: "customer-1", email: "an@example.com", phoneNumber: "0900000000", username: "an", fullName: "Nguyễn An", role: "CUSTOMER", status: "ACTIVE", createdAt: "2026-01-01T00:00:00Z" },
+          { id: "provider-1", email: "binh@example.com", phoneNumber: "0900000001", username: "binh", fullName: "Trần Bình", role: "PROVIDER", status: "ACTIVE", createdAt: "2026-01-01T00:00:00Z" },
+        ],
+        totalElements: 2,
+        totalPages: 1,
+        number: 0,
+        size: 20,
+      };
+      return undefined;
+    });
+
+    render(<AdminAccountsPage />);
+    const search = await screen.findByRole("searchbox", { name: "Tìm tài khoản trong trang này" });
+    fireEvent.change(search, { target: { value: "nguyen an" } });
+
+    expect(screen.getByText("Nguyễn An")).toBeInTheDocument();
+    expect(screen.queryByText("Trần Bình")).not.toBeInTheDocument();
+  });
+
   it("lists bookings and applies the selected status filter", async () => {
     apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { id: "admin-1", role: "ADMIN" };
-      if (path === "admin/bookings?page=0&size=21&status=COMPLETED") return [{
-        id: "booking-12345678", categoryName: "Dọn dẹp", packageName: "Gói cơ bản",
-        customerName: "Nguyễn An", providerName: "Trần Bình", scheduledAt: "2026-01-01T00:00:00Z",
-        address: "Hà Nội", status: "COMPLETED",
-      }];
+      if (path === "admin/bookings?page=0&size=21&status=COMPLETED") return [
+        {
+          id: "booking-12345678", categoryName: "Dọn dẹp", packageName: "Gói cơ bản",
+          customerName: "Nguyễn An", providerName: "Trần Bình", scheduledAt: "2026-01-01T00:00:00Z",
+          address: "Hà Nội", status: "COMPLETED",
+        },
+        {
+          id: "booking-87654321", categoryName: "Sửa chữa", packageName: "Gói khác",
+          customerName: "Lê Hoa", providerName: "Phạm Nam", scheduledAt: "2026-01-01T00:00:00Z",
+          address: "Đà Nẵng", status: "COMPLETED",
+        },
+      ];
       return [];
     });
     render(<AdminBookingsPage />);
     fireEvent.change(await screen.findByLabelText("Trạng thái"), { target: { value: "COMPLETED" } });
-    expect(await screen.findByText("booking-")).toBeInTheDocument();
+    expect(await screen.findAllByText("booking-")).toHaveLength(2);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm lịch hẹn trong trang này" }), {
+      target: { value: "tran binh" },
+    });
+    expect(screen.getByText("Trần Bình")).toBeInTheDocument();
+    expect(screen.queryByText("Lê Hoa")).not.toBeInTheDocument();
     await waitFor(() => expect(apiRequest).toHaveBeenCalledWith("admin/bookings?page=0&size=21&status=COMPLETED"));
   });
 

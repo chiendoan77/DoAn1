@@ -38,7 +38,7 @@ export function NotificationsPage() {
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section className="mx-auto max-w-4xl px-4 py-10 md:px-6 md:py-14">
+      <section id="content-start" tabIndex={-1} className="mx-auto max-w-4xl scroll-mt-28 px-4 py-10 md:px-6 md:py-14">
         <p className="text-sm font-bold text-brand-600">Tài khoản</p>
         <h1 className="mt-2 text-3xl font-bold text-text">Thông báo</h1>
         {error && <p role="alert" className="mt-6 rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">{error}</p>}
@@ -62,11 +62,11 @@ export function NotificationsPage() {
               const href = isBooking ? "/history" : notification.packageId ? "/provider/packages" : "/notifications";
               return (
                 <li key={notification.id}>
-                  <Link href={href} className="flex gap-4 rounded-lg border border-border bg-surface p-4 hover:border-brand-500">
+                  <Link href={href} className="flex gap-4 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-brand-500 hover:bg-brand-50/30">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700">
                       {isBooking ? <CalendarCheck className="h-5 w-5" /> : notification.packageId ? <Package className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold leading-6 text-text">{notification.message}</p>
                       <p className="mt-1 text-xs text-muted">{new Date(notification.createdAt).toLocaleString("vi-VN")}</p>
                     </div>

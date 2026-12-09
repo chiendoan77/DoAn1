@@ -6,6 +6,7 @@ import { Account, Booking, apiRequest } from "@/lib/api";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
+import { AdminSearch, matchesAdminSearch } from "./admin-search";
 
 type ReviewContext = { pendingBooking: Booking; previousOpenBooking: Booking | null };
 
@@ -17,6 +18,7 @@ export function AdminBookingsPage() {
   const [items, setItems] = useState<Booking[]>([]);
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reviewingId, setReviewingId] = useState<string | null>(null);
@@ -75,10 +77,25 @@ export function AdminBookingsPage() {
 
   useEffect(() => { void Promise.resolve().then(loadBookings); }, [loadBookings]);
 
+  const pageItems = items.slice(0, PAGE_SIZE);
+  const filteredBookings = pageItems.filter((booking) =>
+    matchesAdminSearch(
+      search,
+      booking.id,
+      booking.customerName,
+      booking.providerName,
+      booking.packageName,
+      booking.categoryName,
+      booking.scheduledAt,
+      booking.address,
+      booking.status,
+    ),
+  );
+
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section className="mx-auto max-w-[1280px] px-6 py-10">
+      <section id="content-start" tabIndex={-1} className="mx-auto max-w-[1600px] scroll-mt-28 px-4 py-8 sm:px-6 sm:py-10">
         <p className="text-sm font-bold text-brand-600">Quản trị</p>
         <h1 className="mt-2 text-3xl font-bold text-text">Tra cứu lịch hẹn</h1>
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -88,13 +105,16 @@ export function AdminBookingsPage() {
             {statuses.map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </div>
+        <div className="mt-4">
+          <AdminSearch id="admin-booking-search" label="Tìm lịch hẹn trong trang này" value={search} onChange={setSearch} />
+        </div>
         {error && <p role="alert" className="mt-5 rounded-md bg-danger-bg p-4 text-sm text-danger">{error}</p>}
         <div className="mt-5 overflow-x-auto rounded-lg border border-border bg-surface">
-          {loading ? <p role="status" className="p-6 text-sm text-muted">Đang tải lịch hẹn…</p> : items.length ? (
-            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-              <thead className="bg-bg text-xs uppercase text-muted"><tr><th className="p-4">Mã</th><th className="p-4">Khách hàng</th><th className="p-4">Nhà cung cấp</th><th className="p-4">Gói / danh mục</th><th className="p-4">Thời gian</th><th className="p-4">Địa chỉ</th><th className="p-4">Trạng thái</th><th className="p-4">Thao tác</th></tr></thead>
-              <tbody>{items.slice(0, PAGE_SIZE).map((booking) => (
-                <tr key={booking.id} className="border-t border-border">
+          {loading ? <p role="status" className="p-6 text-sm text-muted">Đang tải lịch hẹn…</p> : filteredBookings.length ? (
+              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+              <thead className="bg-bg text-xs uppercase tracking-wide text-muted"><tr><th className="p-4">Mã</th><th className="p-4">Khách hàng</th><th className="p-4">Nhà cung cấp</th><th className="p-4">Gói / danh mục</th><th className="p-4">Thời gian</th><th className="p-4">Địa chỉ</th><th className="p-4">Trạng thái</th><th className="p-4">Thao tác</th></tr></thead>
+              <tbody>{filteredBookings.map((booking) => (
+                <tr key={booking.id} className="border-t border-border transition-colors hover:bg-bg/70">
                   <td className="p-4 font-mono text-xs">{booking.id.slice(0, 8)}</td>
                   <td className="p-4">{booking.customerName}</td>
                   <td className="p-4">{booking.providerName}</td>
@@ -106,7 +126,7 @@ export function AdminBookingsPage() {
                 </tr>
               ))}</tbody>
             </table>
-          ) : <p className="p-6 text-sm text-muted">Không có lịch hẹn ở trang này.</p>}
+          ) : <p className="p-6 text-sm text-muted">{pageItems.length ? "Không tìm thấy lịch hẹn phù hợp trên trang này." : "Không có lịch hẹn ở trang này."}</p>}
         </div>
         <nav aria-label="Phân trang lịch hẹn" className="mt-5 flex items-center justify-center gap-4">
           <button type="button" disabled={page === 0 || loading} onClick={() => setPage((value) => value - 1)} className="min-h-11 rounded-md border border-border px-4 disabled:opacity-50">Trước</button>
@@ -137,7 +157,7 @@ export function AdminBookingsPage() {
           </section>
           <p className="text-xs text-muted">Hệ thống hiện chưa có hồ sơ khiếu nại riêng; ngữ cảnh trên chỉ gồm thông tin hai booking.</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setConfirmReject(true)} className="min-h-11 rounded-md border border-danger px-4 font-semibold text-danger">Từ chối</button>
+            <button type="button" onClick={() => setConfirmReject(true)} className="min-h-11 rounded-md border border-danger bg-danger px-4 font-semibold text-white hover:border-danger-700 hover:bg-danger-700">Từ chối</button>
             <button type="button" disabled={reviewingId === reviewContext?.pendingBooking.id} onClick={() => reviewContext && void decideReview(reviewContext.pendingBooking.id, "APPROVE").then((succeeded) => { if (succeeded) setReviewContext(null); })} className="min-h-11 rounded-md bg-brand-600 px-4 font-semibold text-white disabled:opacity-50">Duyệt</button>
           </div>
         </div>

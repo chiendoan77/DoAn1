@@ -12,7 +12,7 @@ type Props = {
 
 export function AuthLayout({ title, eyebrow, description, children, compact = false }: Props) {
   return (
-    <main className="grid min-h-screen grid-cols-1 bg-surface lg:grid-cols-2">
+    <main id="main-content" className="grid min-h-screen grid-cols-1 bg-surface lg:grid-cols-2">
       <section className="relative flex min-h-screen flex-col bg-surface px-6 py-5 sm:px-10 lg:px-12 xl:px-16">
         <header className="flex h-12 items-center justify-between">
           <Link href="/" aria-label="Nhà Tốt - Trang chủ" className="flex items-center gap-2 text-lg font-bold text-brand-700">
@@ -24,7 +24,7 @@ export function AuthLayout({ title, eyebrow, description, children, compact = fa
           </Link>
         </header>
 
-        <div className={`mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center ${compact ? "py-2" : "py-6"}`}>
+        <div id="content-start" tabIndex={-1} className={`mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center ${compact ? "py-2" : "py-6"}`}>
           <p className="text-sm font-bold uppercase tracking-[0.16em] text-brand-600">{eyebrow}</p>
           <h1 className="mt-2 text-[32px] font-bold leading-tight text-text">{title}</h1>
           <p className="mt-2 text-base leading-7 text-muted">{description}</p>
@@ -33,7 +33,6 @@ export function AuthLayout({ title, eyebrow, description, children, compact = fa
       </section>
 
       <aside className="relative hidden min-h-screen overflow-hidden bg-brand-700 text-white lg:flex">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_15%,rgba(255,255,255,0.10),transparent_28%),linear-gradient(145deg,#1f594a_0%,#184a3d_100%)]" />
         <div className="relative z-10 flex min-h-screen w-full flex-col justify-between px-12 py-10 xl:px-16 xl:py-12">
           <div className="mt-auto mb-auto">
             <p className="text-sm font-bold uppercase tracking-[0.16em] text-brand-100">Nhà Tốt</p>

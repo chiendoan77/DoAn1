@@ -159,3 +159,30 @@
 .style39 {
   @apply mx-auto flex max-w-7xl flex-col gap-3 px-6 py-7 text-xs text-[#7b8980] sm:flex-row sm:justify-between lg:px-8;
 }
+
+.categoryCard {
+  isolation: isolate;
+  position: relative;
+}
+
+.categoryCard::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  content: "";
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.categoryCard:hover::before {
+  border-color: var(--color-brand-500);
+  background-color: var(--color-brand-50);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .categoryCard::before {
+    transition: none;
+  }
+}

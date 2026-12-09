@@ -11,6 +11,7 @@ import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { useToast } from "@/shared/ui/toast";
 import { AdminCreateProviderForm } from "./create-provider-form";
 import { errorMessage, requestStatus } from "./admin-request";
+import { AdminSearch, matchesAdminSearch } from "./admin-search";
 
 const PAGE_SIZE = 20;
 
@@ -35,9 +36,29 @@ export function AdminProvidersPage() {
   const [rejectProvider, setRejectProvider] = useState<Provider | null>(null);
   const [suspensionTarget, setSuspensionTarget] = useState<AdminProvider | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [pendingSearch, setPendingSearch] = useState("");
+  const [providerSearch, setProviderSearch] = useState("");
+  const [requestSearch, setRequestSearch] = useState("");
   const categoryNames = (categoryIds: string[]) => categoryIds
     .map((categoryId) => categories.find((category) => category.id === categoryId)?.name ?? categoryId)
     .join(" · ");
+  const filteredPendingProviders = pendingProviders.filter((provider) =>
+    matchesAdminSearch(pendingSearch, provider.fullName, provider.address, provider.description, categoryNames(provider.categoryIds)),
+  );
+  const filteredProviders = (providerPage?.content ?? []).filter((provider) =>
+    matchesAdminSearch(providerSearch, provider.fullName, provider.address, provider.status, provider.suspended ? "đang tạm khóa" : "đang hoạt động", categoryNames(provider.categoryIds)),
+  );
+  const filteredCategoryRequests = (categoryRequests?.content ?? []).filter((request) =>
+    matchesAdminSearch(
+      requestSearch,
+      request.providerName,
+      request.categoryId,
+      categories.find((category) => category.id === request.categoryId)?.name,
+      request.status,
+      request.rejectionReason,
+      request.requestedAt,
+    ),
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -178,7 +199,7 @@ export function AdminProvidersPage() {
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section className="mx-auto max-w-[1200px] space-y-10 px-4 py-8 sm:px-6 sm:py-10">
+      <section id="content-start" tabIndex={-1} className="mx-auto max-w-[1600px] scroll-mt-28 space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <header>
           <p className="text-sm font-bold text-brand-600">Quản trị</p>
           <h1 className="mt-2 text-3xl font-bold text-text">Quản lý nhà cung cấp</h1>
@@ -215,9 +236,12 @@ export function AdminProvidersPage() {
           <div id="providers-panel" role="tabpanel" aria-labelledby="providers-tab" className="space-y-10">
         <section aria-labelledby="pending-providers-title">
           <h2 id="pending-providers-title" className="mb-4 text-xl font-bold text-text">Hồ sơ chờ duyệt</h2>
-          {loading ? <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div> : pendingProviders.length ? (
+          <div className="mb-4">
+            <AdminSearch id="admin-pending-provider-search" label="Tìm hồ sơ chờ duyệt" value={pendingSearch} onChange={setPendingSearch} />
+          </div>
+          {loading ? <div className="space-y-3"><Skeleton className="h-40" /><Skeleton className="h-40" /></div> : filteredPendingProviders.length ? (
             <div className="space-y-4">
-              {pendingProviders.map((provider) => (
+              {filteredPendingProviders.map((provider) => (
                 <article key={provider.id} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:p-5">
                   <SafeImage className="h-40 w-full rounded-md object-cover sm:w-52" src={provider.imageUrl} alt={provider.fullName} />
                   <div className="min-w-0 flex-1">
@@ -233,7 +257,7 @@ export function AdminProvidersPage() {
                 </article>
               ))}
             </div>
-          ) : <EmptyState title="Không có hồ sơ chờ duyệt" description="Hồ sơ đăng ký mới sẽ xuất hiện tại đây." />}
+          ) : <EmptyState title={pendingProviders.length ? "Không tìm thấy hồ sơ phù hợp" : "Không có hồ sơ chờ duyệt"} description={pendingProviders.length ? "Thử từ khóa khác để tìm trong danh sách." : "Hồ sơ đăng ký mới sẽ xuất hiện tại đây."} />}
         </section>
 
         <AdminCreateProviderForm
@@ -246,9 +270,12 @@ export function AdminProvidersPage() {
 
         <section aria-labelledby="all-providers-title">
           <h2 id="all-providers-title" className="mb-4 text-xl font-bold text-text">Tất cả hồ sơ</h2>
-          {loading ? <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-28" /></div> : providerPage?.content.length ? (
+          <div className="mb-4">
+            <AdminSearch id="admin-provider-search" label="Tìm hồ sơ trên trang này" value={providerSearch} onChange={setProviderSearch} />
+          </div>
+          {loading ? <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-28" /></div> : filteredProviders.length ? (
             <div className="space-y-3">
-              {providerPage.content.map((provider) => (
+              {filteredProviders.map((provider) => (
                 <article key={provider.id} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-4">
                     <SafeImage className="h-16 w-16 shrink-0 rounded-md object-cover" src={provider.imageUrl} alt={provider.fullName} />
@@ -264,7 +291,7 @@ export function AdminProvidersPage() {
                 </article>
               ))}
             </div>
-          ) : <EmptyState title="Chưa có hồ sơ nhà cung cấp" description="Hồ sơ đã đăng ký sẽ xuất hiện tại đây." />}
+          ) : <EmptyState title={(providerPage?.content.length ?? 0) > 0 ? "Không tìm thấy hồ sơ phù hợp" : "Chưa có hồ sơ nhà cung cấp"} description={(providerPage?.content.length ?? 0) > 0 ? "Thử từ khóa khác để tìm trong trang này." : "Hồ sơ đã đăng ký sẽ xuất hiện tại đây."} />}
           {providerPage && providerPage.totalPages > 1 && (
             <nav aria-label="Phân trang nhà cung cấp" className="mt-5 flex items-center justify-center gap-4">
               <Button type="button" variant="secondary" disabled={page === 0 || loading} onClick={() => setPage((current) => current - 1)}>Trước</Button>
@@ -297,13 +324,16 @@ export function AdminProvidersPage() {
                 </select>
               </label>
             </div>
+            <div className="mb-4">
+              <AdminSearch id="admin-category-request-search" label="Tìm yêu cầu trong trang này" value={requestSearch} onChange={setRequestSearch} />
+            </div>
             {requestLoading ? (
               <div className="space-y-3" role="status" aria-label="Đang tải yêu cầu danh mục">
                 <Skeleton className="h-24" /><Skeleton className="h-24" />
               </div>
-            ) : categoryRequests?.content.length ? (
+            ) : filteredCategoryRequests.length ? (
               <div className="space-y-3">
-                {categoryRequests.content.map((request) => (
+                {filteredCategoryRequests.map((request) => (
                   <article key={`${request.providerId}-${request.categoryId}`} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <h3 className="font-bold text-text">{request.providerName}</h3>
@@ -322,7 +352,7 @@ export function AdminProvidersPage() {
                   </article>
                 ))}
               </div>
-            ) : <EmptyState title="Không có yêu cầu danh mục" description="Yêu cầu theo trạng thái đã chọn sẽ xuất hiện tại đây." />}
+            ) : <EmptyState title={(categoryRequests?.content.length ?? 0) > 0 ? "Không tìm thấy yêu cầu phù hợp" : "Không có yêu cầu danh mục"} description={(categoryRequests?.content.length ?? 0) > 0 ? "Thử từ khóa khác để tìm trong trang này." : "Yêu cầu theo trạng thái đã chọn sẽ xuất hiện tại đây."} />}
             {categoryRequests && categoryRequests.totalPages > 1 && (
               <nav aria-label="Phân trang yêu cầu danh mục" className="mt-5 flex items-center justify-center gap-4">
                 <Button type="button" variant="secondary" disabled={requestPage === 0 || requestLoading} onClick={() => setRequestPage((current) => current - 1)}>Trước</Button>

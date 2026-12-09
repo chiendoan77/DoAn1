@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
   apiRequest: vi.fn(),
@@ -67,7 +67,7 @@ describe("Admin category management", () => {
     fireEvent.change(screen.getByLabelText("Mã danh mục"), { target: { value: "home-repair" } });
     fireEvent.change(screen.getByLabelText("Tên danh mục"), { target: { value: "Sửa chữa nhà" } });
     fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Sửa chữa thiết bị gia đình." } });
-    fireEvent.change(screen.getByLabelText("Icon"), { target: { value: "wrench" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Icon" }), { target: { value: "wrench" } });
     fireEvent.change(screen.getByLabelText("Thứ tự hiển thị"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
 
@@ -87,17 +87,43 @@ describe("Admin category management", () => {
     expect(await screen.findByText("Sửa chữa nhà")).toBeInTheDocument();
   });
 
+  it("searches the category list without requiring Vietnamese diacritics", async () => {
+    categoryStore = [
+      existingCategory,
+      { ...existingCategory, id: "repair", name: "Sửa chữa", description: "Bảo trì thiết bị." },
+    ];
+    render(<AdminCategoriesPage />);
+
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Tìm danh mục" }), {
+      target: { value: "cham soc" },
+    });
+
+    expect(screen.getByRole("heading", { name: "Chăm sóc nhà cửa" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Sửa chữa" })).not.toBeInTheDocument();
+  });
+
   it("shows a field error for an invalid category id without sending a request", async () => {
     render(<AdminCategoriesPage />);
     await screen.findByText("Chăm sóc nhà cửa");
     fireEvent.change(screen.getByLabelText("Mã danh mục"), { target: { value: "Bad ID" } });
     fireEvent.change(screen.getByLabelText("Tên danh mục"), { target: { value: "Danh mục sai" } });
     fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Mô tả" } });
-    fireEvent.change(screen.getByLabelText("Icon"), { target: { value: "grid" } });
     fireEvent.click(screen.getByRole("button", { name: "Tạo danh mục" }));
 
     expect(await screen.findByText(/Mã danh mục gồm 3–40 ký tự thường/)).toBeInTheDocument();
     expect(mocks.apiRequest).not.toHaveBeenCalledWith("admin/categories", expect.objectContaining({ method: "POST" }));
+  });
+
+  it("offers a selectbox with many supported icons instead of a text field", async () => {
+    render(<AdminCategoriesPage />);
+    await screen.findByText("Chăm sóc nhà cửa");
+
+    const iconSelect = screen.getByRole("combobox", { name: "Icon" });
+    expect(within(iconSelect).getAllByRole("option").length).toBeGreaterThan(10);
+    expect(within(iconSelect).getByRole("option", { name: "Điện lạnh" })).toHaveValue("snowflake");
+    expect(within(iconSelect).getByRole("option", { name: "Thú cưng" })).toHaveValue("paw-print");
+    expect(screen.queryByRole("textbox", { name: "Icon" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
 
   it("requires a reason and records the deactivation request", async () => {

@@ -32,6 +32,10 @@ describe("Admin database backups", () => {
   it("shows backups and sends an explicit recovery restore request", async () => {
     render(<AdminBackupsPage />);
     expect((await screen.findAllByText("doan1-full-20261209T120000Z")).length).toBeGreaterThan(0);
+    const search = screen.getByRole("searchbox", { name: "Tìm bản Full Backup" });
+    fireEvent.change(search, { target: { value: "not-a-backup" } });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
     fireEvent.change(screen.getByLabelText("Full Backup"), {
       target: { value: "doan1-full-20261209T120000Z" },
     });

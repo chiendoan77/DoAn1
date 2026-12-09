@@ -13,7 +13,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={styles.style1}>
       <body className={styles.style2}>
-        <a className="skip-link" href="#main-content">Bỏ qua tới nội dung</a>
+        <a className="skip-link" href="#content-start">Bỏ qua tới nội dung</a>
         <SessionProvider>
           <ToastProvider>{children}</ToastProvider>
         </SessionProvider>

@@ -11,7 +11,7 @@ const variants = {
   primary: "border-brand-600 bg-brand-600 text-white hover:bg-brand-700",
   secondary: "border-border bg-surface text-text hover:border-brand-500",
   ghost: "border-transparent bg-transparent text-text hover:bg-brand-50",
-  destructive: "border-danger text-danger hover:bg-danger-bg",
+  destructive: "border-danger bg-danger text-white hover:border-danger-700 hover:bg-danger-700",
 };
 
 const sizes = {
@@ -33,7 +33,8 @@ export function Button({
     <button
       {...props}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-md border font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
+      aria-busy={loading || undefined}
+      className={`inline-flex items-center justify-center gap-2 rounded-md border font-semibold transition-colors duration-150 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {children}

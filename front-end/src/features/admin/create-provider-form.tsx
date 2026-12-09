@@ -10,7 +10,7 @@ import {
 } from "@/lib/api";
 import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
-import { SafeImage } from "@/shared/ui/safe-image";
+import { ProfileImageComparison } from "@/shared/ui/profile-image-comparison";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import { errorMessage, requestFieldErrors, requestStatus } from "./admin-request";
 
@@ -149,39 +149,35 @@ export function AdminCreateProviderForm({ accounts, categories, onCreated, onUna
         <FormField label="Địa chỉ" htmlFor="provider-address" error={errors.address}>
           <input id="provider-address" className={inputClass} maxLength={500} value={form.address} onChange={(event) => update("address", event.target.value)} aria-invalid={!!errors.address} />
         </FormField>
-        <FormField
-          label="Ảnh đại diện / cơ sở"
-          htmlFor="provider-image-file"
-          error={errors.imageFile}
-          helper="URL ảnh có thể truy cập công khai; JPEG, PNG hoặc WebP, tối đa 5 MB."
-        >
-          <input
-            id="provider-image-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className={inputClass}
-            aria-invalid={Boolean(errors.imageFile)}
-            onChange={(event) => {
-              const selected = event.currentTarget.files?.[0] ?? null;
-              const imageError = profileImageValidationError(selected);
-              if (imageError) {
-                selectFile(null);
-                setErrors((current) => ({ ...current, imageFile: imageError }));
-                return;
-              }
-              selectFile(selected);
-              setErrors((current) => ({ ...current, imageFile: undefined }));
-              setFormError("");
-            }}
-          />
-          {previewUrl && (
-            <SafeImage
-              src={previewUrl}
-              alt="Ảnh xem trước hồ sơ nhà cung cấp"
-              className="mt-2 h-20 w-20 rounded-md"
+        <div className="sm:col-span-2">
+          <FormField
+            label="Ảnh đại diện / cơ sở"
+            htmlFor="provider-image-file"
+            error={errors.imageFile}
+            helper="JPEG, PNG hoặc WebP, tối đa 5 MB."
+          >
+            <input
+              id="provider-image-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className={inputClass}
+              aria-invalid={Boolean(errors.imageFile)}
+              onChange={(event) => {
+                const selected = event.currentTarget.files?.[0] ?? null;
+                const imageError = profileImageValidationError(selected);
+                if (imageError) {
+                  selectFile(null);
+                  setErrors((current) => ({ ...current, imageFile: imageError }));
+                  return;
+                }
+                selectFile(selected);
+                setErrors((current) => ({ ...current, imageFile: undefined }));
+                setFormError("");
+              }}
             />
-          )}
-        </FormField>
+            <ProfileImageComparison selectedImageUrl={previewUrl} />
+          </FormField>
+        </div>
         <FormField label="Mô tả" htmlFor="provider-description" error={errors.description}>
           <textarea id="provider-description" className={`${inputClass} min-h-28 py-2`} maxLength={1000} value={form.description} onChange={(event) => update("description", event.target.value)} aria-invalid={!!errors.description} />
         </FormField>
