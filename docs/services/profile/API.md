@@ -24,7 +24,7 @@ Public API qua Gateway; JWT role/ownership được kiểm tra trong Profile. En
 | GET | `/api/admin/providers?page=0&size=20` | ADMIN | Danh sách mọi hồ sơ nhà cung cấp, gồm trạng thái duyệt và `suspended`; tối đa 100 hồ sơ/trang. |
 | POST | `/api/admin/providers/{identityAccountId}/image` | ADMIN | Upload ảnh JPEG/PNG/WebP tối đa 5 MB cho tài khoản PROVIDER đang hoạt động chưa có hồ sơ; trả `{imageUrl}`. |
 | POST | `/api/admin/providers` | ADMIN | ADMIN tạo hộ hồ sơ nhà cung cấp ở trạng thái APPROVED ngay lập tức (`identityAccountId`, `fullName`, `categoryIds`, `address`, `imageUrl`, `description`). |
-| PATCH | `/api/admin/providers/{providerId}/approval` | ADMIN | Approve/reject hồ sơ đang `PENDING`, hỗ trợ lưu lý do từ chối `reason`. |
+| PATCH | `/api/admin/providers/{providerId}/approval` | ADMIN | Approve/reject hồ sơ đang `PENDING`, hỗ trợ lưu lý do từ chối `reason`; quyết định, audit và notification outbox cùng transaction. |
 | PATCH | `/api/admin/providers/{providerId}/suspension` | ADMIN | Suspend/unsuspend provider profile (`{suspended}`). |
 | GET | `/internal/providers/{providerId}?categoryId=...` | Booking API key | Provider đủ điều kiện cho booking. |
 | GET | `/internal/profiles/providers/{accountId}/eligibility?categoryId=...` | Catalog API key | Fail-closed eligibility kiểm tra account/profile active, approved và đúng category đã `APPROVED`. |

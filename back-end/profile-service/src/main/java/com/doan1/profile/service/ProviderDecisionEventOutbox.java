@@ -1,0 +1,56 @@
+package com.doan1.profile.service;
+
+import com.doan1.profile.entity.ProfileOutboxEvent;
+import com.doan1.profile.event.ProviderDecisionEvent;
+import com.doan1.profile.repository.ProfileOutboxEventRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+@Service
+public class ProviderDecisionEventOutbox {
+    private final ProfileOutboxEventRepository events;
+    private final ObjectMapper objectMapper;
+
+    public ProviderDecisionEventOutbox(ProfileOutboxEventRepository events, ObjectMapper objectMapper) {
+        this.events = events;
+        this.objectMapper = objectMapper;
+    }
+
+    public UUID enqueueProviderDecision(
+            String eventType, UUID providerId, UUID accountId, String reason) {
+        String decision = switch (eventType) {
+            case "ProviderApproved" -> "approved";
+            case "ProviderRejected" -> "rejected";
+            default -> throw new IllegalArgumentException("Unsupported provider decision event: " + eventType);
+        };
+        return enqueue(eventType, providerId, accountId, reason, null, "profile.provider." + decision);
+    }
+
+    public UUID enqueueCategoryDecision(
+            String eventType, UUID providerId, UUID accountId, String categoryId, String reason) {
+        String decision = switch (eventType) {
+            case "ProviderCategoryApproved" -> "approved";
+            case "ProviderCategoryRejected" -> "rejected";
+            default -> throw new IllegalArgumentException("Unsupported provider category event: " + eventType);
+        };
+        return enqueue(eventType, providerId, accountId, reason, categoryId,
+                "profile.provider.category." + decision);
+    }
+
+    private UUID enqueue(
+            String eventType, UUID providerId, UUID accountId, String reason, String categoryId, String routingKey) {
+        UUID eventId = UUID.randomUUID();
+        ProviderDecisionEvent event = new ProviderDecisionEvent(
+                eventId, eventType, providerId, accountId, reason, categoryId);
+        try {
+            events.save(new ProfileOutboxEvent(
+                    eventId, eventType, objectMapper.writeValueAsString(event), "doan1.events", routingKey));
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("Could not serialize the provider decision event.", exception);
+        }
+        return eventId;
+    }
+}

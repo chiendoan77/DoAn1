@@ -63,7 +63,17 @@ public class NotificationService {
         if (notifications.existsByEventId(notificationEventId)) return;
         notifications.save(new Notification(notificationEventId, recipientId, recipientRole, eventType,
                 relatedId, relatedType, message));
-        dispatchToChannels(recipientId, recipientRole, "Thông báo cập nhật: " + eventType, message);
+        dispatchToChannels(recipientId, recipientRole, titleFor(eventType), message);
+    }
+
+    private static String titleFor(String eventType) {
+        return switch (eventType) {
+            case "ProviderApproved" -> "Hồ sơ nhà cung cấp đã được duyệt";
+            case "ProviderRejected" -> "Hồ sơ nhà cung cấp cần được cập nhật";
+            case "ProviderCategoryApproved" -> "Danh mục dịch vụ đã được duyệt";
+            case "ProviderCategoryRejected" -> "Yêu cầu danh mục dịch vụ bị từ chối";
+            default -> "Thông báo cập nhật: " + eventType;
+        };
     }
 
     private void dispatchToChannels(UUID recipientId, String recipientRole, String title, String content) {

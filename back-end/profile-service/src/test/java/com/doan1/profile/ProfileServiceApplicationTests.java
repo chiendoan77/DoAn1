@@ -427,6 +427,28 @@ class ProfileServiceApplicationTests {
     }
 
     @Test
+    void approvingProviderPersistsDecisionEventToOutbox() throws Exception {
+        UUID owner = UUID.randomUUID();
+        ProviderProfile profile = providers.save(new ProviderProfile(owner, "Nhà cung cấp",
+                "0901234567", Set.of("repair"), "Hà Nội", "https://example.com/image.jpg",
+                "Sửa chữa", ProviderStatus.PENDING));
+        String adminToken = "Bearer " + token(UUID.randomUUID(), "ADMIN");
+
+        mockMvc.perform(patch("/api/admin/providers/" + profile.getId() + "/approval")
+                        .header("Authorization", adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"approved\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("APPROVED")));
+
+        org.junit.jupiter.api.Assertions.assertEquals(1, outboxEvents.count());
+        var event = outboxEvents.findAll().get(0);
+        org.junit.jupiter.api.Assertions.assertEquals("ProviderApproved", event.getEventType());
+        org.junit.jupiter.api.Assertions.assertEquals("profile.provider.approved", event.getRoutingKey());
+        org.junit.jupiter.api.Assertions.assertTrue(event.getPayload().contains(owner.toString()));
+    }
+
+    @Test
     void searchProvidersSupportsKeywordAndMinRating() throws Exception {
         UUID owner = UUID.randomUUID();
         when(identity.isActive(owner)).thenReturn(true);

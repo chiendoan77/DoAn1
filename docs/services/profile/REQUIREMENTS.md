@@ -8,6 +8,7 @@
 - Provider eligibility API cho Catalog và Booking provider lookup.
 - Provider category requests have no provider-side count limit; Catalog validates each category as active, while Profile stores per-category moderation status and rejection reason. Additional requests do not reset profile or existing approved category status; pending requests can be withdrawn and rejected requests can be resubmitted.
 - Admin category-request queue/decision writes audit and transactional outbox events; Notification consumes approval/rejection decisions.
+- Admin provider profile approval/rejection writes the notification event to the transactional outbox in the same transaction as the decision and audit record.
 - Customer profile CRUD for display name, phone and default address.
 - Customer avatar and provider profile image uploads through authenticated Profile endpoints; only JPEG/PNG/WebP up to 5 MB are accepted and the stored public URL is written through existing profile APIs.
 - Rating projection consumes `ReviewSubmitted` idempotently by review ID.

@@ -27,8 +27,6 @@ import com.doan1.profile.repository.CustomerProfileRepository;
 import com.doan1.profile.entity.CustomerProfile;
 import com.doan1.profile.repository.ProviderRatingReviewRepository;
 import com.doan1.profile.entity.ProviderRatingReview;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -52,23 +50,20 @@ public class ProfileService {
     private final CatalogCategoryClient catalogCategories;
     private final ProviderRatingReviewRepository ratingReviews;
     private final CustomerProfileRepository customerProfiles;
-    private final RabbitTemplate rabbitTemplate;
     private final AdminAuditLogRepository auditLogs;
-    private final ProviderCategoryEventOutbox categoryEvents;
+    private final ProviderDecisionEventOutbox decisionEvents;
 
     public ProfileService(ProviderProfileRepository providers, IdentityAccountClient identity,
             CatalogCategoryClient catalogCategories,
             ProviderRatingReviewRepository ratingReviews, CustomerProfileRepository customerProfiles,
-            @Autowired(required = false) RabbitTemplate rabbitTemplate,
-            AdminAuditLogRepository auditLogs, ProviderCategoryEventOutbox categoryEvents) {
+            AdminAuditLogRepository auditLogs, ProviderDecisionEventOutbox decisionEvents) {
         this.providers = providers;
         this.identity = identity;
         this.catalogCategories = catalogCategories;
         this.ratingReviews = ratingReviews;
         this.customerProfiles = customerProfiles;
-        this.rabbitTemplate = rabbitTemplate;
         this.auditLogs = auditLogs;
-        this.categoryEvents = categoryEvents;
+        this.decisionEvents = decisionEvents;
     }
 
     @Transactional(readOnly = true)
@@ -266,7 +261,8 @@ public class ProfileService {
         auditLogs.save(new AdminAuditLog(adminId, action, "PROVIDER_CATEGORY",
                 providerId.toString(), "categoryId=" + normalizedCategoryId
                         + (reason == null ? "" : "; reason=" + reason)));
-        categoryEvents.enqueue(eventType, providerId, profile.getIdentityAccountId(), normalizedCategoryId, reason);
+        decisionEvents.enqueueCategoryDecision(
+                eventType, providerId, profile.getIdentityAccountId(), normalizedCategoryId, reason);
         return new CategoryResponse(normalizedCategoryId, profile.categoryStatus(normalizedCategoryId),
                 profile.getCategories().stream()
                         .filter(category -> category.getCategoryId().equals(normalizedCategoryId))
@@ -311,21 +307,9 @@ public class ProfileService {
         String detail = decision.reason() != null && !decision.reason().isBlank() ? decision.reason() : null;
         auditLogs.save(new AdminAuditLog(adminId, action, "PROVIDER_PROFILE", id.toString(), detail));
 
-        if (rabbitTemplate != null) {
-            try {
-                com.doan1.profile.event.ProviderDecisionEvent event = new com.doan1.profile.event.ProviderDecisionEvent(
-                        UUID.randomUUID(),
-                        decision.approved() ? "ProviderApproved" : "ProviderRejected",
-                        profile.getId(),
-                        profile.getIdentityAccountId(),
-                        decision.reason(),
-                        null
-                );
-                rabbitTemplate.convertAndSend("doan1.events",
-                        "profile.provider." + (decision.approved() ? "approved" : "rejected"), event);
-            } catch (Exception ignored) {
-            }
-        }
+        String eventType = decision.approved() ? "ProviderApproved" : "ProviderRejected";
+        decisionEvents.enqueueProviderDecision(
+                eventType, profile.getId(), profile.getIdentityAccountId(), decision.reason());
         return ProfileMapper.toResponse(profile);
     }
 

@@ -1,7 +1,7 @@
 # Notification architecture
 
-Notification listens to durable queue `notifications.catalog`, bound to `doan1.events` with `catalog.package.#`. Package consumer retries failures three times, then routes exhausted messages to `doan1.events.dlx` / `notifications.catalog.dlq`.
+Notification listens to durable queues for Catalog package lifecycle, provider profile/category decisions, `BookingCompleted`, and `BookingCancelled` events. Consumers retry failures three times, then route exhausted messages to their dead-letter queues.
 
-Consumer stores event ID uniquely in the service database; duplicate deliveries do not create duplicate inbox rows. Current event set: `PackageSubmitted`, `PackageResubmitted`, `PackageApproved`, `PackageRejected`, `PackageDeactivated`.
+Consumers store event IDs uniquely in the service database; duplicate deliveries do not create duplicate inbox rows. The inbox notification is persisted before optional email dispatch.
 
-Notification is asynchronous from Catalog's perspective. No synchronous notification API is called during package moderation. Email/push/SMS, `BookingCompleted`, `ReviewSubmitted`, `PaymentSucceeded`, and notification read state are not implemented.
+SMTP email is opt-in via `NOTIFICATION_EMAIL_ENABLED` and uses Identity's internal email lookup. Delivery retries up to three times, but is best-effort after those attempts; the inbox notification remains available if SMTP fails. Push, SMS, templating, `ReviewSubmitted`, `PaymentSucceeded`, and read state are not implemented.

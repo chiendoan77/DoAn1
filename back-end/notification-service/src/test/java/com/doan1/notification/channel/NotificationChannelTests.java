@@ -40,6 +40,25 @@ class NotificationChannelTests {
     }
 
     @Test
+    void sendsLocalizedTitleForProviderApproval() {
+        NotificationRepository repository = mock(NotificationRepository.class);
+        NotificationChannel enabledChannel = mock(NotificationChannel.class);
+        when(enabledChannel.isEnabled()).thenReturn(true);
+        NotificationService service = new NotificationService(repository, List.of(enabledChannel));
+        UUID eventId = UUID.randomUUID();
+        UUID recipientId = UUID.randomUUID();
+        when(repository.existsByEventId(eventId)).thenReturn(false);
+
+        service.saveBookingNotification(
+                eventId, recipientId, "PROVIDER", "ProviderApproved",
+                UUID.randomUUID(), "PROFILE", "Hồ sơ nhà cung cấp của bạn đã được phê duyệt.");
+
+        verify(enabledChannel).send(eq(recipientId), eq("PROVIDER"),
+                eq("Hồ sơ nhà cung cấp đã được duyệt"),
+                eq("Hồ sơ nhà cung cấp của bạn đã được phê duyệt."));
+    }
+
+    @Test
     void keepsInboxNotificationWhenAnOptionalChannelFails() {
         NotificationRepository repository = mock(NotificationRepository.class);
         NotificationChannel failingChannel = mock(NotificationChannel.class);

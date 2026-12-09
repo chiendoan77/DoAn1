@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Bảo đảm thông báo email khi duyệt nhà cung cấp
+
+- Quyết định duyệt/từ chối hồ sơ provider được ghi vào transactional outbox cùng transaction với cập nhật trạng thái và audit, tránh mất event khi RabbitMQ tạm thời lỗi.
+- Email thông báo duyệt hồ sơ dùng tiêu đề tiếng Việt dễ hiểu; email vẫn opt-in và cần SMTP/Identity service key theo hướng dẫn Mailpit.
+- Luồng quên mật khẩu tiếp tục dùng liên kết đặt lại một lần hết hạn sau 1 giờ; không gửi mật khẩu rõ qua email.
+
 ## 2026-12-09 — Upload ảnh hồ sơ lên Cloudflare R2
 
 - Thay nhập URL bằng chọn ảnh cho avatar khách hàng, hồ sơ/đăng ký nhà cung cấp và Admin tạo hồ sơ provider.
