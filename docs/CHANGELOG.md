@@ -5,6 +5,10 @@
 - Thay đường dẫn `target/` trong sổ testcase bằng class/method và lệnh chạy; chuyển 20 mục thiếu test tự động tương ứng sang `UNVERIFIED`.
 - Đổi ID testcase Gateway bị trùng từ `GW-008` thành `GW-009`.
 
+## 2026-12-16 — Đóng gói frontend standalone
+
+- Chuyển image frontend sang multi-stage/standalone, chạy bằng user `node` và kiểm tra sức khỏe qua `/api/health`.
+
 ## 2026-12-16 — Thêm hướng dẫn đóng góp và template PR
 
 - Chuẩn hóa nhánh, Conventional Commits, lệnh test trước PR và checklist bảo vệ service ownership/secrets.
