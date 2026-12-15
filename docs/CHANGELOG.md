@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Đưa sơ đồ cấu trúc vào README
+
+- Chuyển cây source hai cấp vào README gốc, xóa tài liệu cấu trúc trùng và cập nhật các liên kết còn lại.
+
 ## 2026-12-16 — Hợp nhất tài liệu frontend
 
 - Gộp yêu cầu, kiến trúc và tích hợp API frontend vào một README; giữ UI design riêng và phân biệt chức năng hiện có với các mục chưa triển khai.
@@ -368,7 +372,7 @@
 
 ## 2026-11-06 — Kiểm kê cấu trúc và đồng bộ implementation status
 
-- Thêm [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) mô tả cây source thực tế, ranh giới deployable và ownership.
+- Thêm tài liệu cấu trúc source, ranh giới deployable và ownership; cây source hiện nằm trong [README](../README.md), ownership ở [ARCHITECTURE](./ARCHITECTURE.md).
 - Làm rõ repository hiện dùng Next.js + Spring Boot microservices, không phải Angular + modular monolith trong sơ đồ tham khảo.
 - Đối chiếu lại Marketplace: offering CRUD/API/schema/UI được giữ ở trạng thái yêu cầu chưa triển khai vì không có trong source hiện tại; cập nhật API, database và frontend docs để không mô tả endpoint giả là API hoạt động.
 - Không di chuyển source code hoặc thay đổi runtime behavior.

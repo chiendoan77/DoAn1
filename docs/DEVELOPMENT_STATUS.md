@@ -9,7 +9,7 @@ Ngày đối chiếu source/configuration: 2026-12-16.
 - Mỗi domain service sở hữu schema riêng và có tài khoản MySQL riêng, chỉ được cấp quyền trên schema đó. `backup-service` cần quyền đọc nhiều schema để sao lưu; đây là ngoại lệ vận hành cần quyết định riêng nếu áp dụng quy tắc cấm tuyệt đối quyền chéo schema.
 - Admin là role/portal, không có `admin-service`; Review có service và database riêng.
 - `security-common` chứa `RsaJwtKeyLoader` và `JwtPrincipalService` dùng chung cho tất cả services; không còn bản copy cục bộ tại từng service.
-- Inventory source nằm trong [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md).
+- Cây source rút gọn nằm trong [README gốc](../README.md); ownership và ranh giới module nằm trong [ARCHITECTURE](./ARCHITECTURE.md).
 
 ## Đã triển khai
 

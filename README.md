@@ -6,6 +6,19 @@ Website kết nối khách hàng với nhà cung cấp dịch vụ dọn dẹp v
 
 > Đây là README hướng dẫn sử dụng repository. Không dùng README này thay cho đặc tả; chọn tài liệu chi tiết ở mục **Tài liệu**.
 
+## Cấu trúc repository
+
+```text
+DoAn1/
+├── back-end/          # Maven reactor: Gateway, module dùng chung và service
+├── front-end/         # Giao diện Next.js và BFF
+├── docker/            # Compose, khởi tạo MySQL và observability
+├── docs/              # Kiến trúc, API, service và vận hành
+├── scripts/           # Tạo khóa và kiểm tra repository
+├── docker-compose.yml
+└── Makefile
+```
+
 ## Bắt đầu
 
 Các lệnh tiện ích ở root: `make up`, `make down`, `make logs`, `make test-backend`, `make test-frontend`, `make lint` và `make keys`.
@@ -58,7 +71,7 @@ Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không p
 
 - [Mục lục tài liệu](docs/README.md)
 - [Kiến trúc và tổng quan](docs/ARCHITECTURE.md) · [Yêu cầu](docs/requirements/README.md)
-- [Sơ đồ cấu trúc source](docs/PROJECT_STRUCTURE.md) · [Database](docs/database/database-overview.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
+- [Database](docs/database/database-overview.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
 - [Changelog](docs/CHANGELOG.md) · [Open questions](docs/requirements/open-questions.md)
 - [Database backup và PITR](docs/BACKUP_RECOVERY.md)
 

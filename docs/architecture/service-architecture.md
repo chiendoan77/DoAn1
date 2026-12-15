@@ -13,4 +13,4 @@
 
 The six domain services and Gateway are application components in the Maven reactor. Backup Service is operational infrastructure, not a business microservice; it remains in the reactor for shared build, CI and image pipelines. `marketplace-service` and `payment-service` were removed; Marketplace refers only to frontend screens.
 
-Every service owns its schema on one MySQL server. Services exchange data through APIs/DTOs or events and do not query another service's schema. Backup uses a dedicated operational credential for backups, not domain queries. See [PROJECT_STRUCTURE](../PROJECT_STRUCTURE.md), [DEVELOPMENT_STATUS](../DEVELOPMENT_STATUS.md) and [data ownership](../database/data-ownership.md).
+Every service owns its schema on one MySQL server. Services exchange data through APIs/DTOs or events and do not query another service's schema. Backup uses a dedicated operational credential for backups, not domain queries. See the [repository tree](../../README.md), [DEVELOPMENT_STATUS](../DEVELOPMENT_STATUS.md) and [data ownership](../database/data-ownership.md).
