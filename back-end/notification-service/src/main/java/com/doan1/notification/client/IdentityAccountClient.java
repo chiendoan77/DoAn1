@@ -1,43 +1,31 @@
 package com.doan1.notification.client;
 
+import com.doan1.client.IdentityAccountRestClient;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.UUID;
 
 @Component
 public class IdentityAccountClient {
-    private final RestClient client;
-    private final String serviceApiKey;
+    private final IdentityAccountRestClient identity;
 
     public IdentityAccountClient(
             RestClient.Builder builder,
             @Value("${services.identity.url:http://localhost:8081}") String identityUrl,
             @Value("${service.api-keys.identity:}") String serviceApiKey) {
-        HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(2))
-                .build();
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(Duration.ofSeconds(3));
-        this.client = builder.baseUrl(identityUrl).requestFactory(requestFactory).build();
-        this.serviceApiKey = serviceApiKey;
+        this.identity = new IdentityAccountRestClient(builder, identityUrl, serviceApiKey);
     }
 
     public String getEmail(UUID accountId) {
-        if (serviceApiKey.length() < 32) {
+        if (!identity.hasConfiguredApiKey()) {
             throw new IllegalStateException("Notification service API key for Identity is not configured.");
         }
         try {
-            InternalAccountEmailResponse response = client.get()
-                    .uri("/internal/accounts/{accountId}/email", accountId)
-                    .header("X-Service-Api-Key", serviceApiKey)
-                    .retrieve()
-                    .body(InternalAccountEmailResponse.class);
+            InternalAccountEmailResponse response = identity.getAccountResource(
+                    accountId, "email", InternalAccountEmailResponse.class);
             if (response == null || response.email() == null || response.email().isBlank()) {
                 throw new IllegalStateException("Identity returned an invalid account email.");
             }

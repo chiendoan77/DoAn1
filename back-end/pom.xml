@@ -20,6 +20,7 @@
 
     <modules>
         <module>events-common</module>
+        <module>common-client</module>
         <module>security-common</module>
         <module>api-gateway</module>
         <module>identity-service</module>
