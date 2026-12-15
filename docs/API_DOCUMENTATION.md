@@ -133,4 +133,4 @@ Chưa có Payment service/API contract được triển khai. Không gọi `/api
 - [Gateway](./services/api-gateway/README.md)
 - [Identity](./services/identity-access/README.md) · [Profile](./services/profile/README.md) · [Catalog](./services/catalog/README.md)
 - [Booking](./services/booking/README.md) · [Review](./services/review/README.md) · [Notification](./services/notification/README.md)
-- [Marketplace migration](./services/marketplace/API.md) · [Payment status](./services/payment/API.md)
+- [Kế hoạch Payment](./ROADMAP.md)

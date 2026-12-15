@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Loại tài liệu service không tồn tại
+
+- Chuyển yêu cầu và ràng buộc payment còn giá trị thành mục kế hoạch deferred trong Roadmap; loại hai thư mục tài liệu Payment/Marketplace khỏi danh sách service.
+- Xác nhận Marketplace chỉ là tên nhóm màn hình frontend; bỏ mô tả service/migration source đã bị DEC-018 loại bỏ.
+
 ## 2026-12-16 — Hợp nhất tài liệu service
 
 - Gộp API, kiến trúc, dữ liệu, yêu cầu và quy tắc từng service đang triển khai vào một README/service.
