@@ -20,7 +20,7 @@ import reactor.core.publisher.Mono;
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {})
+    properties = {"management.server.port=0"})
 @AutoConfigureWebTestClient
 class ApiGatewayApplicationTests {
   @DynamicPropertySource
@@ -66,6 +66,26 @@ class ApiGatewayApplicationTests {
         .exchange()
         .expectStatus()
         .isUnauthorized();
+  }
+
+  @Test
+  void doesNotExposePrometheusActuatorOnGatewayPort() {
+    webTestClient
+        .get()
+        .uri("http://localhost:" + port + "/actuator/prometheus")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
+  }
+
+  @Test
+  void doesNotExposeActuatorInfoOnGatewayPort() {
+    webTestClient
+        .get()
+        .uri("http://localhost:" + port + "/actuator/info")
+        .exchange()
+        .expectStatus()
+        .isNotFound();
   }
 
   @Test

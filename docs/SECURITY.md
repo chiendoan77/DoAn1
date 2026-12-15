@@ -27,6 +27,19 @@ Refresh token có rotation/revoke theo token family; access JWT stateless vẫn 
 - Script tạo tài khoản chạy tự động khi MySQL khởi tạo volume mới. Với volume đã có, sau khi thêm biến DB riêng vào `.env`, chạy script một lần bằng `docker compose exec -T mysql bash /docker-entrypoint-initdb.d/003-create-service-users.sh`, rồi khởi động lại các service. Không xóa volume để áp dụng thay đổi này.
 - MySQL, RabbitMQ và các cổng host của stack chỉ bind vào `127.0.0.1`; giao tiếp nội bộ dùng Docker network.
 
+### Actuator và metrics
+
+Actuator của API Gateway lắng nghe trên cổng quản lý nội bộ `8089`, không publish ra host; Prometheus scrape metrics qua `api-gateway:8089`. Compose healthcheck cũng dùng cổng này. Gateway không chuyển tiếp route `/actuator/**`; Nginx chỉ chuyển `/api/**` tới Gateway, còn `/actuator/prometheus` không được expose công khai.
+
+Kiểm tra từ máy host sau khi chạy stack (cả hai request phải trả `404`):
+
+```sh
+curl -i http://localhost:8080/actuator/prometheus
+curl -k -i https://localhost/actuator/prometheus
+```
+
+Lệnh HTTPS áp dụng khi profile Nginx đang chạy với chứng chỉ local. `-k` chỉ dành cho chứng chỉ tự ký trong môi trường phát triển.
+
 ### Tạo khóa RS256 trên Linux/macOS
 
 Từ repository root, chạy `make keys` hoặc:

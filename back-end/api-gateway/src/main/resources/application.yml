@@ -10,6 +10,8 @@ spring:
     name: api-gateway
 
 management:
+  server:
+    port: 8089
   tracing:
     sampling:
       probability: ${TRACING_SAMPLING_PROBABILITY:0.1}

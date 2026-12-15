@@ -17,6 +17,10 @@
 
 - Đặt giới hạn bộ nhớ theo mức dùng đo được và restart policy cho các container; giới hạn heap JVM theo bộ nhớ được cấp.
 
+## 2026-12-16 — Tách Actuator của Gateway khỏi API port
+
+- Chuyển health/metrics Gateway sang cổng quản lý nội bộ, cập nhật healthcheck và target Prometheus; API port không còn phục vụ endpoint Actuator.
+
 ## 2026-12-16 — Thêm hướng dẫn đóng góp và template PR
 
 - Chuẩn hóa nhánh, Conventional Commits, lệnh test trước PR và checklist bảo vệ service ownership/secrets.
