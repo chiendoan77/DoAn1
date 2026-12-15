@@ -1,34 +1,35 @@
-# UI design
+# UI Design
 
-Phân khu public/customer/provider/admin là UX điều hướng, không tạo ranh giới backend domain mới.
+## Nguyên tắc
 
-## Đã triển khai
+Public, customer, provider và admin là các khu vực điều hướng theo vai trò, không tạo service boundary mới. UI chỉ hỗ trợ điều hướng/quyền hiển thị; backend service owner vẫn quyết định authorization. Nội dung giao diện hiện dùng tiếng Việt.
 
-- Design tokens Tailwind cho thương hiệu, trạng thái, khoảng cách, bán kính, bóng và focus.
-- Shared UI: `Button`, `Badge`, `Dialog`, `ConfirmDialog`, `Toast`, `Skeleton`, `EmptyState`.
-- `lucide-react` thay icon ký tự Unicode.
-- `SessionProvider` dùng chung dữ liệu `/me`; Header hỗ trợ điều hướng theo vai trò và menu di động.
-- ConfirmDialog cho ngừng gói, duyệt/từ chối gói/hồ sơ, cập nhật lịch hẹn và gửi đánh giá.
-- Luồng đặt lịch bổ sung địa chỉ thực hiện, mô tả công việc và tóm tắt trước gửi.
-- Route fallback `/account`, `/provider/profile`, `/admin/accounts` chuyển về trang tài khoản/quản trị phù hợp.
+## Shared design system
 
-## Auth desktop
+- Tailwind tokens dùng chung cho màu thương hiệu/trạng thái, khoảng cách, bán kính, bóng và focus.
+- Shared UI gồm `Button`, `Badge`, `Dialog`, `ConfirmDialog`, `Toast`, `Skeleton`, `EmptyState`, form controls và `SafeImage`.
+- Icon dùng `lucide-react`; tránh icon ký tự Unicode.
+- `SessionProvider` dùng chung trạng thái account; Header hỗ trợ điều hướng theo role và menu mobile.
+- `SafeImage` hiển thị fallback khi ảnh thiếu hoặc tải lỗi. Provider card dùng ảnh tỷ lệ 16/10; dialog và trang provider chọn tỷ lệ phù hợp nội dung.
+- Dialog xác nhận được dùng cho thao tác có thay đổi trạng thái như lưu/ngừng package, duyệt/từ chối hồ sơ hoặc package, booking và review.
 
-- `/register` và `/login` dùng cùng bố cục hai cột, 50/50 trên desktop, panel xanh sát mép phải.
-- Form auth căn giữa trong cột trái với chiều rộng tối đa 480px.
-- Register dùng 2 cột cho cặp Họ tên/Tên đăng nhập và Email/Số điện thoại; role card 68px và trạng thái chọn có viền xanh 2px cùng dấu tick.
-- Input cao 48px, icon nằm trong ô, mật khẩu có nút hiện/ẩn bên trong.
-- AuthLayout có header tối giản, tiêu đề panel, 3 benefit cards và trust strip dưới.
-- Target desktop: 1366×768, 1440×900 và 1920×1080; không mở rộng layout sang trang Phase 2.
-- Input dùng chung bọc icon trong wrapper `relative`, icon giữa theo trục ô, padding trái đồng nhất và autofill không đổi nền.
-- `SafeImage` dùng chung fallback icon nhà/dụng cụ khi thiếu ảnh hoặc lỗi tải; card dùng tỉ lệ 16/10 và modal/provider dùng tỉ lệ phù hợp.
-- Trang chủ: bỏ khu vực danh mục và nhà cung cấp nổi bật; không đặt ô tìm kiếm bên dưới hero. Ô tìm kiếm và điều hướng danh mục trong header vẫn được giữ. Hỗ trợ mở email `support@nhatot.vn`.
-- Trang danh mục: nút chọn nhà cung cấp mở popup đặt lịch, không mở rộng card. Popup hiển thị thông tin provider, các gói dạng card để chọn, ngày/giờ, địa chỉ và mô tả công việc; luồng gửi booking hiện có được giữ nguyên. Khách chưa đăng nhập được nhắc đăng nhập hoặc đăng ký trước khi mở form đặt lịch.
-- Popup đặt lịch dùng SafeImage, tóm tắt provider/gói, ô datetime-local theo locale Việt, trạng thái chọn gói, helper trường thiếu, khóa cuộn nền, đóng bằng X/Esc/nền.
+## Authentication
 
-## Trạng thái còn tiếp tục
+- `/register` và `/login` dùng layout hai cột trên desktop, panel xanh sát mép phải; form căn giữa cột trái với chiều rộng tối đa 480px.
+- Register xếp hai cột cho cặp Họ tên/Tên đăng nhập và Email/Số điện thoại; role card cao 68px, trạng thái chọn có viền xanh 2px và dấu tick.
+- Input cao 48px; icon nằm trong wrapper căn giữa, padding trái thống nhất; mật khẩu có nút hiện/ẩn và autofill không đổi nền.
+- Auth layout có header tối giản, tiêu đề panel, benefit cards và trust strip. Kích thước desktop tham chiếu: 1366×768, 1440×900 và 1920×1080.
 
-- Một số trang cũ vẫn dùng CSS module `styleN`; dọn toàn bộ cần từng trang chuyển sang shared Tailwind UI.
-- Admin hồ sơ và Catalog chưa đồng bộ lý do/timeline đầy đủ nếu backend chưa có trường tương ứng.
-- Playwright/axe/Lighthouse chưa có bằng chứng runtime; browser E2E vẫn nằm trong [TEST_CASES.csv](../TEST_CASES.csv).
-- Upload ảnh, dark mode, bảng account quản trị, phân trang/lọc đầy đủ và trang provider detail là phần tiếp theo.
+## Public browse và đặt lịch
+
+- Header giữ tìm kiếm và điều hướng category; landing page không lặp category/provider featured section hoặc đặt thêm ô tìm kiếm dưới hero. Email hỗ trợ mở bằng liên kết `support@nhatot.vn`.
+- Trang dịch vụ cho phép mở dialog đặt lịch, không mở rộng card. Dialog hiển thị provider/package, ngày giờ, địa chỉ và mô tả công việc; khách chưa đăng nhập được hướng dẫn đăng nhập/đăng ký trước khi đặt.
+- Dialog đặt lịch dùng `SafeImage`, tóm tắt provider/package, `datetime-local` theo locale Việt, helper cho trường thiếu và khóa cuộn nền. Có thể đóng bằng nút, Escape hoặc click nền.
+- Luồng gửi booking hiện có phải giữ nguyên; chi tiết eligibility và trạng thái xem [API reference](../API_DOCUMENTATION.md) cùng service docs.
+
+## Responsive, accessibility và trạng thái
+
+- Header có menu mobile; thiết kế responsive hiện có nhưng breakpoint/UX threshold cụ thể chưa được xác nhận thành NFR.
+- Dialog hỗ trợ thao tác đóng bằng Escape; shared controls có trạng thái focus. Mục tiêu WCAG và kiểm thử axe/Lighthouse chưa được xác nhận/chưa có bằng chứng hiện hành.
+- Một số màn hình vẫn dùng CSS Modules; shared components và tokens là cơ chế dùng chung, không có yêu cầu phải chuyển toàn bộ CSS trong đợt này.
+- Mock browser E2E và full-stack E2E với backend thật có script/project riêng. Kết quả chạy gần nhất được ghi trong [DEVELOPMENT_STATUS](../DEVELOPMENT_STATUS.md); không suy diễn thành kiểm thử accessibility.

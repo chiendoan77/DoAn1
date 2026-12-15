@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Hợp nhất tài liệu frontend
+
+- Gộp yêu cầu, kiến trúc và tích hợp API frontend vào một README; giữ UI design riêng và phân biệt chức năng hiện có với các mục chưa triển khai.
+- Rút `front-end/README.md` về cách chạy và cấu trúc thư mục; cập nhật mục lục tài liệu.
+
 ## 2026-12-16 — Chuẩn hóa API reference và hướng dẫn tích hợp
 
 - Rút API reference về route summary, OpenAPI và quy ước contract; giữ chi tiết method/schema trong OpenAPI và README của service sở hữu.
