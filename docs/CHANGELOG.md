@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Đồng bộ hướng dẫn phát triển và triển khai
+
+- Bổ sung Makefile targets, lệnh test và cách tạo JWT keys trên Linux/macOS; làm rõ biến Compose bắt buộc, placeholder và cấu hình optional integration.
+
 ## 2026-12-16 — Đồng bộ trạng thái và quyết định kiến trúc
 
 - Cập nhật inventory Maven, phạm vi shared modules, số liệu test/coverage và trạng thái full-stack E2E theo bằng chứng mới hơn.

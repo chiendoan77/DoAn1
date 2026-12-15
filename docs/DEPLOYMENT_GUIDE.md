@@ -4,16 +4,32 @@
 
 Docker Compose hiện phục vụ local development, không phải production deployment. Cần Docker Desktop đang chạy; tạo RSA keypair local theo [SECURITY.md](./SECURITY.md) trước khi bật stack. Dùng secret/key riêng cho mỗi môi trường, không commit `.env`.
 
-## Cấu hình môi trường và Secrets
+## Cấu hình môi trường và secrets
 
-Toàn bộ secret và thông tin xác thực đã được chuyển thành biến môi trường, không lưu hardcode hay mặc định không an toàn trong mã nguồn:
-- **Tệp mẫu cấu hình:** Xem tệp `.env.example` ở thư mục gốc repository. Trước khi khởi động hệ thống, tạo tệp `.env` (`cp .env.example .env`) và thay đổi toàn bộ mật khẩu, khóa bí mật.
+Toàn bộ secret và thông tin xác thực được truyền qua biến môi trường. Tạo `.env` từ `.env.example` ở repository root, thay mọi `change_me_*`, và không commit `.env`:
+
+```sh
+cp .env.example .env
+```
+
+PowerShell tương đương: `Copy-Item .env.example .env`.
+
+- **Biến bắt buộc:** Compose báo lỗi nếu thiếu biến được khai báo `${VARIABLE:?message}`. Nhóm bắt buộc gồm MySQL root/backup/recovery password, sáu `*_DB_PASSWORD`, RabbitMQ/Grafana password, cặp JWT Base64, service `*_API_KEY`, SMTP password, credential R2 backup/restore/profile-image và `BOOTSTRAP_ADMIN_PASSWORD`. `.env.example` liệt kê tên cụ thể; placeholder chỉ đủ để Compose phân tích cấu hình, không phải credential hợp lệ.
+- **Tính tùy chọn theo chức năng:** `BOOTSTRAP_ADMIN_ENABLED` mặc định `false`; password reset và Notification email cũng tắt mặc định. SMTP/R2 credentials vẫn cần giá trị không rỗng để Compose nội suy, nhưng phải là credential thật trước khi bật chức năng tương ứng. `BOOTSTRAP_ADMIN_PASSWORD` chỉ được dùng để tạo Admin khi bật bootstrap.
 - **Database (MySQL):** `MYSQL_ROOT_PASSWORD` dành cho quản trị/khởi tạo và healthcheck, không truyền vào service nghiệp vụ; sáu domain service dùng cặp biến `IDENTITY_DB_*`, `PROFILE_DB_*`, `CATALOG_DB_*`, `BOOKING_DB_*`, `REVIEW_DB_*` và `NOTIFICATION_DB_*`, mỗi tài khoản chỉ có quyền trên schema sở hữu. `MYSQL_BACKUP_USERNAME`/`MYSQL_BACKUP_PASSWORD` là credential vận hành riêng. Mặc định không cho phép root password rỗng.
 - **Message Broker & Monitoring:** `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`.
 - **JWT Keypair:** `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64` (RS256 3072-bit sinh theo hướng dẫn tại [SECURITY.md](./SECURITY.md)).
 - **Inter-Service API Keys:** Mỗi khóa bảo vệ một giao tiếp nội bộ riêng (`PROFILE_IDENTITY_API_KEY`, `CATALOG_PROFILE_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.) và phải dài ít nhất 32 ký tự. Dùng cùng một giá trị ở hai service của từng cặp, nhưng không dùng chung khóa giữa các cặp; thay toàn bộ placeholder trong `.env` trước khi chạy.
 - **Tắt Seed demo mặc định:** Hệ thống tắt mặc định toàn bộ dữ liệu mẫu / bootstrap account (`BOOTSTRAP_ADMIN_ENABLED=false`). Khi cần khởi tạo tài khoản quản trị viên cho môi trường phát triển cục bộ, bật `BOOTSTRAP_ADMIN_ENABLED=true` và cung cấp đầy đủ `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PHONE`, `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` (tối thiểu 12 ký tự) và `BOOTSTRAP_ADMIN_FULL_NAME` trong `.env`.
 - **Email:** Password reset và Notification email đều tắt mặc định. SMTP credentials và `NOTIFICATION_IDENTITY_API_KEY` chỉ đặt trong `.env`, không commit. API password reset không trả token trong response.
+
+### Tạo JWT key trên Linux/macOS
+
+Cần OpenSSL, `sh` và `make` nếu dùng target Makefile. Chạy `make keys` hoặc `sh scripts/generate-jwt-keys.sh`; script tạo RSA 3072-bit tạm thời và in hai dòng Base64 (`JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64`) ra terminal. Dán giá trị vào `.env`; script không tự sửa file. PowerShell dùng hướng dẫn trong [SECURITY.md](./SECURITY.md).
+
+## Makefile và kiểm tra cấu hình
+
+Từ repository root: `make up` build/chạy stack detached, `make logs` theo dõi log, `make down` dừng stack. Kiểm tra cấu hình trước khi chạy bằng `docker compose config -q`. Các target `make test-backend` và `make test-frontend` cùng lệnh test trực tiếp được mô tả trong [Development Guide](./DEVELOPMENT_GUIDE.md); full-stack browser test cần profile `mail` và cấu hình theo [Testing Strategy](./TESTING_STRATEGY.md).
 
 ## Thử email local với Mailpit
 
