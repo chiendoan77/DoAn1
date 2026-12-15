@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Ghi rõ OpenAPI của Backup không publish ra host
+
+- Sửa bảng OpenAPI để không chỉ dẫn `localhost:8090`; Backup chỉ nghe trong Docker network của Compose.
+
 ## 2026-12-16 — Đưa sơ đồ cấu trúc vào README
 
 - Chuyển cây source hai cấp vào README gốc, xóa tài liệu cấu trúc trùng và cập nhật các liên kết còn lại.

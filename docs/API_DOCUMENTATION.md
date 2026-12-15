@@ -6,9 +6,9 @@ Public API base URL on local Compose: `http://localhost:8080` (API Gateway). Bro
 
 ## OpenAPI and Swagger UI (development only)
 
-Backend services expose `/v3/api-docs` and `/swagger-ui/index.html` only with profile `dev`. These are loopback development URLs, not public API entry points; do not enable the profile in production.
+Backend services expose `/v3/api-docs` and `/swagger-ui/index.html` only with profile `dev`. These are development URLs, not public API entry points; do not enable the profile in production. Compose publishes service ports to the host on loopback for local debugging, except Backup, whose port remains internal to the Docker network.
 
-| Service | Local port | OpenAPI JSON | Swagger UI |
+| Service | Port | OpenAPI JSON | Swagger UI |
 |---|---:|---|---|
 | Identity | 8081 | `http://localhost:8081/v3/api-docs` | `http://localhost:8081/swagger-ui/index.html` |
 | Profile | 8085 | `http://localhost:8085/v3/api-docs` | `http://localhost:8085/swagger-ui/index.html` |
@@ -16,7 +16,7 @@ Backend services expose `/v3/api-docs` and `/swagger-ui/index.html` only with pr
 | Booking | 8083 | `http://localhost:8083/v3/api-docs` | `http://localhost:8083/swagger-ui/index.html` |
 | Review | 8088 | `http://localhost:8088/v3/api-docs` | `http://localhost:8088/swagger-ui/index.html` |
 | Notification | 8087 | `http://localhost:8087/v3/api-docs` | `http://localhost:8087/swagger-ui/index.html` |
-| Backup | 8090 | `http://localhost:8090/v3/api-docs` | `http://localhost:8090/swagger-ui/index.html` |
+| Backup | 8090 (Docker network only) | Not published to host by Compose | Not published to host by Compose |
 
 ## Route summary
 
