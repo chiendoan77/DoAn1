@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Ghi nhận hạn chế đã biết
+
+- Thêm một trang ghi rõ giới hạn API key/MySQL, Payment deferred, phạm vi full-stack E2E, coverage mới nhất, advisory frontend chưa triage và mức xác minh OpenAPI.
+- Liên kết trang từ README gốc, mục lục docs và cập nhật số liệu backend sau `mvn verify`.
+
 ## 2026-12-16 — Kiểm tra ownership schema trong CI
 
 - Thêm script quét Java/Flyway của domain services để chặn tham chiếu trực tiếp tới schema của service khác và chạy script trong Backend CI.

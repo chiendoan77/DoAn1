@@ -16,6 +16,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - [TEST_CASES.csv](./TEST_CASES.csv): danh sách testcase và trạng thái thực thi gần nhất; mỗi trạng thái có đường dẫn bằng chứng.
 - [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md): hướng triển khai dự kiến.
 - [DEVELOPMENT_STATUS.md](./DEVELOPMENT_STATUS.md): trạng thái đã kiểm kê.
+- [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md): hạn chế và rủi ro còn lại theo bằng chứng hiện tại.
 - [ROADMAP.md](./ROADMAP.md): các phase đề xuất.
 - [DECISIONS.md](./DECISIONS.md): quyết định và đề xuất kiến trúc.
 - [CHANGELOG.md](./CHANGELOG.md): lịch sử thay đổi tài liệu.
