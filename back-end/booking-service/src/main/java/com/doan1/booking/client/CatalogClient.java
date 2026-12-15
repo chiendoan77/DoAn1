@@ -1,5 +1,6 @@
 package com.doan1.booking.client;
 
+import com.doan1.booking.dto.response.CatalogCategoryResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -59,6 +60,34 @@ public class CatalogClient {
       }
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Không thể kiểm tra gói dịch vụ lúc này.");
+    } catch (RestClientException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE, "Không thể kết nối Catalog.");
+    }
+  }
+
+  public String getCategoryName(String categoryId) {
+    try {
+      CatalogCategoryResponse result =
+          restClient
+              .get()
+              .uri("/api/catalog/categories/{id}", categoryId)
+              .retrieve()
+              .body(CatalogCategoryResponse.class);
+      if (result == null
+          || !categoryId.equals(result.id())
+          || result.name() == null
+          || result.name().isBlank()) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_GATEWAY, "Catalog returned an invalid category.");
+      }
+      return result.name();
+    } catch (RestClientResponseException exception) {
+      if (exception.getStatusCode().is4xxClientError()) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh mục không còn khả dụng.");
+      }
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE, "Không thể kiểm tra danh mục lúc này.");
     } catch (RestClientException exception) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Không thể kết nối Catalog.");

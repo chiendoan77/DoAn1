@@ -5,7 +5,6 @@ import com.doan1.booking.client.ProfileClient;
 import com.doan1.booking.dto.request.CreateBookingRequest;
 import com.doan1.booking.dto.response.AdminBookingReviewContext;
 import com.doan1.booking.dto.response.BookingResponse;
-import com.doan1.booking.dto.response.MarketplaceCategoryResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
 import com.doan1.booking.dto.response.ProviderDetailsResponse;
 import com.doan1.booking.dto.response.ReviewEligibilityResponse;
@@ -61,7 +60,8 @@ public class BookingServiceImpl implements BookingService {
     PackageDetailsResponse servicePackage = catalog.getApprovedPackage(input.packageId());
     ProviderDetailsResponse provider =
         profiles.getApprovedProvider(servicePackage.categoryId(), servicePackage.providerId());
-    if (!provider.categoryIds().contains(servicePackage.categoryId())
+    if (provider.categoryIds() == null
+        || !provider.categoryIds().contains(servicePackage.categoryId())
         || !"APPROVED".equals(provider.status())) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Nhà cung cấp không phục vụ danh mục của gói.");
@@ -96,15 +96,7 @@ public class BookingServiceImpl implements BookingService {
           HttpStatus.CONFLICT, "Nhà cung cấp đã có lịch hẹn khác trong khung giờ này.");
     }
 
-    String categoryName =
-        provider.categories().stream()
-            .filter(category -> category.id().equals(servicePackage.categoryId()))
-            .map(MarketplaceCategoryResponse::name)
-            .findFirst()
-            .orElseThrow(
-                () ->
-                    new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "Danh mục không thuộc hồ sơ nhà cung cấp."));
+    String categoryName = catalog.getCategoryName(servicePackage.categoryId());
     Booking booking =
         new Booking(
             customerAccountId,

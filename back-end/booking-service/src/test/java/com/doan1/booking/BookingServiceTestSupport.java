@@ -1,5 +1,7 @@
 package com.doan1.booking;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.doan1.booking.client.CatalogClient;
@@ -55,6 +57,7 @@ abstract class BookingServiceTestSupport {
   void resetState() {
     bookings.deleteAll();
     outboxEvents.deleteAll();
+    when(catalog.getCategoryName(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
   }
 
   protected int createBookingStatus(UUID customerId, UUID packageId, OffsetDateTime scheduledAt) {

@@ -83,4 +83,33 @@ class CatalogClientContractTests {
       server.stop(0);
     }
   }
+
+  @Test
+  void readsCategoryNameFromCatalogPublicContract() throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+    server.createContext(
+        "/api/catalog/categories/cleaning",
+        exchange -> {
+          byte[] body =
+              """
+                          {"id":"cleaning","name":"Dọn dẹp nhà","description":"Dịch vụ dọn dẹp",
+                           "icon":"sparkles","displayOrder":1,"active":true}
+                          """
+                  .getBytes(StandardCharsets.UTF_8);
+          exchange.getResponseHeaders().set("Content-Type", "application/json");
+          exchange.sendResponseHeaders(200, body.length);
+          exchange.getResponseBody().write(body);
+          exchange.close();
+        });
+    server.start();
+    try {
+      String baseUrl = "http://localhost:" + server.getAddress().getPort();
+      CatalogClient client =
+          new CatalogClient(RestClient.builder(), baseUrl, "booking-catalog-key");
+
+      assertEquals("Dọn dẹp nhà", client.getCategoryName("cleaning"));
+    } finally {
+      server.stop(0);
+    }
+  }
 }
