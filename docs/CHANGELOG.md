@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Hợp nhất yêu cầu dự án
+
+- Tập trung business, functional và non-functional requirements vào `docs/requirements/README.md`; giữ `open-questions.md` và cập nhật trạng thái theo implementation hiện hành.
+- Xóa file root trùng lặp; cập nhật link trong mục lục sang `docs/requirements/README.md`.
+
 ## 2026-12-16 — Loại tài liệu service không tồn tại
 
 - Chuyển yêu cầu và ràng buộc payment còn giá trị thành mục kế hoạch deferred trong Roadmap; loại hai thư mục tài liệu Payment/Marketplace khỏi danh sách service.

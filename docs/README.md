@@ -6,7 +6,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 
 - [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md): cây thư mục và phân cấp source code đang có trong repository.
 - [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md): mục tiêu và hiện trạng repository.
-- [REQUIREMENTS.md](./REQUIREMENTS.md): yêu cầu tổng hợp và trạng thái xác nhận.
+- [requirements/README.md](./requirements/README.md): yêu cầu tổng hợp, phạm vi đã xác nhận và trạng thái triển khai.
 - [ARCHITECTURE.md](./ARCHITECTURE.md): kiến trúc và trạng thái triển khai hiện tại.
 - [SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md): luồng và thành phần ở mức hệ thống.
 - [DATABASE_DESIGN.md](./DATABASE_DESIGN.md): schema hiện tại và giới hạn migration.

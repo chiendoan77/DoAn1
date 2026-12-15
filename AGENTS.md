@@ -14,7 +14,7 @@ Choose the relevant references; do not read all of them automatically:
 
 | Change scope | Read next |
 |---|---|
-| Backend business behavior | Owning service's `README.md` and `REQUIREMENTS.md`; then relevant source/tests. |
+| Backend business behavior | Owning service's `README.md`; then relevant source/tests. |
 | API contract | Owning service's `API.md`, controller/DTO and callers/clients. |
 | Database or migration | Owning service's `DATABASE.md`, migrations/entities/repositories and migration tests. |
 | Cross-service workflow or new boundary | Relevant `docs/DECISIONS.md`, `docs/ARCHITECTURE.md` or one matching file under `docs/architecture/`; inspect each involved service's API/client/event code. |

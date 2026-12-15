@@ -40,9 +40,9 @@ Client bên ngoài kết nối qua API Gateway, không gọi trực tiếp micro
 Endpoint catalog:
 
 - [Tổng quan API và bảng endpoint](docs/API_DOCUMENTATION.md)
-- [Identity](docs/services/identity-access/API.md) · [Profile](docs/services/profile/API.md) · [Catalog](docs/services/catalog/API.md)
-- [Booking](docs/services/booking/API.md) · [Review](docs/services/review/API.md) · [Notification](docs/services/notification/API.md)
-- [API Gateway](docs/services/api-gateway/API.md) · [Marketplace migration APIs](docs/services/marketplace/API.md) · [Payment](docs/services/payment/API.md)
+- [Identity](docs/services/identity-access/README.md) · [Profile](docs/services/profile/README.md) · [Catalog](docs/services/catalog/README.md)
+- [Booking](docs/services/booking/README.md) · [Review](docs/services/review/README.md) · [Notification](docs/services/notification/README.md)
+- [API Gateway](docs/services/api-gateway/README.md)
 
 Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không phải API tích hợp client. Payment hiện chưa có API giao dịch; không gửi thông tin thẻ hoặc giả lập thanh toán thành công qua endpoint không tồn tại.
 
@@ -57,7 +57,7 @@ Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không p
 ## Tài liệu
 
 - [Mục lục tài liệu](docs/README.md)
-- [Tổng quan dự án](docs/PROJECT_OVERVIEW.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Yêu cầu](docs/REQUIREMENTS.md)
+- [Tổng quan dự án](docs/PROJECT_OVERVIEW.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Yêu cầu](docs/requirements/README.md)
 - [Sơ đồ cấu trúc source](docs/PROJECT_STRUCTURE.md) · [Database](docs/DATABASE_DESIGN.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
 - [Changelog](docs/CHANGELOG.md) · [Open questions](docs/requirements/open-questions.md)
 - [Database backup và PITR](docs/BACKUP_RECOVERY.md)
