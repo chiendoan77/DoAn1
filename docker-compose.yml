@@ -1,6 +1,6 @@
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:8.0.46
     restart: unless-stopped
     mem_limit: 768m
     command:
@@ -45,7 +45,7 @@ services:
       - backend
 
   mysql-recovery:
-    image: mysql:8.0
+    image: mysql:8.0.46
     restart: unless-stopped
     mem_limit: 512m
     command:
@@ -75,7 +75,7 @@ services:
       - backend
 
   rabbitmq:
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:3.13.7-management-alpine
     restart: unless-stopped
     mem_limit: 320m
     environment:
@@ -532,7 +532,7 @@ services:
       - backend
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.27.5-alpine
     restart: unless-stopped
     mem_limit: 128m
     profiles:

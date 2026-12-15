@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Ghim phiên bản image hạ tầng
+
+- Ghim MySQL, RabbitMQ và Nginx ở phiên bản patch cụ thể; đã pull thử cả ba tag thành công.
+
 ## 2026-12-16 — Chuẩn hóa xác thực API key nội bộ
 
 - Gom so sánh `X-Service-Api-Key` vào `security-common`, từ chối key thiếu/rỗng và giữ nguyên status cùng ngưỡng cấu hình hiện có.
