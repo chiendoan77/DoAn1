@@ -1,10 +1,14 @@
-> `AGENTS.md` chứa hướng dẫn dành cho AI agent, không phải tài liệu sản phẩm.
+> [AGENTS.md](AGENTS.md) là hướng dẫn dành cho AI agent, không phải tài liệu sản phẩm.
 
-# Nhà Tốt — nền tảng đặt lịch dịch vụ
+# Nhà Tốt
 
-Website kết nối khách hàng với nhà cung cấp dịch vụ dọn dẹp và sửa chữa. Repository hiện gồm frontend Next.js, API Gateway và các backend service Spring Boot; phạm vi đã triển khai, chưa triển khai và cần xác minh được ghi riêng trong tài liệu trạng thái.
+Nhà Tốt là nền tảng web giúp khách hàng tìm package dọn dẹp/sửa chữa và đặt lịch với nhà cung cấp. Admin xử lý kiểm duyệt theo service sở hữu workflow; frontend dùng Next.js, backend dùng Java/Spring Boot, MySQL và RabbitMQ.
 
-> Đây là README hướng dẫn sử dụng repository. Không dùng README này thay cho đặc tả; chọn tài liệu chi tiết ở mục **Tài liệu**.
+## Ảnh giao diện
+
+| Trang chủ | Duyệt dịch vụ |
+|---|---|
+| ![Trang chủ](docs/screenshots/home.png) | ![Duyệt dịch vụ](docs/screenshots/service-category.png) |
 
 ## Cấu trúc repository
 
@@ -19,62 +23,52 @@ DoAn1/
 └── Makefile
 ```
 
-## Bắt đầu
+## Kiến trúc
 
-Các lệnh tiện ích ở root: `make up`, `make down`, `make logs`, `make test-backend`, `make test-frontend`, `make lint` và `make keys`.
+```mermaid
+flowchart LR
+    Browser --> Web["Next.js UI + BFF"] --> Gateway["API Gateway"]
+    Gateway --> Domain["Identity · Profile · Catalog · Booking · Review · Notification"]
+    Gateway --> Backup
+    Domain --> MySQL["MySQL: schema riêng theo service"]
+    Outbox["Catalog · Profile · Booking · Review"] --> RabbitMQ --> Notification
+    RabbitMQ --> Profile
+    Backup --> Recovery["MySQL recovery"]
+    Backup --> R2["R2 storage"]
+```
 
-### Chạy toàn bộ ứng dụng
+## Services
 
-Yêu cầu Docker Desktop đang chạy. Tạo khóa RS256 dùng riêng cho local trước khi khởi động, sau đó làm theo [Hướng dẫn triển khai local](docs/DEPLOYMENT_GUIDE.md). Hướng dẫn này có lệnh khởi động, kiểm tra trạng thái, xem log, dừng stack và cấu hình port.
+| Thành phần | Cổng local | Trách nhiệm |
+|---|---:|---|
+| Frontend | 3000 | Giao diện và BFF |
+| API Gateway | 8080 | Điểm vào API, routing và xác minh JWT |
+| Identity | 8081 | Tài khoản, role và phiên đăng nhập |
+| Booking | 8083 | Đặt lịch, trạng thái và snapshot |
+| Profile | 8085 | Hồ sơ customer/provider và rating projection |
+| Catalog | 8086 | Category, package và moderation |
+| Notification | 8087 | Inbox và xử lý domain events |
+| Review | 8088 | Review, chỉnh sửa và moderation |
+| Backup | 8090 (nội bộ) | Backup, archive và phục hồi PITR |
 
-Ứng dụng local:
+Các host port của ứng dụng chỉ bind loopback trong Compose; Backup không publish port ra host. MySQL/RabbitMQ không phải public API. Gateway là điểm vào HTTP cho client.
 
-| Thành phần | URL |
-|---|---|
-| Frontend | `http://localhost:3000` |
-| API Gateway (điểm vào API) | `http://localhost:8080` |
-| Prometheus | `http://localhost:9090` |
-| Grafana | `http://localhost:3001` |
-| Jaeger | `http://localhost:16686` |
+## Chạy nhanh
 
-MySQL, RabbitMQ và các cổng service chỉ bind vào loopback trong Compose để hỗ trợ phát triển local; không public các cổng này ra Internet.
+Linux/macOS hoặc Git Bash/WSL:
 
-### Phát triển và kiểm thử
+```sh
+cp .env.example .env
+make keys
+# Dán hai dòng khóa vào .env và thay mọi giá trị change_me_*.
+docker compose up --build
+```
 
-- [Hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md): công cụ, lệnh build/test, chạy frontend/backend và quy trình thay đổi.
-- [Chiến lược kiểm thử](docs/TESTING_STRATEGY.md): phạm vi, tầng kiểm thử và các giới hạn hiện tại.
-- [CSV trạng thái testcase](docs/TEST_CASES.csv): kịch bản, kết quả gần nhất, bằng chứng và test còn chưa chạy.
-- [Hướng dẫn tạo khóa và cấu hình bảo mật local](docs/SECURITY.md).
-
-## Tích hợp API
-
-Client bên ngoài kết nối qua API Gateway, không gọi trực tiếp microservice. Local base URL là `http://localhost:8080`; khi triển khai, dùng domain HTTPS do reverse proxy/API Gateway công bố. Xem [Hướng dẫn tích hợp API bên ngoài](docs/API_INTEGRATION_GUIDE.md) để biết base URL, đăng nhập, Bearer token, request examples, quyền và luồng nghiệp vụ.
-
-Endpoint catalog:
-
-- [Tổng quan API và bảng endpoint](docs/API_DOCUMENTATION.md)
-- [Identity](docs/services/identity-access/README.md) · [Profile](docs/services/profile/README.md) · [Catalog](docs/services/catalog/README.md)
-- [Booking](docs/services/booking/README.md) · [Review](docs/services/review/README.md) · [Notification](docs/services/notification/README.md)
-- [API Gateway](docs/services/api-gateway/README.md)
-
-Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không phải API tích hợp client. Payment hiện chưa có API giao dịch; không gửi thông tin thẻ hoặc giả lập thanh toán thành công qua endpoint không tồn tại.
-
-## Phạm vi hiện tại
-
-- Identity phát JWT RS256; refresh token có rotation/revoke.
-- Profile sở hữu hồ sơ khách hàng/nhà cung cấp; Catalog sở hữu danh mục và gói dịch vụ.
-- Booking lưu snapshot gói/giá; Booking và Review dùng outbox events.
-- Review là service riêng; Notification lưu thông báo in-app.
-- Payment lifecycle/saga bị hoãn; slot timezone/boundaries, complaint workflow, production email và push/SMS còn mở. Pact chưa được áp dụng; mock và full-stack browser E2E đã có bằng chứng. Xem [trạng thái phát triển](docs/DEVELOPMENT_STATUS.md) và [các quyết định](docs/DECISIONS.md).
+Trên PowerShell, xem cách tạo JWT key trong [hướng dẫn bảo mật](docs/SECURITY.md). Không commit `.env`; cấu hình này chỉ dành cho local development.
 
 ## Tài liệu
 
-- [Mục lục tài liệu](docs/README.md)
-- [Kiến trúc và tổng quan](docs/ARCHITECTURE.md) · [Yêu cầu](docs/requirements/README.md)
-- [Database](docs/database/database-overview.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
-- [Changelog](docs/CHANGELOG.md) · [Open questions](docs/requirements/open-questions.md)
-- [Database backup và PITR](docs/BACKUP_RECOVERY.md)
-
-README và tài liệu mô tả trạng thái quan sát được; một endpoint hoặc cấu hình tồn tại không tự chứng minh toàn bộ workflow đã được kiểm thử.
-
-Giấy phép: [MIT](LICENSE).
+- [Mục lục tài liệu](docs/README.md) · [Trạng thái hiện tại](docs/DEVELOPMENT_STATUS.md)
+- [API reference](docs/API_DOCUMENTATION.md) · [Hướng dẫn tích hợp API](docs/API_INTEGRATION_GUIDE.md)
+- [Hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md) · [Hướng dẫn triển khai](docs/DEPLOYMENT_GUIDE.md)
+- [Giấy phép MIT](LICENSE)

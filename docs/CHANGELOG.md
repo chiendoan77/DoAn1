@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Viết gọn README gốc
+
+- Tập trung mô tả dự án, ảnh giao diện, kiến trúc, service/port, quick start và liên kết tài liệu; phạm vi thực hiện tiếp tục được theo dõi trong Development Status.
+
 ## 2026-12-16 — Ghi rõ OpenAPI của Backup không publish ra host
 
 - Sửa bảng OpenAPI để không chỉ dẫn `localhost:8090`; Backup chỉ nghe trong Docker network của Compose.
