@@ -1,4 +1,4 @@
-package com.doan1.profile.event;
+package com.doan1.events;
 
 import java.util.UUID;
 

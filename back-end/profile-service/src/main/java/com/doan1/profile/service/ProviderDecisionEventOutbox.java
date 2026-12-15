@@ -1,7 +1,7 @@
 package com.doan1.profile.service;
 
 import com.doan1.profile.entity.ProfileOutboxEvent;
-import com.doan1.profile.event.ProviderDecisionEvent;
+import com.doan1.events.ProviderDecisionEvent;
 import com.doan1.profile.repository.ProfileOutboxEventRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;

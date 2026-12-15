@@ -1,4 +1,4 @@
-package com.doan1.notification.event;
+package com.doan1.events;
 
 import java.time.Instant;
 import java.util.UUID;

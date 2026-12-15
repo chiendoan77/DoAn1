@@ -1,7 +1,7 @@
 package com.doan1.notification;
 
+import com.doan1.events.BookingCancelledEvent;
 import com.doan1.notification.event.BookingCancelledConsumer;
-import com.doan1.notification.event.BookingCancelledEvent;
 import com.doan1.notification.service.NotificationService;
 import org.junit.jupiter.api.Test;
 

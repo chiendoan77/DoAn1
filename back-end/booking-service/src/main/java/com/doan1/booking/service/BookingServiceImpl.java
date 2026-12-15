@@ -1,5 +1,7 @@
 package com.doan1.booking.service;
 
+import com.doan1.events.BookingCancelledEvent;
+import com.doan1.events.BookingCompletedEvent;
 import com.doan1.booking.client.ProfileClient;
 import com.doan1.booking.client.CatalogClient;
 import com.doan1.booking.dto.request.CreateBookingRequest;
@@ -239,17 +241,6 @@ public class BookingServiceImpl implements BookingService {
         }
     }
 
-    private record BookingCancelledEvent(
-            UUID eventId,
-            String eventType,
-            UUID bookingId,
-            UUID customerAccountId,
-            UUID providerAccountId,
-            String cancelledByRole,
-            String reason,
-            Instant cancelledAt) {
-    }
-
     private void writeCompletedEvent(Booking booking) {
         UUID eventId = UUID.randomUUID();
         try {
@@ -261,17 +252,6 @@ public class BookingServiceImpl implements BookingService {
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Could not serialize BookingCompleted event.", exception);
         }
-    }
-
-    private record BookingCompletedEvent(
-            UUID eventId,
-            String eventType,
-            UUID bookingId,
-            UUID customerAccountId,
-            UUID providerAccountId,
-            String customerName,
-            String providerName,
-            String packageName) {
     }
 
     @Override

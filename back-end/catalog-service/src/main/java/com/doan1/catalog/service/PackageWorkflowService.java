@@ -1,5 +1,6 @@
 package com.doan1.catalog.service;
 
+import com.doan1.events.PackageEvent;
 import com.doan1.catalog.dto.request.CreatePackageRequest;
 import com.doan1.catalog.dto.request.RejectPackageRequest;
 import com.doan1.catalog.dto.request.UpdatePackageRequest;
@@ -355,7 +356,7 @@ public class PackageWorkflowService {
 
     private void writeEvent(String eventType, ServicePackage servicePackage, UUID adminId, String reason) {
         UUID eventId = UUID.randomUUID();
-        OutboxPayload payload = new OutboxPayload(
+        PackageEvent payload = new PackageEvent(
                 eventId, eventType, servicePackage.getId(), servicePackage.getProviderId(),
                 adminId, reason, Instant.now());
         try {
@@ -372,13 +373,4 @@ public class PackageWorkflowService {
         return "catalog.package." + eventName;
     }
 
-    private record OutboxPayload(
-            UUID eventId,
-            String eventType,
-            UUID packageId,
-            UUID providerId,
-            UUID adminId,
-            String reason,
-            Instant occurredAt) {
-    }
 }

@@ -1,6 +1,6 @@
 package com.doan1.notification;
 
-import com.doan1.notification.event.ProviderDecisionEvent;
+import com.doan1.events.ProviderDecisionEvent;
 import com.doan1.notification.event.ProviderEventConsumer;
 import com.doan1.notification.service.NotificationService;
 import org.junit.jupiter.api.Test;

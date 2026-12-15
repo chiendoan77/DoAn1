@@ -1,5 +1,6 @@
 package com.doan1.review.service;
 
+import com.doan1.events.ReviewSubmittedEvent;
 import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.ReviewEligibility;
 import com.doan1.review.dto.ReviewResponse;
@@ -142,7 +143,4 @@ public class ReviewService {
                 review.getUpdatedAt(), review.getCreatedAt());
     }
 
-    private record ReviewSubmittedEvent(
-            UUID eventId, String eventType, UUID reviewId, UUID targetId, String targetRole, int rating, Instant occurredAt) {
-    }
 }

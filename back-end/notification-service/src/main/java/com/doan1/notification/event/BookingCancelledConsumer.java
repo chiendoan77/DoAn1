@@ -1,5 +1,6 @@
 package com.doan1.notification.event;
 
+import com.doan1.events.BookingCancelledEvent;
 import com.doan1.notification.service.NotificationService;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;

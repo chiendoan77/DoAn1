@@ -1,5 +1,6 @@
 package com.doan1.profile.event;
 
+import com.doan1.events.ReviewSubmittedEvent;
 import com.doan1.profile.service.ProfileService;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
@@ -21,13 +22,4 @@ public class ReviewSubmittedConsumer {
         }
     }
 
-    public record ReviewSubmittedEvent(
-            java.util.UUID eventId,
-            String eventType,
-            java.util.UUID reviewId,
-            java.util.UUID targetId,
-            String targetRole,
-            int rating,
-            java.time.Instant occurredAt) {
-    }
 }
