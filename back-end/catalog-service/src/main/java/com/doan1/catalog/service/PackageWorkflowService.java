@@ -1,12 +1,12 @@
 package com.doan1.catalog.service;
 
+import com.doan1.api.PageResponse;
 import com.doan1.events.PackageEvent;
 import com.doan1.catalog.dto.request.CreatePackageRequest;
 import com.doan1.catalog.dto.request.RejectPackageRequest;
 import com.doan1.catalog.dto.request.UpdatePackageRequest;
 import com.doan1.catalog.dto.response.HistoryResponse;
 import com.doan1.catalog.dto.response.PackageResponse;
-import com.doan1.catalog.dto.response.PageResponse;
 import com.doan1.catalog.entity.Category;
 import com.doan1.catalog.entity.OutboxEvent;
 import com.doan1.catalog.entity.PackageHistory;

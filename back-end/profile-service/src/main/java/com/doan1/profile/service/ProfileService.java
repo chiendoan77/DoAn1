@@ -1,18 +1,16 @@
 package com.doan1.profile.service;
 
+import com.doan1.api.PageResponse;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
 import com.doan1.profile.dto.request.ProviderDecisionRequest;
 import com.doan1.profile.dto.request.CustomerProfileRequest;
 import com.doan1.profile.dto.request.ProviderCategoryDecisionRequest;
 import com.doan1.profile.dto.request.ProviderCategoryRegistrationRequest;
-import com.doan1.profile.dto.response.AdminProviderPageResponse;
 import com.doan1.profile.dto.response.AdminProviderResponse;
-import com.doan1.profile.dto.response.CategoryRequestPageResponse;
 import com.doan1.profile.dto.response.CategoryRequestResponse;
 import com.doan1.profile.dto.response.CategoryResponse;
 import com.doan1.profile.dto.response.InternalProviderResponse;
 import com.doan1.profile.dto.response.ProviderEligibilityResponse;
-import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.client.CatalogCategoryClient;
@@ -93,12 +91,12 @@ public class ProfileService {
         return providerPage(categoryId, 0, limit).content();
     }
 
-    public ProviderPageResponse providerPage(String categoryId, int page, int limit) {
+    public PageResponse<ProviderResponse> providerPage(String categoryId, int page, int limit) {
         catalogCategories.requireActiveCategory(normalizeCategory(categoryId));
         Page<ProviderProfile> result = providers.findPublicByCategory(
                 normalizeCategory(categoryId), ProviderCategoryStatus.APPROVED, ProviderStatus.APPROVED,
                 PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE))));
-        return new ProviderPageResponse(
+        return new PageResponse<>(
                 result.getContent().stream().map(ProfileMapper::toResponse).toList(),
                 result.getTotalElements(),
                 result.getTotalPages(),
@@ -106,7 +104,7 @@ public class ProfileService {
                 result.getNumber());
     }
 
-    public ProviderPageResponse searchProviders(String categoryId, String q, Double minRating, String sort, int page, int limit) {
+    public PageResponse<ProviderResponse> searchProviders(String categoryId, String q, Double minRating, String sort, int page, int limit) {
         String normalizedCategory = categoryId != null && !categoryId.isBlank() ? normalizeCategory(categoryId) : null;
         if (normalizedCategory != null) {
             catalogCategories.requireActiveCategory(normalizedCategory);
@@ -124,7 +122,7 @@ public class ProfileService {
         Page<ProviderProfile> result = providers.searchPublicProviders(
                 normalizedCategory, ProviderCategoryStatus.APPROVED, query, minRating, ProviderStatus.APPROVED,
                   PageRequest.of(Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE)), providerSort));
-        return new ProviderPageResponse(
+        return new PageResponse<>(
                 result.getContent().stream().map(ProfileMapper::toResponse).toList(),
                 result.getTotalElements(),
                 result.getTotalPages(),
@@ -231,10 +229,10 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
-    public CategoryRequestPageResponse categoryRequests(ProviderCategoryStatus status, int page, int size) {
+    public PageResponse<CategoryRequestResponse> categoryRequests(ProviderCategoryStatus status, int page, int size) {
         Page<CategoryRequestResponse> result = providers.findCategoryRequests(
                 status, PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100))));
-        return new CategoryRequestPageResponse(result.getContent(), result.getTotalElements(),
+        return new PageResponse<>(result.getContent(), result.getTotalElements(),
                 result.getTotalPages(), result.getSize(), result.getNumber());
     }
 
@@ -275,7 +273,7 @@ public class ProfileService {
     }
 
     @Transactional(readOnly = true)
-    public AdminProviderPageResponse adminProviders(int page, int size) {
+    public PageResponse<AdminProviderResponse> adminProviders(int page, int size) {
         Page<ProviderProfile> result = providers.findAll(PageRequest.of(
                 Math.max(0, page), Math.max(1, Math.min(size, 100)), Sort.by("fullName").ascending()));
         List<AdminProviderResponse> content = result.getContent().stream().map(profile -> {
@@ -285,7 +283,7 @@ public class ProfileService {
                     provider.status(), profile.isSuspended(), provider.rating(), provider.reviewCount(),
                     provider.rejectionReason());
         }).toList();
-        return new AdminProviderPageResponse(content, result.getTotalElements(), result.getTotalPages(),
+        return new PageResponse<>(content, result.getTotalElements(), result.getTotalPages(),
                 result.getSize(), result.getNumber());
     }
 

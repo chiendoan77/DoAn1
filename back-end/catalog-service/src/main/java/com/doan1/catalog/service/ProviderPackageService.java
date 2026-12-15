@@ -1,10 +1,10 @@
 package com.doan1.catalog.service;
 
+import com.doan1.api.PageResponse;
 import com.doan1.catalog.client.ProviderEligibilityClient;
 import com.doan1.catalog.dto.request.CreatePackageRequest;
 import com.doan1.catalog.dto.request.UpdatePackageRequest;
 import com.doan1.catalog.dto.response.PackageResponse;
-import com.doan1.catalog.dto.response.PageResponse;
 import com.doan1.catalog.enums.PackageStatus;
 import org.springframework.stereotype.Service;
 

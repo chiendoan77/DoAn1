@@ -12,6 +12,7 @@
     <artifactId>profile-service</artifactId>
     <name>profile-service</name>
     <dependencies>
+        <dependency><groupId>com.doan1</groupId><artifactId>api-common</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.doan1</groupId><artifactId>common-client</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.doan1</groupId><artifactId>events-common</artifactId><version>${project.version}</version></dependency>
         <dependency><groupId>com.doan1</groupId><artifactId>security-common</artifactId><version>${project.version}</version></dependency>

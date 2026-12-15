@@ -1,16 +1,16 @@
 package com.doan1.profile.controller;
 
+import com.doan1.api.PageResponse;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
 import com.doan1.profile.dto.request.ProviderDecisionRequest;
 import com.doan1.profile.dto.request.ProviderCategoryDecisionRequest;
 import com.doan1.profile.dto.request.ProviderCategoryRegistrationRequest;
 import com.doan1.profile.dto.request.CustomerProfileRequest;
 import com.doan1.profile.dto.response.CategoryResponse;
-import com.doan1.profile.dto.response.AdminProviderPageResponse;
-import com.doan1.profile.dto.response.ProviderPageResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.dto.response.OwnProviderProfileResponse;
-import com.doan1.profile.dto.response.CategoryRequestPageResponse;
+import com.doan1.profile.dto.response.AdminProviderResponse;
+import com.doan1.profile.dto.response.CategoryRequestResponse;
 import com.doan1.profile.dto.response.ProfileImageUploadResponse;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.profile.service.ProfileService;
@@ -64,14 +64,14 @@ public class ProfileController {
     }
 
     @GetMapping("/services/{categoryId}/providers/page")
-    public ProviderPageResponse providerPage(@PathVariable String categoryId,
+    public PageResponse<ProviderResponse> providerPage(@PathVariable String categoryId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int limit) {
         return profiles.providerPage(categoryId, page, limit);
     }
 
     @GetMapping("/services/providers/search")
-    public ProviderPageResponse searchProviders(
+    public PageResponse<ProviderResponse> searchProviders(
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Double minRating,
@@ -133,7 +133,7 @@ public class ProfileController {
     }
 
     @GetMapping("/admin/providers")
-    public AdminProviderPageResponse adminProviders(HttpServletRequest request,
+    public PageResponse<AdminProviderResponse> adminProviders(HttpServletRequest request,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         principals.requireRole(request, "ADMIN");
@@ -141,7 +141,7 @@ public class ProfileController {
     }
 
     @GetMapping("/admin/providers/category-requests")
-    public CategoryRequestPageResponse categoryRequests(HttpServletRequest request,
+    public PageResponse<CategoryRequestResponse> categoryRequests(HttpServletRequest request,
             @RequestParam(defaultValue = "PENDING") ProviderCategoryStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {

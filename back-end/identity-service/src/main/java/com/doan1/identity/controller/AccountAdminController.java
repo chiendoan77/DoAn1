@@ -1,7 +1,7 @@
 package com.doan1.identity.controller;
 
+import com.doan1.api.PageResponse;
 import com.doan1.identity.dto.request.AccountStatusRequest;
-import com.doan1.identity.dto.response.AdminAccountPageResponse;
 import com.doan1.identity.dto.response.AdminAccountResponse;
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.entity.AccountStatusHistory;
@@ -43,13 +43,13 @@ public class AccountAdminController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public AdminAccountPageResponse listAccounts(HttpServletRequest request,
+    public PageResponse<AdminAccountResponse> listAccounts(HttpServletRequest request,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         requireAdmin(request);
         Page<Account> result = accounts.findAll(PageRequest.of(
                 Math.max(0, page), Math.max(1, Math.min(size, 100)), Sort.by(Sort.Direction.DESC, "createdAt")));
-        return new AdminAccountPageResponse(
+        return new PageResponse<>(
                 result.getContent().stream().map(account -> new AdminAccountResponse(
                         account.getId(), account.getEmail(), account.getPhoneNumber(), account.getUsername(),
                         account.getFullName(), account.getRole(), account.getStatus(), account.getCreatedAt())).toList(),

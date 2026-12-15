@@ -1,8 +1,8 @@
 package com.doan1.catalog.controller.publicapi;
 
 import com.doan1.catalog.dto.response.CategoryResponse;
+import com.doan1.api.PageResponse;
 import com.doan1.catalog.dto.response.PackageResponse;
-import com.doan1.catalog.dto.response.PageResponse;
 import com.doan1.catalog.service.CategoryService;
 import com.doan1.catalog.service.PackageWorkflowService;
 import jakarta.validation.constraints.DecimalMin;
