@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Chuẩn hóa báo cáo bảo mật và CI badges
+
+- Thêm chính sách báo cáo lỗ hổng ở root với phạm vi hỗ trợ rõ ràng; thêm badge Backend CI và Frontend/Docker CI vào README.
+- Giữ hai ảnh giao diện hiện có trong README.
+
 ## 2026-12-16 — Ghi nhận hạn chế đã biết
 
 - Thêm một trang ghi rõ giới hạn API key/MySQL, Payment deferred, phạm vi full-stack E2E, coverage mới nhất, advisory frontend chưa triage và mức xác minh OpenAPI.

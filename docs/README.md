@@ -11,6 +11,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - [API_DOCUMENTATION.md](./API_DOCUMENTATION.md): route summary, OpenAPI và quy ước contract hiện hành.
 - [API_INTEGRATION_GUIDE.md](./API_INTEGRATION_GUIDE.md): cách client bên ngoài kết nối Gateway, xác thực và gọi API qua ví dụ.
 - [SECURITY.md](./SECURITY.md): baseline bảo mật đề xuất.
+- [Security Policy](../SECURITY.md): cách báo cáo lỗ hổng và nhánh/phiên bản được hỗ trợ.
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md): quy trình phát triển.
 - [TESTING_STRATEGY.md](./TESTING_STRATEGY.md): chiến lược kiểm thử.
 - [TEST_CASES.csv](./TEST_CASES.csv): danh sách testcase và trạng thái thực thi gần nhất; mỗi trạng thái có đường dẫn bằng chứng.

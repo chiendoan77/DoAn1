@@ -2,6 +2,9 @@
 
 # Nhà Tốt
 
+[![Backend CI](https://github.com/chiendoan77/DoAn1/actions/workflows/backend.yml/badge.svg?branch=main)](https://github.com/chiendoan77/DoAn1/actions/workflows/backend.yml)
+[![Frontend and Docker CI](https://github.com/chiendoan77/DoAn1/actions/workflows/frontend-and-docker.yml/badge.svg?branch=main)](https://github.com/chiendoan77/DoAn1/actions/workflows/frontend-and-docker.yml)
+
 Nhà Tốt là nền tảng web giúp khách hàng tìm package dọn dẹp/sửa chữa và đặt lịch với nhà cung cấp. Admin xử lý kiểm duyệt theo service sở hữu workflow; frontend dùng Next.js, backend dùng Java/Spring Boot, MySQL và RabbitMQ.
 
 ## Ảnh giao diện
@@ -69,6 +72,7 @@ Trên PowerShell, xem cách tạo JWT key trong [hướng dẫn bảo mật](doc
 ## Tài liệu
 
 - [Đóng góp](CONTRIBUTING.md) · [Mục lục tài liệu](docs/README.md) · [Trạng thái hiện tại](docs/DEVELOPMENT_STATUS.md) · [Hạn chế đã biết](docs/KNOWN_LIMITATIONS.md)
+- [Security policy](SECURITY.md) · [Hướng dẫn bảo mật](docs/SECURITY.md)
 - [API reference](docs/API_DOCUMENTATION.md) · [Hướng dẫn tích hợp API](docs/API_INTEGRATION_GUIDE.md)
 - [Hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md) · [Hướng dẫn triển khai](docs/DEPLOYMENT_GUIDE.md)
 - [Giấy phép MIT](LICENSE)
