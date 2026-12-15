@@ -1,5 +1,6 @@
 package com.doan1.notification.config;
 
+import com.doan1.outbox.RabbitEventsConfiguration;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
@@ -12,13 +13,12 @@ import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
 import org.springframework.amqp.rabbit.config.RetryInterceptorBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.retry.interceptor.RetryOperationsInterceptor;
 
 @Configuration
+@Import(RabbitEventsConfiguration.class)
 public class RabbitConfiguration {
-    @Bean
-    TopicExchange eventsExchange() { return new TopicExchange("doan1.events", true, false); }
-
     @Bean
     TopicExchange deadLetterExchange() { return new TopicExchange("doan1.events.dlx", true, false); }
 
