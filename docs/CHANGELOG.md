@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Thêm hướng dẫn đóng góp và template PR
+
+- Chuẩn hóa nhánh, Conventional Commits, lệnh test trước PR và checklist bảo vệ service ownership/secrets.
+
 ## 2026-12-16 — Nén lossless ảnh screenshots
 
 - Nén lại IDAT cho 7/15 ảnh PNG khi kích thước giảm; kiểm tra CRC và xác nhận pixel stream/metadata không đổi. Tổng dung lượng giảm 111,630 byte.

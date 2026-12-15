@@ -68,7 +68,7 @@ Trên PowerShell, xem cách tạo JWT key trong [hướng dẫn bảo mật](doc
 
 ## Tài liệu
 
-- [Mục lục tài liệu](docs/README.md) · [Trạng thái hiện tại](docs/DEVELOPMENT_STATUS.md)
+- [Đóng góp](CONTRIBUTING.md) · [Mục lục tài liệu](docs/README.md) · [Trạng thái hiện tại](docs/DEVELOPMENT_STATUS.md)
 - [API reference](docs/API_DOCUMENTATION.md) · [Hướng dẫn tích hợp API](docs/API_INTEGRATION_GUIDE.md)
 - [Hướng dẫn phát triển](docs/DEVELOPMENT_GUIDE.md) · [Hướng dẫn triển khai](docs/DEPLOYMENT_GUIDE.md)
 - [Giấy phép MIT](LICENSE)
