@@ -8,8 +8,8 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - [requirements/README.md](./requirements/README.md): yêu cầu tổng hợp, phạm vi đã xác nhận và trạng thái triển khai.
 - [ARCHITECTURE.md](./ARCHITECTURE.md): kiến trúc và trạng thái triển khai hiện tại.
 - [database/database-overview.md](./database/database-overview.md): server/schema inventory và giới hạn migration.
-- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md): API đã triển khai và phần còn dự kiến.
-- [API_INTEGRATION_GUIDE.md](./API_INTEGRATION_GUIDE.md): cách client bên ngoài kết nối Gateway, xác thực, gọi endpoint và các giới hạn network.
+- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md): route summary, OpenAPI và quy ước contract hiện hành.
+- [API_INTEGRATION_GUIDE.md](./API_INTEGRATION_GUIDE.md): cách client bên ngoài kết nối Gateway, xác thực và gọi API qua ví dụ.
 - [SECURITY.md](./SECURITY.md): baseline bảo mật đề xuất.
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md): quy trình phát triển.
 - [TESTING_STRATEGY.md](./TESTING_STRATEGY.md): chiến lược kiểm thử.

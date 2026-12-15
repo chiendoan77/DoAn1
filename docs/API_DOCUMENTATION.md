@@ -1,18 +1,14 @@
 # API reference
 
-## Quy ước
+## Entry point
 
-- Public API entry point là API Gateway. Local base URL: `http://localhost:8080`; mọi path dưới đây được nối sau base URL.
-- Browser app gọi Next.js BFF; client/service bên ngoài gọi Gateway, không gọi trực tiếp microservice.
-- JSON request dùng `Content-Type: application/json`. API cần đăng nhập dùng `Authorization: Bearer <accessToken>`; service xác minh role và quyền sở hữu.
-- Path `/internal/**` là server-to-server only, không được expose qua Gateway. Payment lifecycle/API chưa được triển khai và không có route qua Gateway.
-- API hiện chưa có version prefix `/v1`. Thay đổi contract phải được cập nhật ở API docs của service sở hữu.
+Public API base URL on local Compose: `http://localhost:8080` (API Gateway). Browser UI uses the Next.js BFF; external clients call Gateway, not service ports. Paths are not versioned with `/v1`. Gateway does not expose `/internal/**`.
 
-## OpenAPI (dev)
+## OpenAPI and Swagger UI (development only)
 
-Mỗi service sinh `/v3/api-docs` và Swagger UI tại `/swagger-ui/index.html` khi chạy với profile `dev`. Cả hai endpoint bị tắt mặc định, bao gồm production; chỉ bật profile này trong môi trường phát triển local. API Gateway vẫn là entry point cho ứng dụng, còn các URL dưới đây là cổng loopback trực tiếp tới service để xem tài liệu.
+Backend services expose `/v3/api-docs` and `/swagger-ui/index.html` only with profile `dev`. These are loopback development URLs, not public API entry points; do not enable the profile in production.
 
-| Service | Cổng local | OpenAPI JSON | Swagger UI |
+| Service | Local port | OpenAPI JSON | Swagger UI |
 |---|---:|---|---|
 | Identity | 8081 | `http://localhost:8081/v3/api-docs` | `http://localhost:8081/swagger-ui/index.html` |
 | Profile | 8085 | `http://localhost:8085/v3/api-docs` | `http://localhost:8085/swagger-ui/index.html` |
@@ -22,115 +18,42 @@ Mỗi service sinh `/v3/api-docs` và Swagger UI tại `/swagger-ui/index.html` 
 | Notification | 8087 | `http://localhost:8087/v3/api-docs` | `http://localhost:8087/swagger-ui/index.html` |
 | Backup | 8090 | `http://localhost:8090/v3/api-docs` | `http://localhost:8090/swagger-ui/index.html` |
 
-## Identity & Access
+## Route summary
 
-| Method | Path | Quyền | Hợp đồng |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | `{email, phoneNumber, username, fullName, password, role}`; role `CUSTOMER` hoặc `PROVIDER`. |
-| POST | `/api/auth/login` | Public | `{identifier, password}`; trả access/refresh tokens, TTL và account DTO. |
-| POST | `/api/auth/forgot-password` | Public | `{identifier}`; gửi reset link qua SMTP khi được bật; response không chứa token. |
-| POST | `/api/auth/reset-password` | Public | `{token, newPassword}`; token SHA-256 one-time, thu hồi refresh sessions khi thành công. |
-| POST | `/api/auth/refresh` | Public | `{refreshToken}`; rotate refresh token. |
-| POST | `/api/auth/logout` | Public | `{refreshToken}`; revoke refresh-token family. |
-| GET | `/api/me` | Authenticated | Account hiện tại. |
-| GET | `/api/admin/users?page=0&size=20` | ADMIN | Trang tài khoản gồm thông tin liên hệ, vai trò, trạng thái và ngày tạo; không trả credential; `size` tối đa 100. |
-| PATCH | `/api/admin/users/{accountId}/status` | ADMIN | `{status: ACTIVE\|SUSPENDED, reason}`; audit khi đổi status. |
+Public route prefixes pass through Gateway to the service that owns the workflow. Role and resource ownership are checked by that service.
 
-## Profile
-
-| Method | Path | Quyền | Hợp đồng |
-|---|---|---|---|
-| GET | `/api/services/{categoryId}/providers?limit=10` | Public | Provider đã duyệt ở trang đầu (tương thích cũ); mặc định 10, limit tối đa 12. |
-| GET | `/api/services/{categoryId}/providers/page?page=0&limit=10` | Public | Trang provider đã duyệt; response có `content`, `totalElements`, `totalPages`, `size`, `number`; mặc định 10, limit tối đa 12. |
-| GET | `/api/services/providers/search?categoryId=...&q=...&minRating=...&sort=rating&page=0&limit=10` | Public | Tìm provider theo từ khóa/điểm/category; sort `rating`, `reviews` hoặc `name`, có phân trang. |
-| GET | `/api/services/providers/{providerId}` | Public | Provider detail đã duyệt/không suspended. |
-| GET | `/api/services/{categoryId}/providers/{providerId}` | Public | Provider theo category. |
-| POST | `/api/provider/applications` | PROVIDER | Tạo hồ sơ với danh sách `categoryIds` không rỗng, không trùng; Catalog xác minh từng category active. |
-| GET/PUT | `/api/provider/profile` | PROVIDER | Xem hồ sơ cùng mọi category/status/rejectionReason; cập nhật thông tin vẫn đưa profile về `PENDING` theo DEC-009. |
-| POST | `/api/provider/profile/categories` | PROVIDER | `{categoryIds:[...]}` đăng ký thêm không giới hạn; category mới chờ Admin duyệt, không làm thay đổi profile/category đã duyệt. |
-| DELETE | `/api/provider/profile/categories/{categoryId}` | PROVIDER | Rút yêu cầu category chỉ khi trạng thái `PENDING`. |
-| GET/PUT | `/api/customer/profile` | CUSTOMER | Profile khách hàng; PUT nhận `{displayName, phoneNumber, defaultAddress}`. |
-| GET | `/api/admin/providers/pending` | ADMIN | Danh sách hồ sơ chờ duyệt. |
-| PATCH | `/api/admin/providers/{providerId}/approval` | ADMIN | Approve/reject provider application. |
-| GET | `/api/admin/providers/category-requests?status=PENDING&page=0&size=20` | ADMIN | Queue phân trang, lọc trạng thái; mặc định `PENDING`. |
-| PATCH | `/api/admin/providers/{providerId}/categories/{categoryId}/approval` | ADMIN | `{decision: APPROVE|REJECT, reason?}`; lý do bắt buộc khi từ chối, ghi audit và outbox. |
-| PATCH | `/api/admin/providers/{providerId}/suspension` | ADMIN | `{suspended: boolean}`. |
-
-## Catalog
-
-| Method | Path | Quyền | Hợp đồng |
-|---|---|---|---|
-| GET | `/api/catalog/categories`, `/api/services/categories` | Public | Chỉ category active, sắp theo `displayOrder`; response có `id`, `name`, `description`, `icon`, `displayOrder`, `active`. |
-| GET | `/api/catalog/categories/{id}` | Public | Chi tiết category. |
-| GET | `/api/admin/categories` | ADMIN | Mọi category, gồm inactive. |
-| POST | `/api/admin/categories` | ADMIN | Tạo category `{id,name,description,icon,displayOrder}`; `id` slug duy nhất 3–40 ký tự thường/số/gạch ngang. |
-| PUT | `/api/admin/categories/{id}` | ADMIN | Sửa metadata, không đổi ID. |
-| PATCH | `/api/admin/categories/{id}/active` | ADMIN | `{active,reason?}`; reason bắt buộc khi tắt và được lưu trong history/audit. |
-| GET | `/api/admin/categories/{id}/history` | ADMIN | Lịch sử tạo/sửa/bật/tắt category. |
-| GET | `/api/catalog/packages` | Public | Lọc bằng `categoryId`, `providerId`, `q`, `minPrice`, `maxPrice`, `page`, `size`, `sort`, `direction`; chỉ package APPROVED. |
-| GET | `/api/catalog/packages/{id}` | Public | Package APPROVED. |
-| POST | `/api/provider/packages` | PROVIDER | Tạo DRAFT package; giá VND nguyên số. |
-| GET | `/api/provider/packages`, `/api/provider/packages/my` | PROVIDER | Danh sách package của mình. |
-| GET/PUT/DELETE | `/api/provider/packages/{id}` | PROVIDER owner | Xem/sửa/archive; PUT cần `expectedVersion`; DELETE cần query `expectedVersion`. |
-| POST | `/api/provider/packages/{id}/submit` | PROVIDER owner | `{expectedVersion}` để gửi duyệt. |
-| GET | `/api/admin/packages` | ADMIN | Lọc package theo status/category/provider/query và paging. |
-| GET | `/api/admin/packages/pending` | ADMIN | Queue chờ duyệt. |
-| GET | `/api/admin/packages/{id}`, `/api/admin/packages/{id}/history` | ADMIN | Xem package và moderation history. |
-| POST | `/api/admin/packages/{id}/approve`, `/api/admin/packages/{id}/deactivate` | ADMIN | `{expectedVersion}`. |
-| POST | `/api/admin/packages/{id}/reject` | ADMIN | `If-Match: <version>` và `{reason}`. |
-
-## Booking, Review và Notification
-
-| Method | Path | Quyền | Hợp đồng |
-|---|---|---|---|
-| POST | `/api/bookings` | CUSTOMER | `{packageId, scheduledAt, address, description}`; package phải APPROVED. Response có package/price snapshots. |
-| GET | `/api/bookings/mine` | Authenticated | Lịch sử của customer/provider hiện tại. |
-| GET | `/api/admin/bookings?page=0&size=20&status=REQUESTED` | ADMIN | Tra cứu booking, phân trang và lọc trạng thái. |
-| GET | `/api/admin/bookings/{bookingId}/review-context` | ADMIN | Xem booking pending cùng booking mở trước đó cùng customer/category. |
-| PATCH | `/api/admin/bookings/{bookingId}/review` | ADMIN | `{decision: "APPROVE" | "REJECT"}`; approve chuyển sang `REQUESTED`, reject chuyển sang `REJECTED`. |
-| PATCH | `/api/provider/bookings/{bookingId}/status` | PROVIDER được gán | `{status}`; trạng thái hợp lệ gồm `ACCEPTED`, `REJECTED`, `COMPLETED`. |
-| POST | `/api/reviews` | Authenticated participant | `{bookingId, rating, comment?}`; Booking xác minh eligibility; rating 1–5. |
-| GET | `/api/reviews/mine` | Authenticated | Review của account hiện tại. |
-| GET | `/api/admin/reviews?page=0&size=20` | ADMIN | Danh sách review có phân trang, gồm trạng thái ẩn/hiện. |
-| PATCH | `/api/admin/reviews/{reviewId}/moderation` | ADMIN | `{hidden, reason}`; ẩn/hiện review, lý do bắt buộc. |
-| GET | `/api/notifications/mine` | Authenticated | Inbox in-app; field liên kết booking/package có thể null. |
-
-Booking kiểm tra slot overlap; booking thứ hai cùng customer/category chờ Admin (`PENDING_ADMIN_REVIEW`) và giữ quota/slot, lần ba bị chặn. Admin xem booking mở trước đó rồi approve/reject; khách có thể hủy khi chờ. Slot timezone/boundaries và complaint workflow/context riêng còn mở. Reschedule và notification read/delete chưa triển khai.
-
-## Database backup và recovery
-
-| Method | Path | Quyền | Hợp đồng |
-|---|---|---|---|
-| POST | `/api/admin/backups` | ADMIN | Tạo và upload Full Backup gzip/SHA256 lên R2. |
-| GET | `/api/admin/backups` | ADMIN | Danh sách full backup có metadata. |
-| GET | `/api/admin/backups/status` | ADMIN | Trạng thái backup, archive và restore. |
-| GET | `/api/admin/backups/binlogs` | ADMIN | Danh sách Binary Log đã archive. |
-| POST | `/api/admin/backups/restore` | ADMIN | `{backupId,targetTime,target:"recovery",confirmed:true}`; trả `202` + `jobId`, chỉ restore vào recovery instance độc lập. |
-
-Chi tiết PITR, R2, giới hạn và lệnh vận hành nằm trong [Backup và Recovery](./BACKUP_RECOVERY.md).
-
-## Payment
-
-Chưa có Payment service/API contract được triển khai. Không gọi `/api/payments/**` như endpoint được hỗ trợ; lifecycle và tích hợp payment đang deferred trong [Roadmap](./ROADMAP.md).
-
-## Internal API và events
-
-| Caller → service owner | Operation | Xác thực / mục đích |
+| Owner | Main public route prefixes | Access |
 |---|---|---|
-| Booking → Catalog | `GET /internal/catalog/packages/{id}` | Service API key; chỉ trả package hợp lệ để tạo booking. |
-| Booking → Profile | Provider eligibility lookup | Service API key; xác minh provider/category/account. |
-| Review → Booking | `GET /internal/bookings/{bookingId}/review-eligibility?reviewerAccountId=...&reviewerRole=...` | `REVIEW_BOOKING_API_KEY` must be configured identically in Review and Booking; verifies completion, participant and target. |
-| Profile → Identity | `GET /internal/accounts/{accountId}/status` | Service API key; xác minh account active. |
-| Profile → Catalog | `GET /internal/categories/{id}` | `PROFILE_CATALOG_API_KEY`; xác minh category tồn tại và active, fail closed. |
-| Catalog → Profile | `GET /internal/profiles/providers/{accountId}/eligibility?categoryId=...` | `CATALOG_PROFILE_API_KEY`; xác minh provider active/approved trong đúng category. |
-| Migration operator → Review | `POST /internal/migration/reviews/import` | Review migration API key; import legacy records, bỏ qua ID đã có và không phát lại event. |
+| Identity | `/api/auth/**`, `/api/me`, `/api/admin/users/**` | Auth endpoints public; account endpoints require login/ADMIN. |
+| Profile | `/api/services/**/providers/**`, `/api/customer/profile/**`, `/api/provider/**`, `/api/admin/providers/**` | Public lookup; profile/admin operations require CUSTOMER, PROVIDER or ADMIN as applicable. |
+| Catalog | `/api/catalog/**`, `/api/services/categories`, `/api/provider/packages/**`, `/api/admin/categories/**`, `/api/admin/packages/**` | Public browse; package operations require PROVIDER (owner for existing packages) or ADMIN as applicable. |
+| Booking | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | CUSTOMER/participant, assigned PROVIDER or ADMIN. |
+| Review | `/api/reviews/**`, `/api/admin/reviews/**` | Public target lookup; write/read operations require participant or ADMIN. |
+| Notification | `/api/notifications/**` | Authenticated account. |
+| Backup | `/api/admin/backups/**` | ADMIN. |
 
-`BookingCompleted`, `ReviewSubmitted`, package lifecycle và provider category decisions được ghi qua transactional outbox rồi phát RabbitMQ; category decisions tạo thông báo in-app idempotent. Đây là async integration, không phải HTTP endpoint public. Payment events/saga được hoãn.
+There is no Marketplace or Payment service/API in the current backend. Payment lifecycle and saga are deferred; `/api/payments/**` is not a supported contract.
 
-## Tài liệu tích hợp
+## Internal service calls
 
-- [Hướng dẫn kết nối API bên ngoài](./API_INTEGRATION_GUIDE.md): base URL, đăng nhập/refresh/logout, PowerShell samples, browser/BFF, routing và internal network.
-- [Gateway](./services/api-gateway/README.md)
-- [Identity](./services/identity-access/README.md) · [Profile](./services/profile/README.md) · [Catalog](./services/catalog/README.md)
-- [Booking](./services/booking/README.md) · [Review](./services/review/README.md) · [Notification](./services/notification/README.md)
-- [Kế hoạch Payment](./ROADMAP.md)
+Internal HTTP endpoints are server-to-server only, require the relevant `X-Service-Api-Key`, and are not routed through Gateway.
+
+| Caller → owner | Purpose |
+|---|---|
+| Booking → Catalog/Profile | Validate package/category and provider eligibility before creating a booking. |
+| Review → Booking | Verify completed-booking reviewer/target eligibility. |
+| Profile → Identity/Catalog | Check account status and category state. |
+| Catalog → Profile | Check provider eligibility for a category. |
+| Notification → Identity | Read recipient email only when optional SMTP delivery is enabled. |
+
+Transactional outbox events are asynchronous integrations, not HTTP endpoints: Catalog package lifecycle, Profile provider decisions, Booking completion/cancellation and Review submission. Notification consumes supported package/provider/booking events; Profile consumes `ReviewSubmitted`.
+
+## Contract conventions
+
+- Protected API: `Authorization: Bearer <accessToken>`; JWT uses RS256, issuer and audience. Admin routes require role `ADMIN`; service owner remains authoritative for ownership.
+- JSON requests use `Content-Type: application/json`. Internal API keys and tokens must not be sent to browser code.
+- Domain-service exception handlers use Spring `ProblemDetail`; exact status and optional validation extensions are service-specific. Treat HTTP status as authoritative and use `detail` when present.
+- Pagination is endpoint-specific: `page` is zero-based; endpoints may use `size` or `limit` and define their own maximum. Provider browse limits differ from Admin list limits. Consult the OpenAPI/service README for each route.
+- Public errors, state transitions and optional fields are defined by the owning service. Route presence alone is not evidence that an unimplemented workflow is supported.
+
+See the [API Integration Guide](./API_INTEGRATION_GUIDE.md) for client setup and examples, and the [service README files](./services) for owner-specific routes and rules.

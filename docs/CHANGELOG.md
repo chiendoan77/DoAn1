@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Chuẩn hóa API reference và hướng dẫn tích hợp
+
+- Rút API reference về route summary, OpenAPI và quy ước contract; giữ chi tiết method/schema trong OpenAPI và README của service sở hữu.
+- Loại bảng route trùng khỏi Integration Guide để tài liệu tập trung vào thiết lập client, xác thực và ví dụ gọi API.
+
 ## 2026-12-16 — Hợp nhất tài liệu database
 
 - Đưa inventory MySQL, quyền user theo schema và ownership vào `docs/database/`; thay ERD chữ bằng Mermaid.
