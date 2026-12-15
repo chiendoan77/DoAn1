@@ -15,56 +15,56 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name = "app.outbox.enabled", havingValue = "true", matchIfMissing = true)
 public class BookingOutboxPublisher extends AbstractOutboxPublisher<BookingOutboxEvent> {
-    private final BookingOutboxEventRepository events;
+  private final BookingOutboxEventRepository events;
 
-    public BookingOutboxPublisher(BookingOutboxEventRepository events, RabbitTemplate rabbit) {
-        super(rabbit, "Booking");
-        this.events = events;
-    }
+  public BookingOutboxPublisher(BookingOutboxEventRepository events, RabbitTemplate rabbit) {
+    super(rabbit, "Booking");
+    this.events = events;
+  }
 
-    @Override
-    @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:1000}")
-    public void publishPending() {
-        super.publishPending();
-    }
+  @Override
+  @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:1000}")
+  public void publishPending() {
+    super.publishPending();
+  }
 
-    @Override
-    protected List<BookingOutboxEvent> findPendingEvents() {
-        return events.findTop50ByStatusOrderByCreatedAtAsc("PENDING");
-    }
+  @Override
+  protected List<BookingOutboxEvent> findPendingEvents() {
+    return events.findTop50ByStatusOrderByCreatedAtAsc("PENDING");
+  }
 
-    @Override
-    protected UUID eventId(BookingOutboxEvent event) {
-        return event.getId();
-    }
+  @Override
+  protected UUID eventId(BookingOutboxEvent event) {
+    return event.getId();
+  }
 
-    @Override
-    protected String exchangeName(BookingOutboxEvent event) {
-        return event.getExchangeName();
-    }
+  @Override
+  protected String exchangeName(BookingOutboxEvent event) {
+    return event.getExchangeName();
+  }
 
-    @Override
-    protected String routingKey(BookingOutboxEvent event) {
-        return event.getRoutingKey();
-    }
+  @Override
+  protected String routingKey(BookingOutboxEvent event) {
+    return event.getRoutingKey();
+  }
 
-    @Override
-    protected String payload(BookingOutboxEvent event) {
-        return event.getPayload();
-    }
+  @Override
+  protected String payload(BookingOutboxEvent event) {
+    return event.getPayload();
+  }
 
-    @Override
-    protected Optional<BookingOutboxEvent> findById(UUID id) {
-        return events.findById(id);
-    }
+  @Override
+  protected Optional<BookingOutboxEvent> findById(UUID id) {
+    return events.findById(id);
+  }
 
-    @Override
-    protected void markPublished(BookingOutboxEvent event, Instant publishedAt) {
-        event.markPublished(publishedAt);
-    }
+  @Override
+  protected void markPublished(BookingOutboxEvent event, Instant publishedAt) {
+    event.markPublished(publishedAt);
+  }
 
-    @Override
-    protected void save(BookingOutboxEvent event) {
-        events.save(event);
-    }
+  @Override
+  protected void save(BookingOutboxEvent event) {
+    events.save(event);
+  }
 }

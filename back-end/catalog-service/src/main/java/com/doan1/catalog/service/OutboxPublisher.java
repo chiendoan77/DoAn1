@@ -16,56 +16,56 @@ import org.springframework.stereotype.Component;
 @Component
 @ConditionalOnProperty(name = "app.outbox.enabled", havingValue = "true", matchIfMissing = true)
 public class OutboxPublisher extends AbstractOutboxPublisher<OutboxEvent> {
-    private final OutboxEventRepository outbox;
+  private final OutboxEventRepository outbox;
 
-    public OutboxPublisher(OutboxEventRepository outbox, RabbitTemplate rabbitTemplate) {
-        super(rabbitTemplate, "Catalog");
-        this.outbox = outbox;
-    }
+  public OutboxPublisher(OutboxEventRepository outbox, RabbitTemplate rabbitTemplate) {
+    super(rabbitTemplate, "Catalog");
+    this.outbox = outbox;
+  }
 
-    @Override
-    @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:1000}")
-    public void publishPending() {
-        super.publishPending();
-    }
+  @Override
+  @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:1000}")
+  public void publishPending() {
+    super.publishPending();
+  }
 
-    @Override
-    protected List<OutboxEvent> findPendingEvents() {
-        return outbox.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING);
-    }
+  @Override
+  protected List<OutboxEvent> findPendingEvents() {
+    return outbox.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING);
+  }
 
-    @Override
-    protected UUID eventId(OutboxEvent event) {
-        return event.getId();
-    }
+  @Override
+  protected UUID eventId(OutboxEvent event) {
+    return event.getId();
+  }
 
-    @Override
-    protected String exchangeName(OutboxEvent event) {
-        return event.getExchangeName();
-    }
+  @Override
+  protected String exchangeName(OutboxEvent event) {
+    return event.getExchangeName();
+  }
 
-    @Override
-    protected String routingKey(OutboxEvent event) {
-        return event.getRoutingKey();
-    }
+  @Override
+  protected String routingKey(OutboxEvent event) {
+    return event.getRoutingKey();
+  }
 
-    @Override
-    protected String payload(OutboxEvent event) {
-        return event.getPayload();
-    }
+  @Override
+  protected String payload(OutboxEvent event) {
+    return event.getPayload();
+  }
 
-    @Override
-    protected Optional<OutboxEvent> findById(UUID id) {
-        return outbox.findById(id);
-    }
+  @Override
+  protected Optional<OutboxEvent> findById(UUID id) {
+    return outbox.findById(id);
+  }
 
-    @Override
-    protected void markPublished(OutboxEvent event, Instant publishedAt) {
-        event.markPublished(publishedAt);
-    }
+  @Override
+  protected void markPublished(OutboxEvent event, Instant publishedAt) {
+    event.markPublished(publishedAt);
+  }
 
-    @Override
-    protected void save(OutboxEvent event) {
-        outbox.save(event);
-    }
+  @Override
+  protected void save(OutboxEvent event) {
+    outbox.save(event);
+  }
 }

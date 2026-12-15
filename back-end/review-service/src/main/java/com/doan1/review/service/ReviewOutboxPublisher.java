@@ -13,56 +13,56 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ReviewOutboxPublisher extends AbstractOutboxPublisher<ReviewOutboxEvent> {
-    private final ReviewOutboxEventRepository events;
+  private final ReviewOutboxEventRepository events;
 
-    public ReviewOutboxPublisher(ReviewOutboxEventRepository events, RabbitTemplate rabbit) {
-        super(rabbit, "Review");
-        this.events = events;
-    }
+  public ReviewOutboxPublisher(ReviewOutboxEventRepository events, RabbitTemplate rabbit) {
+    super(rabbit, "Review");
+    this.events = events;
+  }
 
-    @Override
-    @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:1000}")
-    public void publishPending() {
-        super.publishPending();
-    }
+  @Override
+  @Scheduled(fixedDelayString = "${app.outbox.poll-interval-ms:1000}")
+  public void publishPending() {
+    super.publishPending();
+  }
 
-    @Override
-    protected List<ReviewOutboxEvent> findPendingEvents() {
-        return events.findTop50ByStatusOrderByCreatedAtAsc("PENDING");
-    }
+  @Override
+  protected List<ReviewOutboxEvent> findPendingEvents() {
+    return events.findTop50ByStatusOrderByCreatedAtAsc("PENDING");
+  }
 
-    @Override
-    protected UUID eventId(ReviewOutboxEvent event) {
-        return event.getId();
-    }
+  @Override
+  protected UUID eventId(ReviewOutboxEvent event) {
+    return event.getId();
+  }
 
-    @Override
-    protected String exchangeName(ReviewOutboxEvent event) {
-        return "doan1.events";
-    }
+  @Override
+  protected String exchangeName(ReviewOutboxEvent event) {
+    return "doan1.events";
+  }
 
-    @Override
-    protected String routingKey(ReviewOutboxEvent event) {
-        return "review.submitted";
-    }
+  @Override
+  protected String routingKey(ReviewOutboxEvent event) {
+    return "review.submitted";
+  }
 
-    @Override
-    protected String payload(ReviewOutboxEvent event) {
-        return event.getPayload();
-    }
+  @Override
+  protected String payload(ReviewOutboxEvent event) {
+    return event.getPayload();
+  }
 
-    @Override
-    protected Optional<ReviewOutboxEvent> findById(UUID id) {
-        return events.findById(id);
-    }
+  @Override
+  protected Optional<ReviewOutboxEvent> findById(UUID id) {
+    return events.findById(id);
+  }
 
-    @Override
-    protected void markPublished(ReviewOutboxEvent event, Instant publishedAt) {
-        event.markPublished(publishedAt);
-    }
+  @Override
+  protected void markPublished(ReviewOutboxEvent event, Instant publishedAt) {
+    event.markPublished(publishedAt);
+  }
 
-    @Override
-    protected void save(ReviewOutboxEvent event) {
-        events.save(event);
-    }
+  @Override
+  protected void save(ReviewOutboxEvent event) {
+    events.save(event);
+  }
 }

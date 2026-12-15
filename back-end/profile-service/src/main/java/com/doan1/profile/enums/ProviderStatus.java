@@ -1,7 +1,7 @@
 package com.doan1.profile.enums;
 
 public enum ProviderStatus {
-    PENDING,
-    APPROVED,
-    REJECTED
+  PENDING,
+  APPROVED,
+  REJECTED
 }

@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration(proxyBeanMethods = false)
 public class RabbitEventsConfiguration {
-    @Bean
-    TopicExchange eventsExchange() {
-        return new TopicExchange("doan1.events", true, false);
-    }
+  @Bean
+  TopicExchange eventsExchange() {
+    return new TopicExchange("doan1.events", true, false);
+  }
 }

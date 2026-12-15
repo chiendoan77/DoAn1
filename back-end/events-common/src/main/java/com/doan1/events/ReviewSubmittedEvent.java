@@ -4,11 +4,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record ReviewSubmittedEvent(
-        UUID eventId,
-        String eventType,
-        UUID reviewId,
-        UUID targetId,
-        String targetRole,
-        int rating,
-        Instant occurredAt) {
-}
+    UUID eventId,
+    String eventType,
+    UUID reviewId,
+    UUID targetId,
+    String targetRole,
+    int rating,
+    Instant occurredAt) {}

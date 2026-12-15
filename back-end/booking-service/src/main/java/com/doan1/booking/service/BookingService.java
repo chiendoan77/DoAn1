@@ -1,30 +1,32 @@
 package com.doan1.booking.service;
 
 import com.doan1.booking.dto.request.CreateBookingRequest;
+import com.doan1.booking.dto.response.AdminBookingReviewContext;
 import com.doan1.booking.dto.response.BookingResponse;
 import com.doan1.booking.dto.response.ReviewEligibilityResponse;
-import com.doan1.booking.dto.response.AdminBookingReviewContext;
-import com.doan1.booking.enums.BookingStatus;
 import com.doan1.booking.enums.BookingReviewDecision;
-
+import com.doan1.booking.enums.BookingStatus;
 import java.util.List;
 import java.util.UUID;
 
 public interface BookingService {
-    BookingResponse create(UUID customerAccountId, String customerName, CreateBookingRequest input);
+  BookingResponse create(UUID customerAccountId, String customerName, CreateBookingRequest input);
 
-    List<BookingResponse> history(UUID accountId, String role);
-    List<BookingResponse> history(UUID accountId, String role, int page, int size);
+  List<BookingResponse> history(UUID accountId, String role);
 
-    BookingResponse updateStatus(UUID providerAccountId, UUID bookingId, BookingStatus status);
+  List<BookingResponse> history(UUID accountId, String role, int page, int size);
 
-    BookingResponse cancel(UUID callerAccountId, String callerRole, UUID bookingId, String reason);
+  BookingResponse updateStatus(UUID providerAccountId, UUID bookingId, BookingStatus status);
 
-    List<BookingResponse> adminBookings(BookingStatus status, int page, int size);
+  BookingResponse cancel(UUID callerAccountId, String callerRole, UUID bookingId, String reason);
 
-    BookingResponse reviewRepeatedBooking(UUID adminAccountId, UUID bookingId, BookingReviewDecision decision);
+  List<BookingResponse> adminBookings(BookingStatus status, int page, int size);
 
-    AdminBookingReviewContext adminBookingReviewContext(UUID bookingId);
+  BookingResponse reviewRepeatedBooking(
+      UUID adminAccountId, UUID bookingId, BookingReviewDecision decision);
 
-    ReviewEligibilityResponse reviewEligibility(UUID bookingId, UUID reviewerAccountId, String reviewerRole);
+  AdminBookingReviewContext adminBookingReviewContext(UUID bookingId);
+
+  ReviewEligibilityResponse reviewEligibility(
+      UUID bookingId, UUID reviewerAccountId, String reviewerRole);
 }

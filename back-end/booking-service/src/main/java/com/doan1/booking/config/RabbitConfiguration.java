@@ -6,5 +6,4 @@ import org.springframework.context.annotation.Import;
 
 @Configuration
 @Import(RabbitEventsConfiguration.class)
-public class RabbitConfiguration {
-}
+public class RabbitConfiguration {}

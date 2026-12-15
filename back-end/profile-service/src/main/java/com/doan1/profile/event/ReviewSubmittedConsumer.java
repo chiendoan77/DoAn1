@@ -8,18 +8,17 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 public class ReviewSubmittedConsumer {
-    private final ProfileService profiles;
+  private final ProfileService profiles;
 
-    public ReviewSubmittedConsumer(ProfileService profiles) {
-        this.profiles = profiles;
+  public ReviewSubmittedConsumer(ProfileService profiles) {
+    this.profiles = profiles;
+  }
+
+  @RabbitListener(queues = "profile.reviews")
+  @Transactional
+  public void receive(ReviewSubmittedEvent event) {
+    if ("PROVIDER".equals(event.targetRole())) {
+      profiles.addRatingReview(event.reviewId(), event.targetId(), event.rating());
     }
-
-    @RabbitListener(queues = "profile.reviews")
-    @Transactional
-    public void receive(ReviewSubmittedEvent event) {
-        if ("PROVIDER".equals(event.targetRole())) {
-            profiles.addRatingReview(event.reviewId(), event.targetId(), event.rating());
-        }
-    }
-
+  }
 }

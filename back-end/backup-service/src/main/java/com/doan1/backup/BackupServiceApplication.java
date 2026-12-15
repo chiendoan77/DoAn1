@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @EnableConfigurationProperties(BackupProperties.class)
 public class BackupServiceApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(BackupServiceApplication.class, args);
-    }
+  public static void main(String[] args) {
+    SpringApplication.run(BackupServiceApplication.class, args);
+  }
 }
