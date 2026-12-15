@@ -1,12 +1,12 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identity: 2026-12-10.
+Ngày đối chiếu source/configuration: 2026-12-15.
 
 ## Kiến trúc và inventory
 
 - Backend Maven reactor gồm API Gateway, 1 module `security-common`, 6 domain services và 1 operational service: Identity, Profile, Catalog, Booking, Review, Notification và Backup. Marketplace, Payment và security-test-support đã được dọn dẹp/gom gọn.
 - Frontend là Next.js App Router/React/TypeScript trong `front-end/`; browser đi qua BFF và API Gateway.
-- Các service có dữ liệu sở hữu schema riêng.
+- Mỗi domain service sở hữu schema riêng và có tài khoản MySQL riêng, chỉ được cấp quyền trên schema đó. `backup-service` cần quyền đọc nhiều schema để sao lưu; đây là ngoại lệ vận hành cần quyết định riêng nếu áp dụng quy tắc cấm tuyệt đối quyền chéo schema.
 - Admin là role/portal, không có `admin-service`; Review có service và database riêng.
 - `security-common` chứa `RsaJwtKeyLoader` và `JwtPrincipalService` dùng chung cho tất cả services; không còn bản copy cục bộ tại từng service.
 - Inventory source nằm trong [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md).
@@ -41,11 +41,12 @@ Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identi
 - Booking/Review/Notification hỗ trợ phân trang `page`/`size` tối đa 100.
 - Booking/Review/Catalog outbox events được dùng cho luồng đã triển khai; không có transaction xuyên service. Payment event/saga chưa làm.
 - Compose định nghĩa RabbitMQ, Prometheus, Grafana và Jaeger. Metrics/tracing đã cấu hình nhưng chưa xác minh runtime; centralized log collection chưa tích hợp.
+- Compose yêu cầu mật khẩu, JWT keys, API keys và access keys qua `.env` thay vì dùng giá trị mặc định; toàn bộ host port mapping chỉ bind loopback. Tài khoản schema mới được tạo tự động trên volume MySQL mới; volume hiện hữu cần chạy script khởi tạo một lần.
 - API keys riêng bảo vệ các giao tiếp nội bộ. Tất cả 6 cặp local đang dùng được xác minh khớp giữa hai service và dài đúng 32 ký tự; `REVIEW_PROFILE_API_KEY` cũng dài 32 ký tự nhưng chưa có caller Review đang hoạt động. `REVIEW_MIGRATION_API_KEY` tiếp tục unset để endpoint migration fail-closed. Production mTLS/secret management chưa xác minh.
 
 ## Kiểm thử và xác minh
 
-- **Docker Compose runtime & RabbitMQ:** Project cô lập G5 được build và khởi động cùng profile `mail`: 14 containers chạy; mọi container có healthcheck đều healthy. Gateway health, frontend và Mailpit trả HTTP 200. Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana đã được cấu hình credential `admin / admin123`.
+- **Docker Compose runtime & RabbitMQ:** Project cô lập G5 được build và khởi động cùng profile `mail`: 14 containers chạy; mọi container có healthcheck đều healthy. Gateway health, frontend và Mailpit trả HTTP 200. Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana dùng credential cấu hình trong `.env`.
 - **Profile V7 runtime (2026-12-02):** Rebuild Compose áp dụng migration `add_provider_phone_number` lên schema MySQL hiện tại; Profile và frontend healthy, homepage HTTP 200. Không xóa database volume.
 - Service API keys: thay 7 khóa ngẫu nhiên local bằng chuỗi 32 ký tự (8 biến môi trường, trong đó Catalog–Booking dùng chung một khóa); xác minh khớp ở Profile–Identity, Booking–Profile, Catalog–Profile, Catalog–Booking, Review–Booking và Notification–Identity. Khóa Review→Profile được cấu hình 32 ký tự nhưng chưa có caller đang hoạt động; migration key không bật.
 - Recreate Identity, Profile, Catalog, Booking, Review và Notification; tất cả healthy. Probe endpoint nội bộ với UUID không tồn tại xác nhận các khóa vượt qua authentication (404/400 ở các endpoint thử). Probe Catalog→Profile trả 503 do Identity client ánh xạ lỗi account không tồn tại; cùng endpoint trả 401 với khóa sai, xác nhận khóa hợp lệ đã qua kiểm tra. Không thay database/volume; SMTP delivery chưa kiểm chứng.
@@ -58,6 +59,7 @@ Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identi
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
 - Playwright Chromium E2E: hai test pass với CLI exit thành công; mock Gateway phục vụ danh mục cho server-side route, còn API booking được mock trong browser. Tích hợp E2E với backend thật chưa chạy. Screenshot capture pass 1/1 và làm mới đủ 15 ảnh trong `docs/screenshots/`, gồm màn Admin quản lý danh mục và duyệt yêu cầu danh mục.
 - k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server cục bộ (2026-11-30). Đây là kiểm tra response trang web, không đo backend hay production capacity. CI chạy smoke trên production build frontend sau mỗi push/PR; k6 booking-load chưa được tích hợp vào CI.
+- **Xác minh cấu hình (2026-12-15):** `mvn -q test` đạt 98 tests; frontend `npm ci`, lint, typecheck, Vitest 109/109 và production build thành công; `docker compose --env-file .env.example config -q` hợp lệ. Script tạo JWT sinh đúng hai dòng Base64. MySQL cô lập xác nhận user Identity tạo DDL trong schema của mình và bị từ chối DDL trên schema Profile; các user còn lại và nâng cấp volume hiện hữu chưa được kiểm thử runtime. `npm ci` báo 8 advisory (7 moderate, 1 critical), chưa chạy audit triage.
 
 ## Chưa triển khai hoặc chưa xác minh
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15 — Siết cấu hình Compose, MySQL và CI
+
+- Bỏ mật khẩu/secret mặc định trong Compose; yêu cầu cấu hình qua `.env` và thêm sáu tài khoản DB giới hạn theo schema cho domain services. Tài khoản backup đa-schema vẫn là ngoại lệ vận hành cần quyết định nếu cấm tuyệt đối quyền chéo schema.
+- Xác nhận các host port Compose chỉ bind loopback; bổ sung script OpenSSL tạo JWT RS256 3072-bit, Makefile, Dependabot và CI path/concurrency filters cùng bước kiểm tra Compose/build image.
+- Xác minh: backend 98 tests, frontend 109 tests cùng lint/typecheck/build, Compose config với `.env.example` và cú pháp script shell pass. MySQL cô lập xác nhận user Identity có DDL trong schema sở hữu và bị từ chối DDL chéo schema; các user khác và volume hiện hữu chưa được kiểm thử. `npm ci` ghi nhận 8 advisory (7 moderate, 1 critical).
+
 ## 2026-12-10 — Xác thực email khi đăng ký
 
 - Tài khoản mới nhận mã xác thực 8 chữ số qua SMTP và phải xác minh email trước khi đăng nhập; mã có hạn 10 phút, tối đa 5 lần nhập sai và cooldown gửi lại 60 giây.

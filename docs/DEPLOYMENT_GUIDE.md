@@ -8,7 +8,7 @@ Docker Compose hiện phục vụ local development, không phải production de
 
 Toàn bộ secret và thông tin xác thực đã được chuyển thành biến môi trường, không lưu hardcode hay mặc định không an toàn trong mã nguồn:
 - **Tệp mẫu cấu hình:** Xem tệp `.env.example` ở thư mục gốc repository. Trước khi khởi động hệ thống, tạo tệp `.env` (`cp .env.example .env`) và thay đổi toàn bộ mật khẩu, khóa bí mật.
-- **Database (MySQL):** `MYSQL_ROOT_PASSWORD`, `DB_USERNAME`, `DB_PASSWORD`. Mặc định không còn cho phép root password rỗng (`MYSQL_ALLOW_EMPTY_PASSWORD`).
+- **Database (MySQL):** `MYSQL_ROOT_PASSWORD` dành cho quản trị/khởi tạo và healthcheck, không truyền vào service nghiệp vụ; sáu domain service dùng cặp biến `IDENTITY_DB_*`, `PROFILE_DB_*`, `CATALOG_DB_*`, `BOOKING_DB_*`, `REVIEW_DB_*` và `NOTIFICATION_DB_*`, mỗi tài khoản chỉ có quyền trên schema sở hữu. `MYSQL_BACKUP_USERNAME`/`MYSQL_BACKUP_PASSWORD` là credential vận hành riêng. Mặc định không cho phép root password rỗng.
 - **Message Broker & Monitoring:** `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD`.
 - **JWT Keypair:** `JWT_PRIVATE_KEY_BASE64`, `JWT_PUBLIC_KEY_BASE64` (RS256 3072-bit sinh theo hướng dẫn tại [SECURITY.md](./SECURITY.md)).
 - **Inter-Service API Keys:** Mỗi khóa bảo vệ một giao tiếp nội bộ riêng (`PROFILE_IDENTITY_API_KEY`, `CATALOG_PROFILE_API_KEY`, `BOOKING_PROFILE_API_KEY`, v.v.) và phải dài ít nhất 32 ký tự. Dùng cùng một giá trị ở hai service của từng cặp, nhưng không dùng chung khóa giữa các cặp; thay toàn bộ placeholder trong `.env` trước khi chạy.
@@ -61,14 +61,14 @@ Các host ports bind vào `127.0.0.1`; đây không phải cấu hình public.
 | Catalog | `http://localhost:8086` |
 | Notification | `http://localhost:8087` |
 | Review | `http://localhost:8088` |
-| RabbitMQ Management | `http://localhost:${RABBITMQ_MANAGEMENT_PORT:-15672}` (admin/admin123) |
+| RabbitMQ Management | `http://localhost:${RABBITMQ_MANAGEMENT_PORT:-15672}` (credential trong `.env`) |
 | Prometheus | `http://localhost:${PROMETHEUS_PORT:-9090}` |
-| Grafana | `http://localhost:${GRAFANA_PORT:-3001}` (admin/admin123) |
+| Grafana | `http://localhost:${GRAFANA_PORT:-3001}` (credential trong `.env`) |
 | Jaeger UI | `http://localhost:${JAEGER_UI_PORT:-16686}` |
 
-MySQL được publish trên loopback host tại `127.0.0.1:${MYSQL_PORT:-3306}` để truy cập local; đặt `MYSQL_PORT` trong `.env` để đổi host port. Cổng nội bộ MySQL giữa các container vẫn là `3306`. Ví dụ cấu hình nằm trong [.env.example](../.env.example).
+MySQL được publish chỉ trên loopback host tại `127.0.0.1:${MYSQL_PORT:-3306}` để truy cập local; đặt `MYSQL_PORT` trong `.env` để đổi host port. Cổng nội bộ MySQL giữa các container vẫn là `3306`. Ví dụ cấu hình nằm trong [.env.example](../.env.example).
 
-Integration client chỉ dùng Gateway. Các service port được publish loopback cho debug local, không được expose trong môi trường public. RabbitMQ publish cổng AMQP `${RABBITMQ_PORT:-5672}` và UI `${RABBITMQ_MANAGEMENT_PORT:-15672}` trên loopback cho phát triển local. Cấu hình tài khoản RabbitMQ và Grafana có thể tùy chỉnh qua `.env`.
+Integration client chỉ dùng Gateway. Các service port được publish loopback cho debug local, không được expose trong môi trường public. RabbitMQ publish cổng AMQP `${RABBITMQ_PORT:-5672}` và UI `${RABBITMQ_MANAGEMENT_PORT:-15672}` chỉ trên loopback cho phát triển local. Cấu hình tài khoản RabbitMQ và Grafana qua `.env`; không còn mật khẩu mặc định trong Compose.
 
 ## Dừng và dữ liệu local
 
@@ -78,7 +78,9 @@ Các port có thể override qua biến trong `.env`; xem `docker-compose.yml` �
 
 ## Database và migrations
 
-Identity, Profile, Catalog, Booking, Review và Notification dùng Flyway. Trước khi nâng cấp database có dữ liệu: backup, phục hồi vào môi trường riêng, chạy migration, đối chiếu số lượng/constraint và xác nhận rollback/restore.
+Identity, Profile, Catalog, Booking, Review và Notification dùng Flyway. MySQL init tạo sáu tài khoản service riêng trên volume mới; quyền `ALL PRIVILEGES` được giới hạn vào schema tương ứng để Flyway có thể quản lý DDL. Với volume đã tồn tại, sau khi thêm các biến `*_DB_USERNAME`/`*_DB_PASSWORD` vào `.env`, chạy `docker compose exec -T mysql bash /docker-entrypoint-initdb.d/003-create-service-users.sh` một lần rồi khởi động lại domain services. Script idempotent; không xóa volume để tạo tài khoản. Tài khoản backup là ngoại lệ vận hành có quyền đọc các schema cần sao lưu.
+
+Trước khi nâng cấp database có dữ liệu: backup, phục hồi vào môi trường riêng, chạy migration, đối chiếu số lượng/constraint và xác nhận rollback/restore.
 
 ## Profile image storage
 

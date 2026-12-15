@@ -19,6 +19,24 @@
 
 Refresh token có rotation/revoke theo token family; access JWT stateless vẫn có hiệu lực tới hết TTL sau logout. Rate limiting, API key rotation, production TLS/secret store, mTLS/service identity, central audit và threat model còn thiếu. Compose credentials chỉ dành cho local.
 
+### Cấu hình Compose và MySQL
+
+- Mọi mật khẩu, JWT key và service API key được yêu cầu rõ ràng qua `.env`; giá trị `change_me_*` trong `.env.example` chỉ là placeholder, không dùng để chạy ứng dụng thật.
+- Sáu domain service dùng tài khoản MySQL riêng, mỗi tài khoản được cấp `ALL PRIVILEGES` chỉ trên schema do service sở hữu để Flyway có thể tạo/cập nhật cấu trúc. Không truyền MySQL root credentials vào các service nghiệp vụ.
+- `backup-service` là thành phần vận hành, không phải service nghiệp vụ; tài khoản backup hiện cần đọc các schema để tạo bản sao lưu và có quyền binlog cần thiết. Đây là ngoại lệ chưa đáp ứng quy tắc tuyệt đối “không cấp quyền chéo schema”; cần quyết định riêng nếu muốn thay đổi thiết kế backup.
+- Script tạo tài khoản chạy tự động khi MySQL khởi tạo volume mới. Với volume đã có, sau khi thêm biến DB riêng vào `.env`, chạy script một lần bằng `docker compose exec -T mysql bash /docker-entrypoint-initdb.d/003-create-service-users.sh`, rồi khởi động lại các service. Không xóa volume để áp dụng thay đổi này.
+- MySQL, RabbitMQ và các cổng host của stack chỉ bind vào `127.0.0.1`; giao tiếp nội bộ dùng Docker network.
+
+### Tạo khóa RS256 trên Linux/macOS
+
+Từ repository root, chạy `make keys` hoặc:
+
+```sh
+sh scripts/generate-jwt-keys.sh
+```
+
+Script dùng OpenSSL tạo cặp RSA 3072-bit, xuất private PKCS#8 và public SubjectPublicKeyInfo dạng Base64, rồi in hai dòng để dán vào `.env`. Khóa tạm được tạo ngoài repository và xóa khi script kết thúc. Không commit khóa thật.
+
 ### Tạo khóa RS256 cho môi trường local
 
 Tại PowerShell ở repository root, tạo keypair RSA 3072-bit và lưu Base64 DER vào `.env` (file được Git ignore):

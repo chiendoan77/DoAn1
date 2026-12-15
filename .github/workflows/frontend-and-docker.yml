@@ -2,8 +2,22 @@ name: Frontend & Docker CI
 
 on:
   push:
+    branches: [main]
+    paths:
+      - 'front-end/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/frontend-and-docker.yml'
   pull_request:
+    branches: [main]
+    paths:
+      - 'front-end/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/frontend-and-docker.yml'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   frontend-ci:
@@ -67,5 +81,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare Compose environment
+        run: cp .env.example .env
       - name: Validate Docker Compose Configuration
         run: docker compose config -q
+      - name: Build frontend image without pushing
+        run: docker build --tag doan1/frontend:ci ./front-end

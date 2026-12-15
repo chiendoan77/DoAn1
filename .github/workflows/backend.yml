@@ -2,7 +2,19 @@ name: Backend CI
 
 on:
   push:
+    branches: [main]
+    paths:
+      - 'back-end/**'
+      - '.github/workflows/backend.yml'
   pull_request:
+    branches: [main]
+    paths:
+      - 'back-end/**'
+      - '.github/workflows/backend.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -17,3 +29,5 @@ jobs:
       - name: Run backend tests
         working-directory: back-end
         run: mvn test
+      - name: Build backend image without pushing
+        run: docker build --file back-end/Dockerfile --build-arg SERVICE_MODULE=identity-service --tag doan1/identity-service:ci back-end

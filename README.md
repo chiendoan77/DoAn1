@@ -8,6 +8,8 @@ Website kết nối khách hàng với nhà cung cấp dịch vụ dọn dẹp v
 
 ## Bắt đầu
 
+Các lệnh tiện ích ở root: `make up`, `make down`, `make logs`, `make test-backend`, `make test-frontend`, `make lint` và `make keys`.
+
 ### Chạy toàn bộ ứng dụng
 
 Yêu cầu Docker Desktop đang chạy. Tạo khóa RS256 dùng riêng cho local trước khi khởi động, sau đó làm theo [Hướng dẫn triển khai local](docs/DEPLOYMENT_GUIDE.md). Hướng dẫn này có lệnh khởi động, kiểm tra trạng thái, xem log, dừng stack và cấu hình port.
@@ -22,7 +24,7 @@ Yêu cầu Docker Desktop đang chạy. Tạo khóa RS256 dùng riêng cho local
 | Grafana | `http://localhost:3001` |
 | Jaeger | `http://localhost:16686` |
 
-Database và RabbitMQ chỉ hoạt động trong Docker network. Các service port được bind loopback trong Compose để hỗ trợ phát triển local; không public các port service ra Internet.
+MySQL, RabbitMQ và các cổng service chỉ bind vào loopback trong Compose để hỗ trợ phát triển local; không public các cổng này ra Internet.
 
 ### Phát triển và kiểm thử
 

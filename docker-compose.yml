@@ -10,16 +10,29 @@ services:
       - --innodb-flush-log-at-trx-commit=1
       - --binlog-expire-logs-seconds=604800
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change_me_db_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Cần đặt MYSQL_ROOT_PASSWORD trong .env}
       MYSQL_ROOT_HOST: "%"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
-      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:-change_me_backup_password}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Cần đặt MYSQL_BACKUP_PASSWORD trong .env}
+      IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME:-doan1_identity}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Cần đặt IDENTITY_DB_PASSWORD trong .env}
+      PROFILE_DB_USERNAME: ${PROFILE_DB_USERNAME:-doan1_profile}
+      PROFILE_DB_PASSWORD: ${PROFILE_DB_PASSWORD:?Cần đặt PROFILE_DB_PASSWORD trong .env}
+      CATALOG_DB_USERNAME: ${CATALOG_DB_USERNAME:-doan1_catalog}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Cần đặt CATALOG_DB_PASSWORD trong .env}
+      BOOKING_DB_USERNAME: ${BOOKING_DB_USERNAME:-doan1_booking}
+      BOOKING_DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Cần đặt BOOKING_DB_PASSWORD trong .env}
+      REVIEW_DB_USERNAME: ${REVIEW_DB_USERNAME:-doan1_review}
+      REVIEW_DB_PASSWORD: ${REVIEW_DB_PASSWORD:?Cần đặt REVIEW_DB_PASSWORD trong .env}
+      NOTIFICATION_DB_USERNAME: ${NOTIFICATION_DB_USERNAME:-doan1_notification}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Cần đặt NOTIFICATION_DB_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/init/001-create-schemas.sql:/docker-entrypoint-initdb.d/001-create-schemas.sql:ro
       - ./docker/mysql/init/002-create-backup-user.sh:/docker-entrypoint-initdb.d/002-create-backup-user.sh:ro
+      - ./docker/mysql/init/003-create-service-users.sh:/docker-entrypoint-initdb.d/003-create-service-users.sh:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
       interval: 5s
@@ -42,7 +55,7 @@ services:
     profiles:
       - recovery
     environment:
-      MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:-change_me_recovery_password}
+      MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:?Cần đặt RECOVERY_MYSQL_ROOT_PASSWORD trong .env}
       MYSQL_ROOT_HOST: "%"
     ports:
       - "127.0.0.1:${RECOVERY_MYSQL_PORT:-3307}:3306"
@@ -61,7 +74,7 @@ services:
     image: rabbitmq:3.13-management-alpine
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
       - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
@@ -108,7 +121,7 @@ services:
     image: grafana/grafana:11.4.0
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin-local-only}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Cần đặt GRAFANA_ADMIN_PASSWORD trong .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./docker/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
@@ -129,23 +142,23 @@ services:
       SERVER_PORT: "8081"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       IDENTITY_DB_URL: jdbc:mysql://mysql:3306/doan1_identity?serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-      JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:-}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
-      PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:-doan1-local-profile-identity-key-change-me}
-      NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:-}
+      DB_USERNAME: ${IDENTITY_DB_USERNAME:-doan1_identity}
+      DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Cần đặt IDENTITY_DB_PASSWORD trong .env}
+      JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:?Cần đặt JWT_PRIVATE_KEY_BASE64 trong .env}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
+      PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:?Cần đặt PROFILE_IDENTITY_API_KEY trong .env}
+      NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:?Cần đặt NOTIFICATION_IDENTITY_API_KEY trong .env}
       BOOTSTRAP_ADMIN_ENABLED: ${BOOTSTRAP_ADMIN_ENABLED:-false}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       BOOTSTRAP_ADMIN_PHONE: ${BOOTSTRAP_ADMIN_PHONE:-}
       BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-}
-      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Cần đặt BOOTSTRAP_ADMIN_PASSWORD trong .env}
       BOOTSTRAP_ADMIN_FULL_NAME: ${BOOTSTRAP_ADMIN_FULL_NAME:-Quản trị Nhà Tốt}
       PASSWORD_RESET_EMAIL_ENABLED: ${PASSWORD_RESET_EMAIL_ENABLED:-false}
       IDENTITY_SMTP_HOST: ${IDENTITY_SMTP_HOST:-mailpit}
       IDENTITY_SMTP_PORT: ${IDENTITY_SMTP_PORT:-1025}
       IDENTITY_SMTP_USERNAME: ${IDENTITY_SMTP_USERNAME:-}
-      IDENTITY_SMTP_PASSWORD: ${IDENTITY_SMTP_PASSWORD:-}
+      IDENTITY_SMTP_PASSWORD: ${IDENTITY_SMTP_PASSWORD:?Cần đặt IDENTITY_SMTP_PASSWORD trong .env}
       IDENTITY_SMTP_AUTH: ${IDENTITY_SMTP_AUTH:-false}
       IDENTITY_SMTP_STARTTLS: ${IDENTITY_SMTP_STARTTLS:-false}
       IDENTITY_SMTP_FROM: ${IDENTITY_SMTP_FROM:-no-reply@nhatot.vn}
@@ -173,19 +186,19 @@ services:
       SERVER_PORT: "8085"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       PROFILE_DB_URL: jdbc:mysql://mysql:3306/doan1_profile?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      DB_USERNAME: ${PROFILE_DB_USERNAME:-doan1_profile}
+      DB_PASSWORD: ${PROFILE_DB_PASSWORD:?Cần đặt PROFILE_DB_PASSWORD trong .env}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
       CATALOG_SERVICE_URL: http://catalog-service:8086
-      PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:-doan1-local-profile-identity-key-change-me}
-      BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:-doan1-local-booking-profile-key-change-me}
-      CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:-doan1-local-catalog-profile-key-change-me}
-      PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:-doan1-local-profile-catalog-key-change-me}
-      REVIEW_PROFILE_API_KEY: ${REVIEW_PROFILE_API_KEY:-doan1-local-review-profile-key-change-me}
+      PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:?Cần đặt PROFILE_IDENTITY_API_KEY trong .env}
+      BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:?Cần đặt BOOKING_PROFILE_API_KEY trong .env}
+      CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:?Cần đặt CATALOG_PROFILE_API_KEY trong .env}
+      PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:?Cần đặt PROFILE_CATALOG_API_KEY trong .env}
+      REVIEW_PROFILE_API_KEY: ${REVIEW_PROFILE_API_KEY:?Cần đặt REVIEW_PROFILE_API_KEY trong .env}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
-      PROFILE_IMAGE_R2_ACCESS_KEY_ID: ${PROFILE_IMAGE_R2_ACCESS_KEY_ID:-}
-      PROFILE_IMAGE_R2_SECRET_ACCESS_KEY: ${PROFILE_IMAGE_R2_SECRET_ACCESS_KEY:-}
+      PROFILE_IMAGE_R2_ACCESS_KEY_ID: ${PROFILE_IMAGE_R2_ACCESS_KEY_ID:?Cần đặt PROFILE_IMAGE_R2_ACCESS_KEY_ID trong .env}
+      PROFILE_IMAGE_R2_SECRET_ACCESS_KEY: ${PROFILE_IMAGE_R2_SECRET_ACCESS_KEY:?Cần đặt PROFILE_IMAGE_R2_SECRET_ACCESS_KEY trong .env}
       PROFILE_IMAGE_PROVIDER_BUCKET: ${PROFILE_IMAGE_PROVIDER_BUCKET:-doan1}
       PROFILE_IMAGE_PROVIDER_PUBLIC_BASE_URL: ${PROFILE_IMAGE_PROVIDER_PUBLIC_BASE_URL:-https://pub-5b57cb62709248a29f43f36cdf8135ee.r2.dev}
       PROFILE_IMAGE_CUSTOMER_BUCKET: ${PROFILE_IMAGE_CUSTOMER_BUCKET:-doan1}
@@ -193,7 +206,7 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${PROFILE_PORT:-8085}:8085"
     depends_on:
@@ -221,17 +234,17 @@ services:
       SERVER_PORT: "8086"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       CATALOG_DB_URL: jdbc:mysql://mysql:3306/doan1_catalog?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      DB_USERNAME: ${CATALOG_DB_USERNAME:-doan1_catalog}
+      DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Cần đặt CATALOG_DB_PASSWORD trong .env}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       PROFILE_SERVICE_URL: http://profile-service:8085
-      CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:-doan1-local-catalog-profile-key-change-me}
-      CATALOG_BOOKING_API_KEY: ${CATALOG_BOOKING_API_KEY:-doan1-local-booking-catalog-key-change-me}
-      PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:-doan1-local-profile-catalog-key-change-me}
+      CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:?Cần đặt CATALOG_PROFILE_API_KEY trong .env}
+      CATALOG_BOOKING_API_KEY: ${CATALOG_BOOKING_API_KEY:?Cần đặt CATALOG_BOOKING_API_KEY trong .env}
+      PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:?Cần đặt PROFILE_CATALOG_API_KEY trong .env}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${CATALOG_PORT:-8086}:8086"
     depends_on:
@@ -259,18 +272,18 @@ services:
       SERVER_PORT: "8083"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BOOKING_DB_URL: jdbc:mysql://mysql:3306/doan1_booking?serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
-      BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:-doan1-local-booking-profile-key-change-me}
-      BOOKING_CATALOG_API_KEY: ${BOOKING_CATALOG_API_KEY:-doan1-local-booking-catalog-key-change-me}
-      REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:-doan1-local-review-booking-key-change-me}
+      DB_USERNAME: ${BOOKING_DB_USERNAME:-doan1_booking}
+      DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Cần đặt BOOKING_DB_PASSWORD trong .env}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
+      BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:?Cần đặt BOOKING_PROFILE_API_KEY trong .env}
+      BOOKING_CATALOG_API_KEY: ${BOOKING_CATALOG_API_KEY:?Cần đặt BOOKING_CATALOG_API_KEY trong .env}
+      REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:?Cần đặt REVIEW_BOOKING_API_KEY trong .env}
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_SERVICE_URL: http://catalog-service:8086
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${BOOKING_PORT:-8083}:8083"
     depends_on:
@@ -300,15 +313,15 @@ services:
       SERVER_PORT: "8088"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       REVIEW_DB_URL: jdbc:mysql://mysql:3306/doan1_review?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
-      REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:-doan1-local-review-booking-key-change-me}
+      DB_USERNAME: ${REVIEW_DB_USERNAME:-doan1_review}
+      DB_PASSWORD: ${REVIEW_DB_PASSWORD:?Cần đặt REVIEW_DB_PASSWORD trong .env}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
+      REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:?Cần đặt REVIEW_BOOKING_API_KEY trong .env}
       BOOKING_SERVICE_URL: http://booking-service:8083
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${REVIEW_PORT:-8088}:8088"
     depends_on:
@@ -336,15 +349,15 @@ services:
       SERVER_PORT: "8087"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       NOTIFICATION_DB_URL: jdbc:mysql://mysql:3306/doan1_notification?createDatabaseIfNotExist=true&serverTimezone=UTC
-      DB_USERNAME: ${DB_USERNAME:-root}
-      DB_PASSWORD: ${DB_PASSWORD:-change_me_db_password}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      DB_USERNAME: ${NOTIFICATION_DB_USERNAME:-doan1_notification}
+      DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Cần đặt NOTIFICATION_DB_PASSWORD trong .env}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-doan1-local-only}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
-      NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:-}
+      NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:?Cần đặt NOTIFICATION_IDENTITY_API_KEY trong .env}
       NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
       NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-no-reply@nhatot.vn}
       NOTIFICATION_EMAIL_MAX_ATTEMPTS: ${NOTIFICATION_EMAIL_MAX_ATTEMPTS:-3}
@@ -352,7 +365,7 @@ services:
       NOTIFICATION_SMTP_HOST: ${NOTIFICATION_SMTP_HOST:-mailpit}
       NOTIFICATION_SMTP_PORT: ${NOTIFICATION_SMTP_PORT:-1025}
       NOTIFICATION_SMTP_USERNAME: ${NOTIFICATION_SMTP_USERNAME:-}
-      NOTIFICATION_SMTP_PASSWORD: ${NOTIFICATION_SMTP_PASSWORD:-}
+      NOTIFICATION_SMTP_PASSWORD: ${NOTIFICATION_SMTP_PASSWORD:?Cần đặt NOTIFICATION_SMTP_PASSWORD trong .env}
       NOTIFICATION_SMTP_AUTH: ${NOTIFICATION_SMTP_AUTH:-false}
       NOTIFICATION_SMTP_STARTTLS: ${NOTIFICATION_SMTP_STARTTLS:-false}
     ports:
@@ -381,7 +394,7 @@ services:
     environment:
       SERVER_PORT: "8080"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_SERVICE_URL: http://catalog-service:8086
@@ -426,19 +439,19 @@ services:
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
-      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:-change_me_backup_password}
+      MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Cần đặt MYSQL_BACKUP_PASSWORD trong .env}
       RECOVERY_MYSQL_HOST: mysql-recovery
       RECOVERY_MYSQL_PORT: "3306"
-      RECOVERY_MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:-change_me_recovery_password}
+      RECOVERY_MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:?Cần đặt RECOVERY_MYSQL_ROOT_PASSWORD trong .env}
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
-      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
-      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
-      R2_RESTORE_ACCESS_KEY_ID: ${R2_RESTORE_ACCESS_KEY_ID:-}
-      R2_RESTORE_SECRET_ACCESS_KEY: ${R2_RESTORE_SECRET_ACCESS_KEY:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?Cần đặt R2_ACCESS_KEY_ID trong .env}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?Cần đặt R2_SECRET_ACCESS_KEY trong .env}
+      R2_RESTORE_ACCESS_KEY_ID: ${R2_RESTORE_ACCESS_KEY_ID:?Cần đặt R2_RESTORE_ACCESS_KEY_ID trong .env}
+      R2_RESTORE_SECRET_ACCESS_KEY: ${R2_RESTORE_SECRET_ACCESS_KEY:?Cần đặt R2_RESTORE_SECRET_ACCESS_KEY trong .env}
       R2_BUCKET: ${R2_BUCKET:-}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_REGION: ${R2_REGION:-auto}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       BACKUP_SCHEDULE_SECONDS: ${BACKUP_SCHEDULE_SECONDS:-86400}
       BACKUP_BINLOG_ARCHIVE_SECONDS: ${BACKUP_BINLOG_ARCHIVE_SECONDS:-60}
     volumes:
@@ -460,7 +473,7 @@ services:
       context: ./front-end
     environment:
       API_GATEWAY_URL: http://api-gateway:8080
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:-}
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:
