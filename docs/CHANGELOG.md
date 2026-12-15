@@ -9,6 +9,10 @@
 
 - Chuyển image frontend sang multi-stage/standalone, chạy bằng user `node` và kiểm tra sức khỏe qua `/api/health`.
 
+## 2026-12-16 — Tăng tái sử dụng cache cho image backend
+
+- Tách bước copy POM và tải dependencies Maven khỏi source; dùng BuildKit cache `/root/.m2` cho backend và backup-service.
+
 ## 2026-12-16 — Thêm hướng dẫn đóng góp và template PR
 
 - Chuẩn hóa nhánh, Conventional Commits, lệnh test trước PR và checklist bảo vệ service ownership/secrets.
