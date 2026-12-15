@@ -11,13 +11,11 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
@@ -28,12 +26,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,8 +38,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
 
 @Service
 public class BackupService {
@@ -58,13 +50,13 @@ public class BackupService {
             "doan1_review");
 
     private static final Logger LOGGER = LoggerFactory.getLogger(BackupService.class);
-    private static final Pattern BACKUP_ID = Pattern.compile("doan1-full-\\d{8}T\\d{6}Z");
-    private static final Pattern BINLOG_NAME = Pattern.compile("doan1-bin\\.\\d{6}");
+    static final Pattern BACKUP_ID = Pattern.compile("doan1-full-\\d{8}T\\d{6}Z");
+    static final Pattern BINLOG_NAME = Pattern.compile("doan1-bin\\.\\d{6}");
     private static final Pattern SOURCE_POSITION = Pattern.compile(
             "CHANGE REPLICATION SOURCE TO SOURCE_LOG_FILE='([^']+)', SOURCE_LOG_POS=(\\d+)");
     private static final Pattern LEGACY_POSITION = Pattern.compile(
             "CHANGE MASTER TO MASTER_LOG_FILE='([^']+)', MASTER_LOG_POS=(\\d+)");
-    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
+    static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
     };
 
     private final BackupProperties properties;
@@ -73,6 +65,10 @@ public class BackupService {
     private final R2Storage r2;
     private final ObjectMapper objectMapper;
     private final ExecutorService backupExecutor;
+    private final BackupStateOperations stateOperations;
+    private final FullBackupService fullBackups;
+    private final BinlogArchiveService binlogs;
+    private final BackupRestoreService restores;
     private final AtomicBoolean jobRunning = new AtomicBoolean();
     private final ReentrantLock operationLock = new ReentrantLock();
     private final Path lockFile;
@@ -90,6 +86,11 @@ public class BackupService {
         this.r2 = r2;
         this.objectMapper = objectMapper;
         this.backupExecutor = backupExecutor;
+        this.stateOperations = new BackupStateOperations(stateStore);
+        this.fullBackups = new FullBackupService(stateStore, mysql, r2, objectMapper, stateOperations);
+        this.binlogs = new BinlogArchiveService(stateStore, mysql, r2, objectMapper, stateOperations);
+        this.restores = new BackupRestoreService(
+                properties, stateStore, mysql, r2, objectMapper, binlogs, stateOperations);
         this.lockFile = properties.stateDir().resolve("backup-worker.lock");
     }
 
@@ -131,11 +132,7 @@ public class BackupService {
     }
 
     public List<BackupBinlog> listBinlogs() {
-        try (S3Client client = r2.openClient(true)) {
-            return listBinlogObjects(client);
-        } catch (S3Exception exception) {
-            throw new IllegalStateException("Could not list archived binlogs.", exception);
-        }
+        return binlogs.listBinlogs();
     }
 
     public Map<String, Object> startFullBackup(String actor) {
@@ -260,7 +257,7 @@ public class BackupService {
 
     private Map<String, Object> fullBackup() {
         try {
-            return withWorkerLock(this::performFullBackup);
+            return withWorkerLock(fullBackups::performFullBackup);
         } catch (RuntimeException exception) {
             LOGGER.error("Full backup failed", exception);
             updateStatus(fields("lastFullBackupError", message(exception)));
@@ -269,77 +266,10 @@ public class BackupService {
         }
     }
 
-    private Map<String, Object> performFullBackup() {
-        Path sqlPath = null;
-        try {
-            updateStatus(Map.of("operationPhase", "DUMPING"));
-            String backupId = "doan1-full-" + DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
-                    .withZone(ZoneOffset.UTC).format(Instant.now());
-            sqlPath = stateStore.workDir().resolve(backupId + ".sql");
-            Path gzipPath = stateStore.workDir().resolve(backupId + ".sql.gz");
-            mysql.dump(sqlPath);
-            byte[] header;
-            try (InputStream input = Files.newInputStream(sqlPath)) {
-                header = input.readNBytes(512 * 1024);
-            }
-            BinlogStart start = extractBinlogStart(header);
-            if (start == null) {
-                throw new IllegalStateException("Could not read the snapshot binlog position from mysqldump.");
-            }
-
-            updateStatus(Map.of("operationPhase", "COMPRESSING"));
-            try (InputStream input = Files.newInputStream(sqlPath);
-                 OutputStream output = new GZIPOutputStream(Files.newOutputStream(gzipPath))) {
-                input.transferTo(output);
-            }
-            Files.deleteIfExists(sqlPath);
-            sqlPath = null;
-
-            BackupMetadata metadata = new BackupMetadata(
-                    1,
-                    backupId,
-                    Instant.now().toString(),
-                    sha256(gzipPath),
-                    Files.size(gzipPath),
-                    DATABASES,
-                    start.file(),
-                    start.position());
-            Path metadataPath = stateStore.workDir().resolve(backupId + ".json");
-            Path shaPath = stateStore.workDir().resolve(backupId + ".sha256");
-            objectMapper.writerWithDefaultPrettyPrinter().writeValue(metadataPath.toFile(), metadata);
-            Files.writeString(shaPath, metadata.sha256() + "  " + gzipPath.getFileName() + "\n", StandardCharsets.UTF_8);
-
-            updateStatus(Map.of("operationPhase", "UPLOADING_FULL"));
-            try (S3Client client = r2.openClient(false)) {
-                String fullKey = "full/" + gzipPath.getFileName();
-                String metadataKey = "metadata/" + metadataPath.getFileName();
-                String shaKey = "metadata/" + backupId + ".sha256";
-                r2.upload(client, fullKey, gzipPath, "application/gzip", Map.of());
-                r2.upload(client, shaKey, shaPath, "text/plain", Map.of());
-                verifyUploadedObject(client, fullKey, Files.size(gzipPath));
-                verifyUploadedObject(client, shaKey, Files.size(shaPath));
-                r2.upload(client, metadataKey, metadataPath, "application/json", Map.of());
-                verifyUploadedObject(client, metadataKey, Files.size(metadataPath));
-            }
-            Map<String, Object> metadataMap = objectMapper.convertValue(metadata, MAP_TYPE);
-            audit("worker", "full_backup", "success", Map.of("backupId", backupId, "sha256", metadata.sha256()));
-            updateStatus(fields(
-                    "lastFullBackup", metadataMap,
-                    "lastFullBackupError", null,
-                    "operationPhase", "COMPLETE"));
-            return metadataMap;
-        } catch (Exception exception) {
-            if (sqlPath != null) {
-                deleteAfterFailure(sqlPath);
-            }
-            throw propagate("Full backup failed.", exception);
-        }
-    }
-
     private Map<String, Object> archiveBinlogs() {
         List<String> missing = new ArrayList<>();
         try {
-            return withWorkerLock(() -> performBinlogArchive(missing));
+            return withWorkerLock(() -> binlogs.performBinlogArchive(missing));
         } catch (RuntimeException exception) {
             missing.add(message(exception));
             LOGGER.error("Binary log archive failed", exception);
@@ -349,89 +279,11 @@ public class BackupService {
         }
     }
 
-    private Map<String, Object> performBinlogArchive(List<String> missing) {
-        try {
-            updateStatus(Map.of("archivePhase", "SCANNING"));
-            List<Path> closedBinlogs = listClosedBinlogs();
-            List<BackupBinlog> newlyArchived = new ArrayList<>();
-            try (S3Client client = r2.openClient(false)) {
-                for (Path path : closedBinlogs) {
-                    String key = "binlogs/" + path.getFileName();
-                    String checksum = sha256(path);
-                    if (r2.exists(client, key)
-                            && checksum.equals(r2.head(client, key).metadata().get("sha256"))) {
-                        continue;
-                    }
-                    r2.upload(client, key, path, "application/octet-stream", Map.of("sha256", checksum));
-                    HeadObjectResponse uploaded = r2.head(client, key);
-                    if (!checksum.equals(uploaded.metadata().get("sha256"))) {
-                        throw new IllegalStateException("Could not verify the SHA256 for " + path.getFileName());
-                    }
-                    newlyArchived.add(new BackupBinlog(
-                            path.getFileName().toString(), checksum, Files.size(path), Instant.now().toString()));
-                }
-
-                List<BackupBinlog> archivedEntries = listBinlogObjects(client);
-                List<String> allNames = new ArrayList<>();
-                archivedEntries.forEach(item -> allNames.add(item.file()));
-                closedBinlogs.forEach(path -> allNames.add(path.getFileName().toString()));
-                List<String> missingSequences = missingBinlogRanges(allNames.stream().distinct().sorted().toList());
-                if (!missingSequences.isEmpty()) {
-                    missing.addAll(missingSequences);
-                }
-                Map<String, Object> manifest = new LinkedHashMap<>();
-                manifest.put("createdAt", Instant.now().toString());
-                manifest.put("archived", archivedEntries);
-                manifest.put("missingSequences", missingSequences);
-                Path manifestPath = stateStore.workDir().resolve("binlog-manifest.json");
-                objectMapper.writerWithDefaultPrettyPrinter().writeValue(manifestPath.toFile(), manifest);
-                r2.upload(client, "metadata/binlog-manifest.json", manifestPath, "application/json", Map.of());
-                audit("worker", "archive_binlogs", "success", Map.of("newFiles", newlyArchived.size()));
-                updateStatus(fields(
-                        "lastBinlogArchive", manifest,
-                        "lastBinlogArchiveError", null,
-                        "missingBinlogs", missing));
-                return manifest;
-            }
-        } catch (Exception exception) {
-            throw propagate("Binary log archive failed.", exception);
-        }
-    }
-
-    private List<Path> listClosedBinlogs() throws IOException {
-        String status = mysql.query("SHOW MASTER STATUS");
-        String currentBinlog = status.isBlank() ? "" : status.split("\\t", 2)[0];
-        try (var files = Files.list(Path.of("/var/lib/mysql"))) {
-            return files.filter(Files::isRegularFile)
-                    .filter(path -> BINLOG_NAME.matcher(path.getFileName().toString()).matches())
-                    .filter(path -> !path.getFileName().toString().equals(currentBinlog))
-                    .sorted()
-                    .toList();
-        }
-    }
-
-    private List<BackupBinlog> listBinlogObjects(S3Client client) {
-        List<BackupBinlog> entries = new ArrayList<>();
-        for (S3Object object : r2.list(client, "binlogs/")) {
-            String file = Path.of(object.key()).getFileName().toString();
-            if (!BINLOG_NAME.matcher(file).matches()) {
-                throw new IllegalStateException("R2 contains an invalid binlog name.");
-            }
-            String checksum = r2.head(client, object.key()).metadata().get("sha256");
-            if (checksum == null || checksum.isBlank() || object.size() <= 0) {
-                throw new IllegalStateException("Archived binlog is missing integrity metadata: " + file);
-            }
-            entries.add(new BackupBinlog(file, checksum, object.size(), object.lastModified().toString()));
-        }
-        entries.sort(Comparator.comparing(BackupBinlog::file));
-        return entries;
-    }
-
     private Map<String, Object> restoreToRecovery(String backupId, String targetTime) {
         try {
             mysql.executePrimarySql("FLUSH BINARY LOGS");
             archiveBinlogs();
-            return withWorkerLock(() -> performRestore(backupId, targetTime));
+            return withWorkerLock(() -> restores.performRestore(backupId, targetTime));
         } catch (RuntimeException exception) {
             LOGGER.error("PITR restore failed", exception);
             updateStatus(fields("lastRestoreError", message(exception)));
@@ -440,128 +292,7 @@ public class BackupService {
         }
     }
 
-    private Map<String, Object> performRestore(String backupId, String targetTime) {
-        Path sqlPath = stateStore.workDir().resolve(backupId + "-restore.sql");
-        Path replayPath = stateStore.workDir().resolve(backupId + "-replay.sql");
-        try {
-            OffsetDateTime target = parseOffsetDateTime(targetTime);
-            updateStatus(Map.of("operationPhase", "DOWNLOADING_BACKUP"));
-            BackupDownload backup = downloadFullBackup(backupId);
-            OffsetDateTime createdAt = parseOffsetDateTime(backup.metadata().createdAt());
-            if (target.isBefore(createdAt)) {
-                throw new IllegalArgumentException("Thời điểm PITR phải bằng hoặc sau thời điểm Full Backup.");
-            }
-            String targetUtc = target.withOffsetSameInstant(ZoneOffset.UTC)
-                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
-
-            updateStatus(Map.of("operationPhase", "VERIFYING_BACKUP"));
-            try (InputStream input = new GZIPInputStream(Files.newInputStream(backup.archive()));
-                 OutputStream output = Files.newOutputStream(sqlPath)) {
-                input.transferTo(output);
-            }
-
-            List<BackupBinlog> binlogEntries;
-            Map<String, Object> result = new LinkedHashMap<>();
-            try (S3Client client = r2.openClient(true)) {
-                updateStatus(Map.of("operationPhase", "VERIFYING_BINLOGS"));
-                binlogEntries = listBinlogObjects(client);
-                if (binlogEntries.isEmpty()) {
-                    throw new IllegalStateException("Không có Binlog đã archive để phục hồi.");
-                }
-                OffsetDateTime latestArchiveTime = parseOffsetDateTime(
-                        binlogEntries.get(binlogEntries.size() - 1).lastModified());
-                if (target.isAfter(latestArchiveTime)) {
-                    throw new IllegalArgumentException("Thời điểm cần khôi phục vượt quá dữ liệu Binlog đã archive.");
-                }
-
-                List<String> names = binlogEntries.stream().map(BackupBinlog::file).toList();
-                int startIndex = names.indexOf(backup.metadata().binlogStartFile());
-                if (startIndex < 0) {
-                    throw new IllegalStateException("Thiếu binlog bắt đầu: " + backup.metadata().binlogStartFile());
-                }
-                List<BackupBinlog> relevant = binlogEntries.subList(startIndex, names.size());
-                List<String> gaps = missingBinlogRanges(relevant.stream().map(BackupBinlog::file).toList());
-                if (!gaps.isEmpty()) {
-                    throw new IllegalStateException("Thiếu Binlog sequence: " + String.join(", ", gaps));
-                }
-
-                Map<String, String> checksums = new HashMap<>();
-                relevant.forEach(item -> checksums.put(item.file(), item.sha256()));
-                List<Path> downloaded = new ArrayList<>();
-                for (BackupBinlog item : relevant) {
-                    Path path = stateStore.workDir().resolve(item.file());
-                    r2.download(client, "binlogs/" + item.file(), path);
-                    if (!sha256(path).equals(checksums.get(item.file()))) {
-                        throw new IllegalStateException("SHA256 Binlog không khớp: " + item.file());
-                    }
-                    downloaded.add(path);
-                }
-                if (downloaded.isEmpty()) {
-                    throw new IllegalStateException("Không tìm thấy binlog cần thiết.");
-                }
-
-                updateStatus(Map.of("operationPhase", "PREPARING_RECOVERY"));
-                String resetSql = DATABASES.stream()
-                        .map(database -> "DROP DATABASE IF EXISTS `" + database + "`")
-                        .collect(java.util.stream.Collectors.joining("; ")) + ";";
-                mysql.resetRecoveryDatabases(resetSql);
-                updateStatus(Map.of("operationPhase", "IMPORTING_FULL_BACKUP"));
-                mysql.importRecoverySql(sqlPath);
-
-                updateStatus(Map.of("operationPhase", "REPLAYING_BINLOGS"));
-                mysql.replayBinlogs(targetUtc, backup.metadata().binlogStartPosition(), downloaded, replayPath);
-                mysql.applyRecoveryReplay(replayPath);
-                result.put("backupId", backupId);
-                result.put("targetTime", targetTime);
-                result.put("recoveryHost", properties.recovery().mysqlHost());
-                result.put("binlogFilesConsidered", downloaded.stream()
-                        .map(path -> path.getFileName().toString())
-                        .toList());
-            }
-            updateStatus(fields("lastRestore", result, "lastRestoreError", null));
-            return result;
-        } catch (Exception exception) {
-            throw propagate("PITR restore failed.", exception);
-        } finally {
-            deleteAfterFailure(sqlPath);
-            deleteAfterFailure(replayPath);
-        }
-    }
-
-    private BackupDownload downloadFullBackup(String backupId) {
-        if (!BACKUP_ID.matcher(backupId).matches()) {
-            throw new IllegalArgumentException("Mã backup không hợp lệ.");
-        }
-        Path metadataPath = stateStore.workDir().resolve(backupId + ".json");
-        Path archivePath = stateStore.workDir().resolve(backupId + ".sql.gz");
-        try (S3Client client = r2.openClient(true)) {
-            r2.download(client, "metadata/" + backupId + ".json", metadataPath);
-            BackupMetadata metadata = objectMapper.readValue(metadataPath.toFile(), BackupMetadata.class);
-            if (!backupId.equals(metadata.backupId())
-                    || metadata.sha256() == null
-                    || !metadata.sha256().matches("[a-fA-F0-9]{64}")
-                    || metadata.binlogStartPosition() < 4
-                    || metadata.binlogStartFile() == null
-                    || !BINLOG_NAME.matcher(metadata.binlogStartFile()).matches()) {
-                throw new IllegalStateException("Metadata full backup không hợp lệ.");
-            }
-            r2.download(client, "full/" + backupId + ".sql.gz", archivePath);
-            if (!sha256(archivePath).equalsIgnoreCase(metadata.sha256())) {
-                throw new IllegalStateException("SHA256 full backup không khớp.");
-            }
-            return new BackupDownload(metadata, archivePath);
-        } catch (IOException | S3Exception exception) {
-            throw new IllegalStateException("Could not download the full backup.", exception);
-        }
-    }
-
-    private void verifyUploadedObject(S3Client client, String key, long expectedSize) {
-        if (r2.head(client, key).contentLength() != expectedSize) {
-            throw new IllegalStateException("Upload object không đầy đủ: " + key);
-        }
-    }
-
-    private String sha256(Path path) {
+    static String sha256(Path path) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (InputStream input = Files.newInputStream(path)) {
@@ -594,19 +325,11 @@ public class BackupService {
     }
 
     private void updateStatus(Map<String, ?> updates) {
-        try {
-            stateStore.updateStatus(updates);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not persist backup status.", exception);
-        }
+        stateOperations.updateStatus(updates);
     }
 
     private void audit(String actor, String action, String result, Map<String, ?> details) {
-        try {
-            stateStore.audit(actor, action, result, details);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not persist backup audit record.", exception);
-        }
+        stateOperations.audit(actor, action, result, details);
     }
 
     private void auditWorkerFailure(String action, Exception exception) {
@@ -617,7 +340,7 @@ public class BackupService {
         }
     }
 
-    private void deleteAfterFailure(Path path) {
+    static void deleteAfterFailure(Path path) {
         try {
             Files.deleteIfExists(path);
         } catch (IOException exception) {
@@ -625,7 +348,7 @@ public class BackupService {
         }
     }
 
-    private static OffsetDateTime parseOffsetDateTime(String value) {
+    static OffsetDateTime parseOffsetDateTime(String value) {
         try {
             return OffsetDateTime.parse(value);
         } catch (RuntimeException exception) {
@@ -633,18 +356,18 @@ public class BackupService {
         }
     }
 
-    private static RuntimeException propagate(String message, Exception exception) {
+    static RuntimeException propagate(String message, Exception exception) {
         if (exception instanceof RuntimeException runtimeException) {
             return runtimeException;
         }
         return new IllegalStateException(message, exception);
     }
 
-    private static String message(Exception exception) {
+    static String message(Exception exception) {
         return exception.getMessage() == null ? exception.getClass().getSimpleName() : exception.getMessage();
     }
 
-    private static Map<String, Object> fields(Object... pairs) {
+    static Map<String, Object> fields(Object... pairs) {
         Map<String, Object> fields = new LinkedHashMap<>();
         for (int index = 0; index < pairs.length; index += 2) {
             fields.put((String) pairs[index], pairs[index + 1]);
@@ -669,6 +392,4 @@ public class BackupService {
     record BackupBinlog(String file, String sha256, long sizeBytes, String lastModified) {
     }
 
-    private record BackupDownload(BackupMetadata metadata, Path archive) {
-    }
 }
