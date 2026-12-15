@@ -18,7 +18,6 @@ public final class ServiceApiKeyValidator {
     }
 
     return MessageDigest.isEqual(
-        expectedKey.getBytes(StandardCharsets.UTF_8),
-        providedKey.getBytes(StandardCharsets.UTF_8));
+        expectedKey.getBytes(StandardCharsets.UTF_8), providedKey.getBytes(StandardCharsets.UTF_8));
   }
 }

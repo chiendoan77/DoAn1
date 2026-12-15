@@ -1,10 +1,9 @@
 package com.doan1.booking.controller;
 
-import com.doan1.security.ServiceApiKeyValidator;
 import com.doan1.booking.dto.response.ReviewEligibilityResponse;
 import com.doan1.booking.service.BookingService;
+import com.doan1.security.ServiceApiKeyValidator;
 import jakarta.servlet.http.HttpServletRequest;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;

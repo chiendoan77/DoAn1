@@ -1,8 +1,8 @@
 package com.doan1.catalog.controller.internal;
 
-import com.doan1.security.ServiceApiKeyValidator;
 import com.doan1.catalog.dto.response.InternalCategoryResponse;
 import com.doan1.catalog.service.CategoryService;
+import com.doan1.security.ServiceApiKeyValidator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
