@@ -5,7 +5,13 @@ export type VerifiedAccessToken = { role: SessionRole; expired: boolean };
 
 export function requiredRoleForPath(pathname: string): "ADMIN" | "PROVIDER" | "AUTHENTICATED" | null {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "ADMIN";
-  if (pathname === "/provider" || pathname.startsWith("/provider/")) return "PROVIDER";
+  if (
+    ["/provider-dashboard", "/provider"].some(
+      (root) => pathname === root || pathname.startsWith(`${root}/`),
+    )
+  ) {
+    return "PROVIDER";
+  }
   if (["/history", "/account"].some((root) => pathname === root || pathname.startsWith(`${root}/`))) return "AUTHENTICATED";
   return null;
 }

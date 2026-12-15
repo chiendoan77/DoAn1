@@ -78,7 +78,7 @@ export function ProviderPackagesPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không tải được gói dịch vụ.");
       if (cause instanceof ApiRequestError && cause.status === 401) {
-        router.replace("/login?next=/provider/packages");
+        router.replace("/login?next=/provider-dashboard/packages");
       }
     } finally {
       setLoading(false);
@@ -181,7 +181,7 @@ export function ProviderPackagesPage() {
             {providerProfile
               ? "Hồ sơ nhà cung cấp đang chờ Admin duyệt. Số điện thoại hiển thị trên gói sẽ lấy từ hồ sơ đã được duyệt."
               : "Bạn chưa có hồ sơ nhà cung cấp hoặc hồ sơ chưa có số điện thoại. Hãy hoàn tất hồ sơ trước khi tạo gói."}{" "}
-            <Link href="/provider/profile">Mở hồ sơ</Link>
+            <Link href="/provider-dashboard/profile">Mở hồ sơ</Link>
           </p>
         )}
 
@@ -219,7 +219,7 @@ export function ProviderPackagesPage() {
               />
               <span id="provider-phone-hint" className={styles.style6}>
                 Ưu tiên số trong hồ sơ; nếu hồ sơ chưa có thì dùng số điện thoại đã đăng ký. Muốn đổi số liên hệ, cập nhật tại{" "}
-                <Link href="/provider/profile">hồ sơ nhà cung cấp</Link>.
+                <Link href="/provider-dashboard/profile">hồ sơ nhà cung cấp</Link>.
               </span>
             </label>
             <label className={styles.style13}>

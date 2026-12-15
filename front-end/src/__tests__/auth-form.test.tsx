@@ -287,7 +287,7 @@ describe('AuthForm — mode register', () => {
       categoryIds: ['home-care'],
       imageUrl: 'https://images.example.com/provider',
     })
-    expect(screen.getByRole('link', { name: 'Xem hồ sơ' })).toHaveAttribute('href', '/provider/profile')
+    expect(screen.getByRole('link', { name: 'Xem hồ sơ' })).toHaveAttribute('href', '/provider-dashboard/profile')
   })
 
   it('yêu cầu chọn danh mục trước khi nộp hồ sơ nhà cung cấp', async () => {

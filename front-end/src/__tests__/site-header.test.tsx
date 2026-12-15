@@ -79,7 +79,7 @@ describe("SiteHeader profile navigation", () => {
 
     expect(screen.getByRole("link", { name: "Hồ sơ nhà cung cấp" })).toHaveAttribute(
       "href",
-      "/provider/profile",
+      "/provider-dashboard/profile",
     );
   });
 

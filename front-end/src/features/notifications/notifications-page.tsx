@@ -59,7 +59,7 @@ export function NotificationsPage() {
           <ol className="mt-8 space-y-3">
             {notifications.map((notification) => {
               const isBooking = notification.relatedType === "BOOKING";
-              const href = isBooking ? "/history" : notification.packageId ? "/provider/packages" : "/notifications";
+              const href = isBooking ? "/history" : notification.packageId ? "/provider-dashboard/packages" : "/notifications";
               return (
                 <li key={notification.id}>
                   <Link href={href} className="flex gap-4 rounded-lg border border-border bg-surface p-4 transition-colors hover:border-brand-500 hover:bg-brand-50/30">

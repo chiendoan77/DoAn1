@@ -99,7 +99,7 @@ export function AuthFormSubmit({
           className="rounded-md border border-success/20 bg-success-bg px-3 py-2 text-sm leading-6 text-success"
         >
           {notice}{" "}
-          <Link className="font-semibold underline" href="/provider/profile">
+          <Link className="font-semibold underline" href="/provider-dashboard/profile">
             Xem hồ sơ
           </Link>
         </p>

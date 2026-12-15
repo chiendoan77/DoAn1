@@ -22,6 +22,7 @@ describe("server route access guard", () => {
 
   it("requires ADMIN, PROVIDER, or an authenticated account for protected route groups", () => {
     expect(requiredRoleForPath("/admin/accounts")).toBe("ADMIN");
+    expect(requiredRoleForPath("/provider-dashboard/profile")).toBe("PROVIDER");
     expect(requiredRoleForPath("/provider/profile")).toBe("PROVIDER");
     expect(requiredRoleForPath("/history")).toBe("AUTHENTICATED");
     expect(requiredRoleForPath("/services/cleaning")).toBeNull();

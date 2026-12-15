@@ -151,8 +151,8 @@ export function SiteHeader() {
   const navLinks = account?.role === "PROVIDER"
     ? [
         { href: "/history", label: "Lịch hẹn" },
-        { href: "/provider/packages", label: "Gói dịch vụ" },
-        { href: "/provider/profile", label: "Hồ sơ" },
+        { href: "/provider-dashboard/packages", label: "Gói dịch vụ" },
+        { href: "/provider-dashboard/profile", label: "Hồ sơ" },
       ]
     : account?.role === "ADMIN"
       ? adminNavigation
@@ -240,7 +240,7 @@ export function SiteHeader() {
                 </div>
               ))}
               {account?.role === "PROVIDER" && (
-                <Link href="/provider/packages" className="ml-auto flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50">Quản lý gói dịch vụ</Link>
+                <Link href="/provider-dashboard/packages" className="ml-auto flex min-h-10 shrink-0 items-center rounded-md px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50">Quản lý gói dịch vụ</Link>
               )}
           </nav>
         </div>
@@ -320,7 +320,7 @@ export function SiteHeader() {
           <p className="px-2 pb-3 text-xs text-muted">{account.email}</p>
           <Link href="/history" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Lịch hẹn</Link>
           {account.role === "CUSTOMER" && <Link href="/account" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Hồ sơ cá nhân</Link>}
-          {account.role === "PROVIDER" && <Link href="/provider/profile" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Hồ sơ nhà cung cấp</Link>}
+          {account.role === "PROVIDER" && <Link href="/provider-dashboard/profile" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Hồ sơ nhà cung cấp</Link>}
           <button type="button" onClick={() => setLogoutOpen(true)} className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-danger hover:bg-danger-bg">
             <LogOut className="h-4 w-4" /> Đăng xuất
           </button>

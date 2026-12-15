@@ -79,7 +79,7 @@ export function useProviderProfile() {
       }
     } catch (cause) {
       if (cause instanceof ApiRequestError && cause.status === 401) {
-        router.replace("/login?next=/provider/profile");
+        router.replace("/login?next=/provider-dashboard/profile");
         return;
       }
       setError(cause instanceof Error ? cause.message : "Không tải được hồ sơ nhà cung cấp.");

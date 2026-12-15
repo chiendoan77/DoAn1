@@ -103,7 +103,7 @@ export function ProviderProfilePage() {
       <SiteHeader />
       <main id="main-content" className={styles.wrapper}>
         <header id="content-start" tabIndex={-1} className={styles.pageHeader}>
-          <Link href="/provider/packages" className={styles.backLink}>
+          <Link href="/provider-dashboard/packages" className={styles.backLink}>
             <ArrowLeft aria-hidden="true" />
             <span>Về quản lý gói dịch vụ</span>
           </Link>
