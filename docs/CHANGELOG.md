@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Đồng bộ trạng thái và quyết định kiến trúc
+
+- Cập nhật inventory Maven, phạm vi shared modules, số liệu test/coverage và trạng thái full-stack E2E theo bằng chứng mới hơn.
+- Ghi rõ quyết định module dùng chung, DB user theo schema và OpenAPI chỉ dành cho profile development.
+
 ## 2026-12-16 — Viết gọn README gốc
 
 - Tập trung mô tả dự án, ảnh giao diện, kiến trúc, service/port, quick start và liên kết tài liệu; phạm vi thực hiện tiếp tục được theo dõi trong Development Status.
