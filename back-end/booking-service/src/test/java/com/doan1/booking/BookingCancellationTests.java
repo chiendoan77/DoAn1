@@ -93,6 +93,14 @@ class BookingCancellationTests extends BookingServiceTestSupport {
                 .andExpect(jsonPath("$.status", is("CANCELLED")))
                 .andExpect(jsonPath("$.cancelReason", is("Có việc bận đột xuất")));
 
+        mockMvc.perform(patch("/api/bookings/" + bookingId + "/cancel")
+                        .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Hủy lần nữa"}
+                                """))
+                .andExpect(status().isConflict());
+
         // Quota is released: customer can now create two more bookings
         mockMvc.perform(post("/api/bookings")
                         .header("Authorization", "Bearer " + token(customerId, "CUSTOMER"))

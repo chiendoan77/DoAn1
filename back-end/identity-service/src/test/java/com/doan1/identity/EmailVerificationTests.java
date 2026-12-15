@@ -51,6 +51,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class EmailVerificationTests extends IdentityServiceTestSupport {
     @Test
+    void rejectsExpiredEmailVerificationCode() throws Exception {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String email = "expired-" + suffix + "@example.com";
+        registerCustomer(email, "+8490" + java.util.concurrent.ThreadLocalRandom.current()
+                .nextInt(100_000_000, 1_000_000_000), "expired_" + suffix);
+        String code = captureVerificationCode();
+        Account account = accounts.findByEmailIgnoreCase(email).orElseThrow();
+        account.issueEmailVerificationCode(new BCryptPasswordEncoder().encode(code),
+                java.time.Instant.now().minusSeconds(1), java.time.Instant.now().minusSeconds(2));
+        accounts.save(account);
+
+        mockMvc.perform(post("/api/auth/email-verification/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"code\":\"" + code + "\"}"))
+                .andExpect(status().isBadRequest());
+        org.junit.jupiter.api.Assertions.assertFalse(account.isEmailVerified());
+    }
+
+    @Test
     void invalidVerificationCodeIsLimitedToFiveAttempts() throws Exception {
         String identity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         String email = "attempts-" + identity + "@example.com";

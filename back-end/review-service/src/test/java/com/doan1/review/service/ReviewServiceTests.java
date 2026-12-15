@@ -97,6 +97,22 @@ class ReviewServiceTests {
     }
 
     @Test
+    void rejectsUpdatingAnotherReviewersReview() {
+        UUID reviewerId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        UUID reviewId = UUID.randomUUID();
+        Review existing = new Review(reviewId, UUID.randomUUID(), ownerId, "CUSTOMER",
+                UUID.randomUUID(), "PROVIDER", 3, "Bình thường", java.time.Instant.now());
+        when(reviews.findById(reviewId)).thenReturn(java.util.Optional.of(existing));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.update(reviewerId, reviewId, 5, "Không phải chủ sở hữu"));
+
+        assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, exception.getStatusCode());
+        verify(outbox, never()).save(any(ReviewOutboxEvent.class));
+    }
+
+    @Test
     void adminCanModerateReview() {
         UUID adminId = UUID.randomUUID();
         UUID reviewId = UUID.randomUUID();
