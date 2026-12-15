@@ -1,3 +1,5 @@
+> `AGENTS.md` chứa hướng dẫn dành cho AI agent, không phải tài liệu sản phẩm.
+
 # Nhà Tốt — nền tảng đặt lịch dịch vụ
 
 Website kết nối khách hàng với nhà cung cấp dịch vụ dọn dẹp và sửa chữa. Repository hiện gồm frontend Next.js, API Gateway và các backend service Spring Boot; phạm vi đã triển khai, chưa triển khai và cần xác minh được ghi riêng trong tài liệu trạng thái.
@@ -59,3 +61,5 @@ Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không p
 - [Database backup và PITR](docs/BACKUP_RECOVERY.md)
 
 README và tài liệu mô tả trạng thái quan sát được; một endpoint hoặc cấu hình tồn tại không tự chứng minh toàn bộ workflow đã được kiểm thử.
+
+Giấy phép: [MIT](LICENSE).

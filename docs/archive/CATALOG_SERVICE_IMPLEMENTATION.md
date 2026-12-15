@@ -1,3 +1,5 @@
+> Tài liệu lưu trữ, không phải đặc tả hiện hành; trạng thái và quy tắc hiện tại được xác định từ source cùng tài liệu đang duy trì.
+
 # CATALOG_SERVICE_IMPLEMENTATION.md
 # DOAN1 – Catalog Service Implementation Specification
 

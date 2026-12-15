@@ -6,7 +6,7 @@ Xây dựng website kết nối khách hàng với nhà cung cấp dịch vụ d
 
 ## Phạm vi thông tin hiện có
 
-Mô tả sản phẩm và stack ban đầu nằm trong [Readme.md](../Readme.md). Đây là mô tả khởi đầu; các chức năng tại đó chưa mặc nhiên là yêu cầu đã được xác nhận. Quy mô triển khai được định hướng là đồ án cá nhân, vì vậy kiến trúc cần cân bằng mục tiêu học tập với chi phí vận hành và độ phức tạp.
+Mô tả sản phẩm và stack ban đầu nằm trong [README.md](../README.md). Đây là mô tả khởi đầu; các chức năng tại đó chưa mặc nhiên là yêu cầu đã được xác nhận. Quy mô triển khai được định hướng là đồ án cá nhân, vì vậy kiến trúc cần cân bằng mục tiêu học tập với chi phí vận hành và độ phức tạp.
 
 ## Kiểm kê và triển khai hiện tại
 
