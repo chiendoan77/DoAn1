@@ -40,6 +40,12 @@ curl -k -i https://localhost/actuator/prometheus
 
 Lệnh HTTPS áp dụng khi profile Nginx đang chạy với chứng chỉ local. `-k` chỉ dành cho chứng chỉ tự ký trong môi trường phát triển.
 
+### API key giữa các service
+
+Các endpoint `/internal/**` dùng `X-Service-Api-Key`; key được so sánh bằng `MessageDigest.isEqual` trên byte UTF-8 thông qua `security-common`. Header thiếu/rỗng và cấu hình key rỗng bị từ chối; các endpoint vốn yêu cầu key dài tối thiểu 32 byte tiếp tục giữ ngưỡng đó. Giá trị key không được ghi log.
+
+API key tĩnh hiện có giới hạn: phạm vi quyền không gắn với danh tính từng service và việc lộ một key có thể ảnh hưởng các luồng dùng chung key đó. Khi xoay key, cập nhật biến liên quan trong `.env` ở cả phía gọi và phía nhận, sau đó recreate/restart các service liên quan để hai bên dùng cùng giá trị. Hướng nâng cấp là service identity bằng JWT riêng cho từng service hoặc mTLS; chưa triển khai trong phạm vi hiện tại.
+
 ### Tạo khóa RS256 trên Linux/macOS
 
 Từ repository root, chạy `make keys` hoặc:

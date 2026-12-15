@@ -1,9 +1,8 @@
 package com.doan1.catalog.controller.internal;
 
+import com.doan1.security.ServiceApiKeyValidator;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.service.PackageWorkflowService;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -31,14 +30,11 @@ public class InternalCatalogController {
   public PackageResponse getApprovedPackage(
       @PathVariable UUID id,
       @RequestHeader(name = "X-Service-Api-Key", required = false) String suppliedKey) {
-    if (serviceApiKey.isBlank()) {
+    if (!ServiceApiKeyValidator.isConfigured(serviceApiKey, 0)) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Internal API key is not configured.");
     }
-    if (suppliedKey == null
-        || !MessageDigest.isEqual(
-            serviceApiKey.getBytes(StandardCharsets.UTF_8),
-            suppliedKey.getBytes(StandardCharsets.UTF_8))) {
+    if (!ServiceApiKeyValidator.matches(serviceApiKey, suppliedKey)) {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED, "A valid service API key is required.");
     }

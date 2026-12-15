@@ -1,11 +1,10 @@
 package com.doan1.profile.controller;
 
+import com.doan1.security.ServiceApiKeyValidator;
 import com.doan1.profile.dto.response.InternalProviderResponse;
 import com.doan1.profile.dto.response.ProviderEligibilityResponse;
 import com.doan1.profile.service.ProviderProfileService;
 import jakarta.servlet.http.HttpServletRequest;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -15,9 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class InternalProfileController {
   private final ProviderProfileService providerProfiles;
-  private final byte[] bookingApiKey;
-  private final byte[] catalogApiKey;
-  private final byte[] reviewApiKey;
+  private final String bookingApiKey;
+  private final String catalogApiKey;
+  private final String reviewApiKey;
 
   public InternalProfileController(
       ProviderProfileService providerProfiles,
@@ -25,9 +24,9 @@ public class InternalProfileController {
       @Value("${service.api-keys.catalog:}") String catalogApiKey,
       @Value("${service.api-keys.review:}") String reviewApiKey) {
     this.providerProfiles = providerProfiles;
-    this.bookingApiKey = bookingApiKey.getBytes(StandardCharsets.UTF_8);
-    this.catalogApiKey = catalogApiKey.getBytes(StandardCharsets.UTF_8);
-    this.reviewApiKey = reviewApiKey.getBytes(StandardCharsets.UTF_8);
+    this.bookingApiKey = bookingApiKey;
+    this.catalogApiKey = catalogApiKey;
+    this.reviewApiKey = reviewApiKey;
   }
 
   @GetMapping("/internal/providers/{providerId}")
@@ -56,14 +55,13 @@ public class InternalProfileController {
     providerProfiles.addRatingReview(input.reviewId(), providerId, input.rating());
   }
 
-  private static void verify(HttpServletRequest request, byte[] expectedKey) {
+  private static void verify(HttpServletRequest request, String expectedKey) {
     String provided = request.getHeader("X-Service-Api-Key");
-    if (expectedKey.length < 32) {
+    if (!ServiceApiKeyValidator.isConfigured(expectedKey, 32)) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Internal API key is not configured.");
     }
-    if (provided == null
-        || !MessageDigest.isEqual(expectedKey, provided.getBytes(StandardCharsets.UTF_8))) {
+    if (!ServiceApiKeyValidator.matches(expectedKey, provided)) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid internal API key.");
     }
   }

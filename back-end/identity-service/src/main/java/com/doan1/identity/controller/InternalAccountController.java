@@ -1,13 +1,12 @@
 package com.doan1.identity.controller;
 
+import com.doan1.security.ServiceApiKeyValidator;
 import com.doan1.identity.dto.response.InternalAccountEmailResponse;
 import com.doan1.identity.dto.response.InternalAccountStatusResponse;
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.enums.AccountStatus;
 import com.doan1.identity.repository.AccountRepository;
 import jakarta.servlet.http.HttpServletRequest;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -19,16 +18,16 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class InternalAccountController {
   private final AccountRepository accounts;
-  private final byte[] profileApiKey;
-  private final byte[] notificationApiKey;
+  private final String profileApiKey;
+  private final String notificationApiKey;
 
   public InternalAccountController(
       AccountRepository accounts,
       @Value("${service.api-keys.profile:}") String profileApiKey,
       @Value("${service.api-keys.notification:}") String notificationApiKey) {
     this.accounts = accounts;
-    this.profileApiKey = profileApiKey.getBytes(StandardCharsets.UTF_8);
-    this.notificationApiKey = notificationApiKey.getBytes(StandardCharsets.UTF_8);
+    this.profileApiKey = profileApiKey;
+    this.notificationApiKey = notificationApiKey;
   }
 
   @GetMapping("/internal/accounts/{accountId}/status")
@@ -56,13 +55,12 @@ public class InternalAccountController {
     return new InternalAccountEmailResponse(account.getEmail());
   }
 
-  private static void requireValidApiKey(String provided, byte[] expectedApiKey) {
-    if (expectedApiKey.length < 32) {
+  private static void requireValidApiKey(String provided, String expectedApiKey) {
+    if (!ServiceApiKeyValidator.isConfigured(expectedApiKey, 32)) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Internal API key is not configured.");
     }
-    if (provided == null
-        || !MessageDigest.isEqual(expectedApiKey, provided.getBytes(StandardCharsets.UTF_8))) {
+    if (!ServiceApiKeyValidator.matches(expectedApiKey, provided)) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid internal API key.");
     }
   }

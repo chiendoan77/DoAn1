@@ -170,3 +170,10 @@
 - **Quyết định:** Service OpenAPI JSON và Swagger UI chỉ được bật trong profile `dev`, không phải public API. Gateway vẫn là entry point cho client; port service trên host chỉ dùng debug local và bind loopback. `backup-service` port 8090 không publish ra host trong Compose.
 - **Lý do:** Cung cấp contract machine-readable cho phát triển mà không mở giao diện tài liệu trong production hoặc biến service port thành public entry point.
 - **Xác minh:** Cấu hình profile tồn tại ở các API services; chưa có bằng chứng runtime production-profile cho tất cả service.
+
+## DEC-026 — Dùng chung bộ kiểm tra service API key
+
+- **Trạng thái:** Đã triển khai; unit test bao phủ key đúng, sai, thiếu/rỗng và kiểm tra ngưỡng cấu hình.
+- **Quyết định:** Các endpoint nhận `X-Service-Api-Key` dùng `ServiceApiKeyValidator` trong `security-common`; so sánh dùng `MessageDigest.isEqual` trên byte UTF-8. Giữ nguyên status lỗi và ngưỡng tối thiểu sẵn có của từng endpoint.
+- **Giới hạn:** API key tĩnh không xác định danh tính/ủy quyền riêng theo service và chưa có rotation tự động. Khi xoay key, cập nhật `.env` ở cả phía gọi và nhận rồi recreate/restart các service liên quan. Hướng nâng cấp là JWT service riêng hoặc mTLS.
+- **Lý do:** Loại bỏ các bản so sánh lặp nhưng giữ nguyên contract lỗi và hành vi hiện tại của từng API nội bộ.

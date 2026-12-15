@@ -4,10 +4,9 @@ import com.doan1.review.dto.ReviewRequest;
 import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.service.ReviewService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.ServiceApiKeyValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -18,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class ReviewController {
   private final ReviewService reviews;
   private final JwtPrincipalService principals;
-  private final byte[] migrationKey;
+  private final String migrationKey;
 
   public ReviewController(
       ReviewService reviews,
@@ -26,7 +25,7 @@ public class ReviewController {
       @Value("${service.api-keys.migration:}") String migrationKey) {
     this.reviews = reviews;
     this.principals = principals;
-    this.migrationKey = migrationKey.getBytes(StandardCharsets.UTF_8);
+    this.migrationKey = migrationKey;
   }
 
   @PostMapping("/api/reviews")
@@ -89,12 +88,11 @@ public class ReviewController {
   public int importLegacy(
       @RequestHeader(name = "X-Service-Api-Key", required = false) String suppliedKey,
       @RequestBody List<ReviewResponse> legacyReviews) {
-    if (migrationKey.length < 32) {
+    if (!ServiceApiKeyValidator.isConfigured(migrationKey, 32)) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Review migration key is not configured.");
     }
-    if (suppliedKey == null
-        || !MessageDigest.isEqual(migrationKey, suppliedKey.getBytes(StandardCharsets.UTF_8))) {
+    if (!ServiceApiKeyValidator.matches(migrationKey, suppliedKey)) {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED, "A valid migration API key is required.");
     }

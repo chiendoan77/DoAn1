@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Chuẩn hóa xác thực API key nội bộ
+
+- Gom so sánh `X-Service-Api-Key` vào `security-common`, từ chối key thiếu/rỗng và giữ nguyên status cùng ngưỡng cấu hình hiện có.
+- Bổ sung unit test cho key hợp lệ, không hợp lệ, thiếu/rỗng và hướng dẫn giới hạn/rotation key.
+
 ## 2026-12-16 — Chuẩn hóa bằng chứng kiểm thử
 
 - Thay đường dẫn `target/` trong sổ testcase bằng class/method và lệnh chạy; chuyển 20 mục thiếu test tự động tương ứng sang `UNVERIFIED`.
