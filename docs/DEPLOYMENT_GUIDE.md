@@ -62,6 +62,10 @@ Từ repository root, chạy `docker compose up --build` để build frontend, G
 
 Kiểm tra container với `docker compose ps`; xem log bằng `docker compose logs -f <service-name>` hoặc `docker compose logs -f`. Lệnh cụ thể và workflow phát triển được liên kết tại [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md).
 
+### Giới hạn tài nguyên Compose
+
+Compose đặt giới hạn bộ nhớ để các container không chiếm quá mức tài nguyên máy phát triển: Identity/Catalog/Booking/Review/Notification và API Gateway mỗi service 512 MiB; Profile 768 MiB vì runtime baseline đã dùng gần 385 MiB; `backup-service` 768 MiB; frontend 320 MiB; MySQL chính 768 MiB và MySQL recovery 512 MiB; RabbitMQ 320 MiB; Prometheus/Jaeger mỗi container 192 MiB; Grafana 192 MiB; Mailpit và Nginx mỗi container 128 MiB. Các service Java dùng `-XX:MaxRAMPercentage=75` để giới hạn heap theo memory limit và chừa phần cho metaspace, thread stack cùng bộ nhớ native. Nếu bật đồng thời mọi profile, tổng memory limit là 7.360 MiB; nên dành tối thiểu 8 GiB cho Docker Desktop.
+
 ## Local ports
 
 Các host ports bind vào `127.0.0.1`; đây không phải cấu hình public.

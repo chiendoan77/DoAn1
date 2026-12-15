@@ -13,6 +13,10 @@
 
 - Tách bước copy POM và tải dependencies Maven khỏi source; dùng BuildKit cache `/root/.m2` cho backend và backup-service.
 
+## 2026-12-16 — Giới hạn tài nguyên Compose
+
+- Đặt giới hạn bộ nhớ theo mức dùng đo được và restart policy cho các container; giới hạn heap JVM theo bộ nhớ được cấp.
+
 ## 2026-12-16 — Thêm hướng dẫn đóng góp và template PR
 
 - Chuẩn hóa nhánh, Conventional Commits, lệnh test trước PR và checklist bảo vệ service ownership/secrets.

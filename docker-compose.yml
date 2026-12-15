@@ -1,6 +1,8 @@
 services:
   mysql:
     image: mysql:8.0
+    restart: unless-stopped
+    mem_limit: 768m
     command:
       - --server-id=1
       - --log-bin=doan1-bin
@@ -44,6 +46,8 @@ services:
 
   mysql-recovery:
     image: mysql:8.0
+    restart: unless-stopped
+    mem_limit: 512m
     command:
       - --server-id=2
       - --log-bin=doan1-bin
@@ -72,6 +76,8 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
+    restart: unless-stopped
+    mem_limit: 320m
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-doan1}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
@@ -89,6 +95,8 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.21.8
+    restart: unless-stopped
+    mem_limit: 128m
     profiles:
       - mail
     ports:
@@ -99,6 +107,8 @@ services:
 
   jaeger:
     image: jaegertracing/all-in-one:1.63.0
+    restart: unless-stopped
+    mem_limit: 192m
     ports:
       - "127.0.0.1:${JAEGER_UI_PORT:-16686}:16686"
     networks:
@@ -106,6 +116,8 @@ services:
 
   prometheus:
     image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    mem_limit: 192m
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -119,6 +131,8 @@ services:
 
   grafana:
     image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    mem_limit: 192m
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Cần đặt GRAFANA_ADMIN_PASSWORD trong .env}
@@ -134,12 +148,15 @@ services:
       - backend
 
   identity-service:
+    restart: unless-stopped
+    mem_limit: 512m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: identity-service
     environment:
       SERVER_PORT: "8081"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       IDENTITY_DB_URL: jdbc:mysql://mysql:3306/doan1_identity?serverTimezone=UTC
       DB_USERNAME: ${IDENTITY_DB_USERNAME:-doan1_identity}
@@ -178,12 +195,15 @@ services:
       - backend
 
   profile-service:
+    restart: unless-stopped
+    mem_limit: 768m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: profile-service
     environment:
       SERVER_PORT: "8085"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       PROFILE_DB_URL: jdbc:mysql://mysql:3306/doan1_profile?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${PROFILE_DB_USERNAME:-doan1_profile}
@@ -226,12 +246,15 @@ services:
       - backend
 
   catalog-service:
+    restart: unless-stopped
+    mem_limit: 512m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: catalog-service
     environment:
       SERVER_PORT: "8086"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       CATALOG_DB_URL: jdbc:mysql://mysql:3306/doan1_catalog?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${CATALOG_DB_USERNAME:-doan1_catalog}
@@ -264,12 +287,15 @@ services:
       - backend
 
   booking-service:
+    restart: unless-stopped
+    mem_limit: 512m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: booking-service
     environment:
       SERVER_PORT: "8083"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BOOKING_DB_URL: jdbc:mysql://mysql:3306/doan1_booking?serverTimezone=UTC
       DB_USERNAME: ${BOOKING_DB_USERNAME:-doan1_booking}
@@ -305,12 +331,15 @@ services:
       - backend
 
   review-service:
+    restart: unless-stopped
+    mem_limit: 512m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: review-service
     environment:
       SERVER_PORT: "8088"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       REVIEW_DB_URL: jdbc:mysql://mysql:3306/doan1_review?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${REVIEW_DB_USERNAME:-doan1_review}
@@ -341,12 +370,15 @@ services:
       - backend
 
   notification-service:
+    restart: unless-stopped
+    mem_limit: 512m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: notification-service
     environment:
       SERVER_PORT: "8087"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       NOTIFICATION_DB_URL: jdbc:mysql://mysql:3306/doan1_notification?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${NOTIFICATION_DB_USERNAME:-doan1_notification}
@@ -387,12 +419,15 @@ services:
       - backend
 
   api-gateway:
+    restart: unless-stopped
+    mem_limit: 512m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: api-gateway
     environment:
       SERVER_PORT: "8080"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
@@ -433,8 +468,10 @@ services:
       context: ./back-end
       dockerfile: backup-service/Dockerfile
     restart: unless-stopped
+    mem_limit: 768m
     environment:
       SERVER_PORT: "8090"
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
       BACKUP_STATE_DIR: /var/lib/backup-worker
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
@@ -469,6 +506,8 @@ services:
       - backend
 
   frontend:
+    restart: unless-stopped
+    mem_limit: 320m
     build:
       context: ./front-end
     environment:
@@ -494,6 +533,8 @@ services:
 
   nginx:
     image: nginx:1.27-alpine
+    restart: unless-stopped
+    mem_limit: 128m
     profiles:
       - nginx
     volumes:
