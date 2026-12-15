@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Hợp nhất tài liệu database
+
+- Đưa inventory MySQL, quyền user theo schema và ownership vào `docs/database/`; thay ERD chữ bằng Mermaid.
+- Ghi rõ một server MySQL dùng nhiều schema, không có truy vấn chéo domain và ngoại lệ credential backup.
+
 ## 2026-12-16 — Hợp nhất kiến trúc và tổng quan
 
 - Hợp nhất kiến trúc, thiết kế hệ thống và tổng quan dự án thành `docs/ARCHITECTURE.md` với Mermaid và ranh giới service hiện hành.

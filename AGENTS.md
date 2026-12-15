@@ -15,8 +15,8 @@ Choose the relevant references; do not read all of them automatically:
 | Change scope | Read next |
 |---|---|
 | Backend business behavior | Owning service's `README.md`; then relevant source/tests. |
-| API contract | Owning service's `API.md`, controller/DTO and callers/clients. |
-| Database or migration | Owning service's `DATABASE.md`, migrations/entities/repositories and migration tests. |
+| API contract | Owning service's `README.md`, controller/DTO and callers/clients. |
+| Database or migration | Owning service's `README.md`, migrations/entities/repositories and migration tests; consult `docs/database/` for ownership. |
 | Cross-service workflow or new boundary | Relevant `docs/DECISIONS.md`, `docs/ARCHITECTURE.md` or one matching file under `docs/architecture/`; inspect each involved service's API/client/event code. |
 | Frontend | `front-end/AGENTS.md`, the affected feature and its API integration. For Next.js-specific APIs, follow the applicable local Next.js guide required by `front-end/AGENTS.md`. |
 | Documentation-only task | Read the target document and the nearest index/status page it updates; source inspection is needed only to verify factual claims. |
@@ -31,7 +31,7 @@ If inspection reveals a dependency on another service or an unresolved rule, exp
 - A service must not access another service's database. Use DTO-based APIs, events or an explicitly approved snapshot/projection.
 - Keep public API contracts consistent; validate inputs and authorize both role and resource ownership in the owning service.
 - Do not add dependencies or expose internal service/database ports without a concrete, approved need.
-- Payment lifecycle and saga are deferred. Booking slot-overlap/quota rules remain unimplemented until their open semantics are confirmed.
+- Payment lifecycle and saga are deferred. Booking slot-overlap/quota rules are implemented per DEC-007; timezone and interval-boundary policy remain open.
 - Preserve unrelated work and existing user changes. Do not revert changes outside the task.
 
 ## Change workflow

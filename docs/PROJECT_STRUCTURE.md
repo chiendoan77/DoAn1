@@ -45,9 +45,8 @@ Mỗi backend module có `src/test/java` riêng. Domain services tách controlle
 | Profile | `back-end/profile-service/` | Customer/provider profiles, approval/suspension, public lookup, eligibility và rating projection. |
 | Catalog | `back-end/catalog-service/` | Category, provider packages/prices, moderation, history và event outbox. |
 | Booking | `back-end/booking-service/` | Booking, Catalog package lookup, price/name/duration snapshots, state transitions and completion outbox. |
-| Review | `back-end/review-service/` | Review data, Booking eligibility, `ReviewSubmitted` outbox and legacy import API. |
-| Payment | `back-end/payment-service/` | Adapter registry skeleton; chưa có transaction API/schema. |
-| Notification | `back-end/notification-service/` | Package-event consumer và in-app notification inbox. |
+| Review | `back-end/review-service/` | Review data, Booking eligibility, `ReviewSubmitted` outbox, owner edit, Admin moderation and migration import API. |
+| Notification | `back-end/notification-service/` | Package/provider/booking event consumers và in-app notification inbox. |
 | Backup Service | `back-end/backup-service/` | Java Spring Boot orchestration cho full backup, Cloudflare R2/binlog archive và PITR vào recovery MySQL; không sở hữu schema nghiệp vụ. |
 | MySQL | `docker-compose.yml`, `docker/mysql/init/` | Schema riêng cho các service có dữ liệu; host port local cấu hình qua `MYSQL_PORT` trong `.env`. |
 | RabbitMQ | `docker-compose.yml` | Catalog/Booking/Review outboxes; Notification consumes BookingCompleted and package events, Profile consumes ReviewSubmitted. |
@@ -60,7 +59,7 @@ Admin là role/portal, không phải service. Review is independently deployed. 
 - Frontend là **Next.js/React/TypeScript**, không phải Angular; tên thư mục là `front-end/`.
 - Backend là Maven reactor gồm API Gateway, 1 module `security-common` và 7 Spring Boot services: Identity, Profile, Catalog, Booking, Review, Notification và Backup.
 - Identity, Profile, Catalog, Booking, Review và Notification dùng Flyway.
-- `docker compose config -q` đã pass; full Compose runtime, contract/Pact suite, browser E2E, production deployment và centralized logs chưa được xác minh/hoàn thiện.
+- `docker compose config -q` đã pass; full-stack Playwright 1/1 và mock browser E2E 2/2 đã chạy trên Compose/local. Pact, production deployment và centralized logs chưa được xác minh/hoàn thiện.
 
 ## Điểm vào để tra cứu
 
@@ -68,4 +67,4 @@ Admin là role/portal, không phải service. Review is independently deployed. 
 - [Kiến trúc hiện tại](./ARCHITECTURE.md)
 - [Trạng thái phát triển](./DEVELOPMENT_STATUS.md)
 - [API hiện có](./API_DOCUMENTATION.md)
-- [Sơ đồ dữ liệu](./DATABASE_DESIGN.md)
+- [Sơ đồ dữ liệu](./database/database-overview.md)

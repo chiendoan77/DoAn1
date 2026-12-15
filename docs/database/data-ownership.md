@@ -1,16 +1,24 @@
 # Data ownership
 
-| Dữ liệu | Owner | Trạng thái / giới hạn |
-|---|---|---|
-| Account, credential, role, status, audit, hashed refresh tokens | Identity & Access | RS256 và refresh rotation/revoke đã triển khai; không cấp role từ client. |
-| Customer/provider profile, provider approval/suspension | Profile | Hồ sơ customer/provider và provider eligibility đã triển khai. |
-| Rating projection | Profile | Nhận `ReviewSubmitted`; projection idempotent theo review ID. |
-| Category, service package, giá, moderation history | Catalog | Package workflow và Flyway đã triển khai. |
-| Provider/review records cũ | Marketplace | Legacy data/export phục vụ migration; không nhận review mới qua Gateway. |
-| Booking, participant/package snapshots, current status, outbox | Booking | Tạo booking, slot/quota checks, `PENDING_ADMIN_REVIEW`, Admin review context/action, cancellation và outbox đã triển khai; status history/reschedule chưa có. |
-| Review records và outbox | Review | Service/schema riêng; Booking xác minh eligibility qua API nội bộ. |
-| Payment transaction/provider attempts | Payment | Chưa có schema nghiệp vụ hoặc lifecycle; được hoãn. |
-| Notification inbox | Notification | In-app notifications từ package/booking events; không sở hữu booking/package. |
-| Complaint | Chưa chốt | Workflow chưa xác nhận; không tạo bảng hoặc API dựa trên giả định. |
+MySQL là một server dùng chung; mỗi domain service có schema và DB username riêng. Init script cấp từng service user quyền `ALL` trên đúng schema của owner để service tự chạy Flyway, không cấp quyền chéo schema. Không có truy vấn hoặc foreign key xuyên service.
 
-Mỗi service sở hữu schema riêng. Cross-service data được tra cứu bằng API/DTO hoặc lưu snapshot/projection qua event; không join DB và không tạo foreign key giữa service schemas.
+| Schema / DB user | Owner | Dữ liệu chính |
+|---|---|---|
+| `doan1_identity` / `IDENTITY_DB_USERNAME` | Identity | `accounts`, `account_status_history`, `refresh_tokens`, `password_reset_tokens`. |
+| `doan1_profile` / `PROFILE_DB_USERNAME` | Profile | `provider_profiles`, `provider_profile_categories`, `customer_profiles`, `provider_rating_reviews`, `profile_outbox_events`. |
+| `doan1_catalog` / `CATALOG_DB_USERNAME` | Catalog | `categories`, `category_history`, `service_packages`, `package_history`, `outbox_events`. |
+| `doan1_booking` / `BOOKING_DB_USERNAME` | Booking | `bookings`, `booking_creation_locks`, `booking_outbox_events`. |
+| `doan1_review` / `REVIEW_DB_USERNAME` | Review | `reviews`, `review_outbox_events`. |
+| `doan1_notification` / `NOTIFICATION_DB_USERNAME` | Notification | `notifications` inbox với unique event ID. |
+
+`backup-service` không sở hữu business schema; nó dùng `MYSQL_BACKUP_USERNAME` riêng để backup các schema và archive binlogs. Account này có read/metadata/binlog privileges trên nhiều schema vì chức năng backup, nhưng không dùng để query hoặc mutate domain data.
+
+Payment service/schema đã bị loại bỏ; Marketplace là nhóm màn hình frontend, không phải database owner. Booking/Review IDs và các account/provider/category/package IDs ở schema khác là references/snapshots; dữ liệu authoritative được xác minh qua API/DTO hoặc projection event.
+
+| Dữ liệu chưa có owner/schema | Giới hạn |
+|---|---|
+| Complaint workflow | Chưa xác nhận; không tạo bảng/API theo giả định. |
+| Payment transaction/provider attempts | Lifecycle deferred; không có schema. |
+| Booking status history riêng / reschedule | Chưa triển khai. |
+
+Xem [database overview](./database-overview.md) và [entity relationships](./entity-relationship.md). MySQL account isolation đã được runtime-test cho Identity schema; các user còn lại và nâng cấp volume hiện hữu chưa được kiểm thử runtime.

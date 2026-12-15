@@ -7,7 +7,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md): cây thư mục và phân cấp source code đang có trong repository.
 - [requirements/README.md](./requirements/README.md): yêu cầu tổng hợp, phạm vi đã xác nhận và trạng thái triển khai.
 - [ARCHITECTURE.md](./ARCHITECTURE.md): kiến trúc và trạng thái triển khai hiện tại.
-- [DATABASE_DESIGN.md](./DATABASE_DESIGN.md): schema hiện tại và giới hạn migration.
+- [database/database-overview.md](./database/database-overview.md): server/schema inventory và giới hạn migration.
 - [API_DOCUMENTATION.md](./API_DOCUMENTATION.md): API đã triển khai và phần còn dự kiến.
 - [API_INTEGRATION_GUIDE.md](./API_INTEGRATION_GUIDE.md): cách client bên ngoài kết nối Gateway, xác thực, gọi endpoint và các giới hạn network.
 - [SECURITY.md](./SECURITY.md): baseline bảo mật đề xuất.
@@ -24,7 +24,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 
 - `requirements/`: yêu cầu chức năng, phi chức năng, nghiệp vụ và câu hỏi mở.
 - `architecture/`: ngữ cảnh, ranh giới service, giao tiếp, xác thực, đặt lịch và triển khai.
-- `database/`: ownership và mô hình dữ liệu khái niệm.
+- `database/`: overview, ownership và quan hệ dữ liệu khái niệm.
 - `frontend/`: phạm vi và tích hợp giao diện.
 - `services/`: README hợp nhất cho API Gateway và sáu domain services đang triển khai. Backup là service vận hành, không phải domain service.
 

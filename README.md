@@ -58,7 +58,7 @@ Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không p
 
 - [Mục lục tài liệu](docs/README.md)
 - [Kiến trúc và tổng quan](docs/ARCHITECTURE.md) · [Yêu cầu](docs/requirements/README.md)
-- [Sơ đồ cấu trúc source](docs/PROJECT_STRUCTURE.md) · [Database](docs/DATABASE_DESIGN.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
+- [Sơ đồ cấu trúc source](docs/PROJECT_STRUCTURE.md) · [Database](docs/database/database-overview.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
 - [Changelog](docs/CHANGELOG.md) · [Open questions](docs/requirements/open-questions.md)
 - [Database backup và PITR](docs/BACKUP_RECOVERY.md)
 
