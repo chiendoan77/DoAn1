@@ -80,7 +80,7 @@ Chi tiết route/permission và OpenAPI nằm ở [API_DOCUMENTATION](./API_DOCU
 ## Quyết định kiến trúc và giới hạn
 
 - Ranh giới dựa trên ownership/business workflow, không tạo service theo role/UI. Admin là role; Marketplace chỉ là frontend grouping. `marketplace-service` và `payment-service` đã bị loại bỏ theo DEC-018/019.
-- Service chỉ ghi dữ liệu mình sở hữu. Giao tiếp đồng bộ dùng REST/DTO; không chia sẻ entity/repository, foreign key hoặc transaction xuyên service.
+- Service chỉ ghi dữ liệu mình sở hữu. Giao tiếp đồng bộ dùng REST/DTO; không chia sẻ entity/repository, foreign key hoặc transaction xuyên service. CI kiểm tra tham chiếu schema chéo trong source và migration của domain services bằng `scripts/check-no-cross-schema.sh`.
 - API Gateway là public HTTP entry. Gateway xác minh JWT RS256/issuer/audience; service owner vẫn kiểm tra role và ownership. API keys chỉ dùng nội bộ server-to-server.
 - Catalog, Profile, Booking và Review lưu event trong transactional outbox; RabbitMQ delivery có thể lặp nên consumers deduplicate/idempotent. Payment lifecycle, event và saga chưa tồn tại.
 - Booking chặn slot overlap theo `[scheduledAt, endAt)` và giới hạn hai booking đang mở/customer/category; timezone/boundary policy và complaint workflow còn mở.

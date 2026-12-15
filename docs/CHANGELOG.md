@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Kiểm tra ownership schema trong CI
+
+- Thêm script quét Java/Flyway của domain services để chặn tham chiếu trực tiếp tới schema của service khác và chạy script trong Backend CI.
+- Ghi rõ ngoại lệ `backup-service` chỉ dành cho vận hành backup đa-schema.
+
 ## 2026-12-16 — Ghim phiên bản image hạ tầng
 
 - Ghim MySQL, RabbitMQ và Nginx ở phiên bản patch cụ thể; đã pull thử cả ba tag thành công.

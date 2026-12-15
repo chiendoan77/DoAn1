@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - 'back-end/**'
+      - 'scripts/check-no-cross-schema.sh'
       - '.github/workflows/backend.yml'
   pull_request:
     branches: [main]
     paths:
       - 'back-end/**'
+      - 'scripts/check-no-cross-schema.sh'
       - '.github/workflows/backend.yml'
 
 concurrency:
@@ -26,6 +28,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Check domain schema ownership
+        run: bash scripts/check-no-cross-schema.sh
       - name: Run backend tests
         working-directory: back-end
         run: mvn verify

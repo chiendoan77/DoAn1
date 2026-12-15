@@ -160,7 +160,7 @@
 ## DEC-024 — Tài khoản MySQL riêng theo schema sở hữu
 
 - **Trạng thái:** Đã triển khai; kiểm tra runtime xác nhận cho Identity, chưa xác minh toàn bộ user hoặc nâng cấp volume hiện hữu.
-- **Quyết định:** Một MySQL server chứa nhiều schema; mỗi domain service dùng DB username riêng, chỉ được cấp quyền trên schema do service đó sở hữu. `ALL PRIVILEGES` trong schema riêng cho phép Flyway quản lý DDL; không có truy vấn chéo schema giữa domain services.
+- **Quyết định:** Một MySQL server chứa nhiều schema; mỗi domain service dùng DB username riêng, chỉ được cấp quyền trên schema do service đó sở hữu. `ALL PRIVILEGES` trong schema riêng cho phép Flyway quản lý DDL; không có truy vấn chéo schema giữa domain services. Backend CI kiểm tra tham chiếu trực tiếp tới schema khác bằng `scripts/check-no-cross-schema.sh`.
 - **Ngoại lệ vận hành:** `backup-service` dùng credential riêng có quyền đọc nhiều schema và archive binlog để thực hiện backup/PITR; đây không phải quyền truy vấn domain và vẫn là ngoại lệ cần lưu ý.
 - **Lý do:** Giảm phạm vi ảnh hưởng khi thông tin đăng nhập một service bị lộ, trong khi giữ chung MySQL server cho stack local.
 

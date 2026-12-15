@@ -42,6 +42,7 @@ Ngày đối chiếu source/configuration: 2026-12-16.
 - Catalog/Profile/Booking/Review outbox events được dùng cho luồng đã triển khai; không có transaction xuyên service. Payment event/saga chưa làm.
 - Compose định nghĩa RabbitMQ, Prometheus, Grafana và Jaeger. Metrics/tracing đã cấu hình nhưng chưa xác minh runtime; centralized log collection chưa tích hợp.
 - Compose yêu cầu mật khẩu, JWT keys, API keys và access keys qua `.env` thay vì dùng giá trị mặc định; toàn bộ host port mapping chỉ bind loopback. Tài khoản schema mới được tạo tự động trên volume MySQL mới; volume hiện hữu cần chạy script khởi tạo một lần.
+- Backend CI chạy `scripts/check-no-cross-schema.sh` trên source và migration của domain services; `backup-service` được loại trừ vì cần quyền đọc đa-schema cho backup vận hành, không thực hiện business query.
 - API keys riêng bảo vệ các giao tiếp nội bộ; receiver dùng chung `ServiceApiKeyValidator` trong `security-common`, so sánh constant-time và từ chối key thiếu/rỗng. Tất cả 6 cặp local đang dùng được xác minh khớp giữa hai service và dài đúng 32 ký tự; `REVIEW_PROFILE_API_KEY` cũng dài 32 ký tự nhưng chưa có caller Review đang hoạt động. `REVIEW_MIGRATION_API_KEY` tiếp tục unset để endpoint migration fail-closed. Rotation thủ công; production mTLS/secret management chưa xác minh.
 
 ## Kiểm thử và xác minh

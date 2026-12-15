@@ -2,6 +2,8 @@
 
 MySQL là một server dùng chung; mỗi domain service có schema và DB username riêng. Init script cấp từng service user quyền `ALL` trên đúng schema của owner để service tự chạy Flyway, không cấp quyền chéo schema. Không có truy vấn hoặc foreign key xuyên service.
 
+Backend CI chạy `bash scripts/check-no-cross-schema.sh` để phát hiện tên schema domain khác được tham chiếu trực tiếp trong source Java hoặc Flyway migrations. `backup-service` không nằm trong kiểm tra này vì vai trò vận hành cần đọc nhiều schema để sao lưu; nó không thực hiện business query.
+
 | Schema / DB user | Owner | Dữ liệu chính |
 |---|---|---|
 | `doan1_identity` / `IDENTITY_DB_USERNAME` | Identity | `accounts`, `account_status_history`, `refresh_tokens`, `password_reset_tokens`. |
