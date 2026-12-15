@@ -1,6 +1,8 @@
 # Ảnh giao diện
 
-Ảnh được tạo bằng `npm run test:screenshots` từ thư mục `front-end` (Playwright mở frontend tại `localhost:3000`, độ phân giải desktop 1600 × 1300). Dữ liệu lịch hẹn và hồ sơ ADMIN trong ảnh là dữ liệu mock của capture test.
+Ảnh được tạo bằng `npm run test:screenshots` từ thư mục `front-end` (Playwright mở frontend tại `localhost:3000`, desktop viewport 1600 × 1300; ảnh full-page có thể cao hơn). Dữ liệu lịch hẹn và hồ sơ ADMIN trong ảnh là dữ liệu mock của capture test.
+
+15 ảnh PNG được nén lại lossless: chỉ thay đổi cách nén IDAT, giữ nguyên pixel stream và các chunk metadata. Tổng dung lượng giảm từ 2,175,847 xuống 2,064,217 byte (tiết kiệm 111,630 byte, khoảng 5.1%); tên file và độ phân giải không đổi.
 
 | Ảnh | Trang | Ghi chú |
 |---|---|---|

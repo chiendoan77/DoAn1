@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16 — Nén lossless ảnh screenshots
+
+- Nén lại IDAT cho 7/15 ảnh PNG khi kích thước giảm; kiểm tra CRC và xác nhận pixel stream/metadata không đổi. Tổng dung lượng giảm 111,630 byte.
+
 ## 2026-12-16 — Đồng bộ hướng dẫn phát triển và triển khai
 
 - Bổ sung Makefile targets, lệnh test và cách tạo JWT keys trên Linux/macOS; làm rõ biến Compose bắt buộc, placeholder và cấu hình optional integration.
