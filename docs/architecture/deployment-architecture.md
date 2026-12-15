@@ -15,7 +15,7 @@ Compose hiện tại và các development defaults không dành cho production. 
 - Không expose internal service/database ports công khai; Compose local chỉ bind service ports vào loopback.
 - JWT/API key mặc định chỉ dùng local; credentials production không lưu trong repository.
 - Chỉ thêm container/service hạ tầng cần cho use case.
-- Compose có health checks, tạo schemas và seed demo provider. Các service có persistence dùng Flyway; Marketplace/Booking baseline phải được dry-run với database backup.
+- Compose có health checks, tạo schemas và seed demo provider. Các service có persistence dùng Flyway; Booking baseline cần được dry-run với database backup. Marketplace/Payment services không có trong Compose.
 - RabbitMQ exchange/queue phục vụ Catalog/Booking/Review outboxes và Notification/Profile consumers; runtime stack cần được kiểm tra trước production.
 - Metrics endpoint được Prometheus scrape; Grafana được cấp datasource; Jaeger nhận OTLP traces. Central log collection chưa được tích hợp.
 

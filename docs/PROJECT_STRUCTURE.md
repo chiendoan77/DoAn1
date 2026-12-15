@@ -64,7 +64,7 @@ Admin là role/portal, không phải service. Review is independently deployed. 
 
 ## Điểm vào để tra cứu
 
-- [Tổng quan](./PROJECT_OVERVIEW.md)
+- [Tổng quan và kiến trúc](./ARCHITECTURE.md)
 - [Kiến trúc hiện tại](./ARCHITECTURE.md)
 - [Trạng thái phát triển](./DEVELOPMENT_STATUS.md)
 - [API hiện có](./API_DOCUMENTATION.md)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Hợp nhất kiến trúc và tổng quan
+
+- Hợp nhất kiến trúc, thiết kế hệ thống và tổng quan dự án thành `docs/ARCHITECTURE.md` với Mermaid và ranh giới service hiện hành.
+- Cập nhật các sơ đồ/luồng liên quan; xóa mô tả service Marketplace/Payment đã bị loại bỏ.
+
 ## 2026-12-16 — Hợp nhất yêu cầu dự án
 
 - Tập trung business, functional và non-functional requirements vào `docs/requirements/README.md`; giữ `open-questions.md` và cập nhật trạng thái theo implementation hiện hành.

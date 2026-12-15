@@ -1,40 +1,98 @@
 # Kiến trúc hệ thống
 
-## Trạng thái
+## Tổng quan
 
-Kiến trúc hiện tại có Identity & Access, Profile, Catalog, Booking, Review và Notification; API Gateway là edge component. Review có deployable riêng. Marketplace legacy service, Payment skeleton và module security-test-support thừa đã được loại bỏ hoàn toàn (DEC-018, DEC-019).
+Nhà Tốt kết nối khách hàng với nhà cung cấp dịch vụ dọn dẹp/sửa chữa, hỗ trợ tìm package, tạo booking và theo dõi các workflow thuộc từng domain. Frontend là Next.js App Router/TypeScript với BFF; backend là Java 21/Spring Boot Maven reactor; MySQL lưu dữ liệu theo schema sở hữu riêng, RabbitMQ chuyển domain events. Local/runtime configuration nằm trong Docker Compose.
 
-## Nguyên tắc
+## Sơ đồ hệ thống
 
-- Phân ranh giới theo năng lực nghiệp vụ, quy trình và quyền sở hữu dữ liệu; không theo role/UI.
-- Không tạo `admin-service`. Admin Portal dùng JWT + role ADMIN; từng domain service xử lý thao tác trên dữ liệu mình sở hữu.
-- API key chỉ dành cho tích hợp server-to-server, không nhúng vào browser.
-- Mỗi service sở hữu database/schema riêng; service khác chỉ dùng API/DTO.
-- Payment có provider adapter độc lập, nhiều phương thức/provider có thể chạy đồng thời; thêm adapter không tắt toàn bộ Payment module.
-- Dùng REST cho quyết định cần kết quả ngay; domain events được ghi bằng transactional outbox và phát qua RabbitMQ. Không dùng transaction xuyên service.
-- Saga Payment và Payment lifecycle chưa triển khai theo phạm vi đã chốt; không tạo `PaymentSucceeded` giả.
+```mermaid
+flowchart LR
+    Browser["Customer / Provider / Admin"]
+    Frontend["Next.js UI + BFF"]
+    Gateway["API Gateway"]
 
-## Thành phần và mức triển khai
+    Identity["Identity"]
+    Profile["Profile"]
+    Catalog["Catalog"]
+    Booking["Booking"]
+    Review["Review"]
+    Notification["Notification"]
+    Backup["Backup Service\n(operational)"]
 
-1. **Identity & Access** — tài khoản, credential, role, account status/audit; RS256, refresh-token rotation/revocation và Admin status API đã triển khai.
-2. **Profile** — customer/provider profiles, approval/suspension, public lookup, eligibility và idempotent rating projection.
-3. **Catalog** — categories, provider packages/prices, Admin moderation/history, Flyway và package outbox.
-4. **Booking** — package validation, price/name/duration snapshots, state transitions và `BookingCompleted` outbox. Slot conflict/repeat policy chưa triển khai.
-5. **Review** — API riêng, Booking eligibility check, review storage và `ReviewSubmitted` outbox.
-6. **Notification** — tiêu thụ package và `BookingCompleted` events, lưu inbox in-app; chưa có email/push/SMS.
-7. **API Gateway** — public entry, routing và JWT RS256 validation cho route cần auth; backend services tiếp tục kiểm tra role.
-8. **Next.js frontend** — public/customer/provider/Admin flows một phần; mọi API qua Gateway qua BFF.
+    RabbitMQ["RabbitMQ"]
+    MySQL["One MySQL server\nseparate service schemas"]
+    Recovery["Isolated recovery MySQL"]
+    R2["R2 object storage"]
 
-Booking là source of truth cho booking status/participants; Review hỏi endpoint nội bộ để xác minh eligibility. Booking/Review/Catalog events được ghi bằng outbox; Notification tiêu thụ `BookingCompleted`, Profile tiêu thụ `ReviewSubmitted`. Complaint workflow chưa triển khai.
+    Browser --> Frontend --> Gateway
+    Gateway --> Identity
+    Gateway --> Profile
+    Gateway --> Catalog
+    Gateway --> Booking
+    Gateway --> Review
+    Gateway --> Notification
+    Gateway --> Backup
 
-Các service có API/DTO và schema riêng. Identity/Profile/Catalog/Booking/Review/Notification dùng Flyway. Tích hợp nội bộ dùng API keys riêng; Gateway không route `/internal/**`. Compose định nghĩa MySQL, RabbitMQ, Prometheus, Grafana và Jaeger. Metrics/traces có cấu hình; central log collection chưa được nối. Chi tiết ở [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md).
+    Profile -->|account/category APIs| Identity
+    Profile -->|category validation| Catalog
+    Catalog -->|provider eligibility| Profile
+    Booking -->|package/category| Catalog
+    Booking -->|provider eligibility| Profile
+    Review -->|review eligibility| Booking
 
-## Luồng và tài liệu chi tiết
+    Catalog -->|transactional outbox| RabbitMQ
+    Profile -->|transactional outbox| RabbitMQ
+    Booking -->|transactional outbox| RabbitMQ
+    Review -->|transactional outbox| RabbitMQ
+    RabbitMQ --> Notification
+    RabbitMQ -->|ReviewSubmitted projection| Profile
 
-- [Service architecture](./architecture/service-architecture.md)
+    Identity --> MySQL
+    Profile --> MySQL
+    Catalog --> MySQL
+    Booking --> MySQL
+    Review --> MySQL
+    Notification --> MySQL
+    Backup -->|backup account; no domain queries| MySQL
+    Backup --> Recovery
+    Profile --> R2
+```
+
+Mỗi domain service dùng schema riêng trên cùng MySQL server; ứng dụng không truy vấn chéo schema. Backup Service là ngoại lệ vận hành có credential riêng để backup/restore, không thực hiện business query. R2 được Profile dùng cho ảnh; Backup lưu các archive objects theo cấu hình riêng.
+
+## Thành phần và ownership
+
+| Thành phần | Trách nhiệm / ranh giới |
+|---|---|
+| Identity | Credential, role, account status/audit và token lifecycle. |
+| Profile | Customer/provider profiles, approval/suspension, category decisions và rating projection. |
+| Catalog | Category, package, giá, moderation/history và package outbox. |
+| Booking | Booking status, ownership/snapshots, slot/quota checks và Booking outbox. |
+| Review | Review content/edit/moderation, Booking eligibility call và Review outbox. |
+| Notification | Event consumers và in-app inbox; SMTP là opt-in. |
+| API Gateway | Edge routing/JWT verification; không sở hữu domain state. |
+| Backup Service | Operational full backup/binlog archive/PITR; không phải business microservice. |
+| Frontend | BFF gọi Gateway; không chứa API key hoặc truy cập service database. |
+
+Chi tiết route/permission và OpenAPI nằm ở [API_DOCUMENTATION](./API_DOCUMENTATION.md); owner và table chính nằm trong README từng [service](./services).
+
+## Quyết định kiến trúc và giới hạn
+
+- Ranh giới dựa trên ownership/business workflow, không tạo service theo role/UI. Admin là role; Marketplace chỉ là frontend grouping. `marketplace-service` và `payment-service` đã bị loại bỏ theo DEC-018/019.
+- Service chỉ ghi dữ liệu mình sở hữu. Giao tiếp đồng bộ dùng REST/DTO; không chia sẻ entity/repository, foreign key hoặc transaction xuyên service.
+- API Gateway là public HTTP entry. Gateway xác minh JWT RS256/issuer/audience; service owner vẫn kiểm tra role và ownership. API keys chỉ dùng nội bộ server-to-server.
+- Catalog, Profile, Booking và Review lưu event trong transactional outbox; RabbitMQ delivery có thể lặp nên consumers deduplicate/idempotent. Payment lifecycle, event và saga chưa tồn tại.
+- Booking chặn slot overlap theo `[scheduledAt, endAt)` và giới hạn hai booking đang mở/customer/category; timezone/boundary policy và complaint workflow còn mở.
+- OpenAPI/Swagger UI chỉ bật trong profile `dev`. Compose local không phải production deployment.
+- Backup Service ở Maven reactor để dùng chung build, CI và image pipeline; đây là thành phần vận hành, không sở hữu nghiệp vụ booking/provider.
+
+## Luồng chi tiết
+
+- [Authentication](./architecture/authentication-flow.md)
+- [Booking](./architecture/booking-flow.md)
+- [Service communication](./architecture/communication-flow.md)
+- [Deployment](./architecture/deployment-architecture.md)
+- [Service boundaries](./architecture/service-architecture.md)
 - [System context](./architecture/system-context.md)
-- [Communication flow](./architecture/communication-flow.md)
-- [Authentication flow](./architecture/authentication-flow.md)
-- [Booking flow](./architecture/booking-flow.md)
-- [Deployment architecture](./architecture/deployment-architecture.md)
 - [Decisions](./DECISIONS.md)

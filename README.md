@@ -52,12 +52,12 @@ Các API `/internal/**` chỉ dành cho giao tiếp service-to-service, không p
 - Profile sở hữu hồ sơ khách hàng/nhà cung cấp; Catalog sở hữu danh mục và gói dịch vụ.
 - Booking lưu snapshot gói/giá; Booking và Review dùng outbox events.
 - Review là service riêng; Notification lưu thông báo in-app.
-- Payment lifecycle/saga, booking slot/quota, email/push/SMS, Pact và browser E2E chưa hoàn tất hoặc được hoãn. Xem [trạng thái phát triển](docs/DEVELOPMENT_STATUS.md) và [các quyết định](docs/DECISIONS.md).
+- Payment lifecycle/saga bị hoãn; slot timezone/boundaries, complaint workflow, production email và push/SMS còn mở. Pact chưa được áp dụng; mock và full-stack browser E2E đã có bằng chứng. Xem [trạng thái phát triển](docs/DEVELOPMENT_STATUS.md) và [các quyết định](docs/DECISIONS.md).
 
 ## Tài liệu
 
 - [Mục lục tài liệu](docs/README.md)
-- [Tổng quan dự án](docs/PROJECT_OVERVIEW.md) · [Kiến trúc](docs/ARCHITECTURE.md) · [Yêu cầu](docs/requirements/README.md)
+- [Kiến trúc và tổng quan](docs/ARCHITECTURE.md) · [Yêu cầu](docs/requirements/README.md)
 - [Sơ đồ cấu trúc source](docs/PROJECT_STRUCTURE.md) · [Database](docs/DATABASE_DESIGN.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md)
 - [Changelog](docs/CHANGELOG.md) · [Open questions](docs/requirements/open-questions.md)
 - [Database backup và PITR](docs/BACKUP_RECOVERY.md)
