@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { useSession } from "@/shared/state/session";
-import { supportEmailComposeUrl } from "@/shared/support";
+import { supportEmailComposeUrl } from "@/shared/lib/support-links";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useCategories } from "@/shared/hooks/use-categories";
 import { CategoryIcon } from "@/shared/components/category-icon";

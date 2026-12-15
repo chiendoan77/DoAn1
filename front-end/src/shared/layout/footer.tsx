@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Headphones, Mail, MapPin } from "lucide-react";
-import { supportEmailComposeUrl } from "@/shared/support";
+import { supportEmailComposeUrl } from "@/shared/lib/support-links";
 import { useCategories } from "@/shared/hooks/use-categories";
 import { CategoryIcon } from "@/shared/components/category-icon";
 import { Skeleton } from "@/shared/ui/skeleton";
