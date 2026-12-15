@@ -18,7 +18,7 @@ vi.mock("@/shared/hooks/use-categories", () => ({
   }),
 }));
 
-import { HomePage } from "@/features/marketplace/home-page";
+import { HomePage } from "@/features/home/home-page";
 
 describe("HomePage", () => {
   it("keeps the service discovery path clear and uses loaded categories", () => {
