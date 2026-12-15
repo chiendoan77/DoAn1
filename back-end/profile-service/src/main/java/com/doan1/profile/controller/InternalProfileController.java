@@ -2,7 +2,7 @@ package com.doan1.profile.controller;
 
 import com.doan1.profile.dto.response.InternalProviderResponse;
 import com.doan1.profile.dto.response.ProviderEligibilityResponse;
-import com.doan1.profile.service.ProfileService;
+import com.doan1.profile.service.ProviderProfileService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -15,16 +15,16 @@ import java.util.UUID;
 
 @RestController
 public class InternalProfileController {
-    private final ProfileService profiles;
+    private final ProviderProfileService providerProfiles;
     private final byte[] bookingApiKey;
     private final byte[] catalogApiKey;
     private final byte[] reviewApiKey;
 
-    public InternalProfileController(ProfileService profiles,
+    public InternalProfileController(ProviderProfileService providerProfiles,
             @Value("${service.api-keys.booking:}") String bookingApiKey,
             @Value("${service.api-keys.catalog:}") String catalogApiKey,
             @Value("${service.api-keys.review:}") String reviewApiKey) {
-        this.profiles = profiles;
+        this.providerProfiles = providerProfiles;
         this.bookingApiKey = bookingApiKey.getBytes(StandardCharsets.UTF_8);
         this.catalogApiKey = catalogApiKey.getBytes(StandardCharsets.UTF_8);
         this.reviewApiKey = reviewApiKey.getBytes(StandardCharsets.UTF_8);
@@ -34,14 +34,14 @@ public class InternalProfileController {
     public InternalProviderResponse getApprovedProvider(HttpServletRequest request,
             @PathVariable UUID providerId, @RequestParam String categoryId) {
         verify(request, bookingApiKey);
-        return profiles.internalProvider(providerId, categoryId);
+        return providerProfiles.internalProvider(providerId, categoryId);
     }
 
     @GetMapping("/internal/profiles/providers/{accountId}/eligibility")
     public ProviderEligibilityResponse eligibility(HttpServletRequest request, @PathVariable UUID accountId,
             @RequestParam String categoryId) {
         verify(request, catalogApiKey);
-        return profiles.eligibility(accountId, categoryId);
+        return providerProfiles.eligibility(accountId, categoryId);
     }
 
     @PostMapping("/internal/profiles/providers/{providerId}/rating-reviews")
@@ -51,7 +51,7 @@ public class InternalProfileController {
         if (input.reviewId() == null || input.rating() < 1 || input.rating() > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review rating.");
         }
-        profiles.addRatingReview(input.reviewId(), providerId, input.rating());
+        providerProfiles.addRatingReview(input.reviewId(), providerId, input.rating());
     }
 
     private static void verify(HttpServletRequest request, byte[] expectedKey) {
