@@ -500,7 +500,7 @@
 ## 2026-11-04 — Chốt domain và MVP khởi đầu
 
 - Chốt microservices Identity & Access, Marketplace, Booking, Payment và API Gateway; không tạo `admin-service`.
-- Chốt auth/role, marketplace/provider approval, booking, Admin operations, review hai chiều và Payment adapter đa-provider.
+- Chốt auth/role, quy trình duyệt provider, booking, Admin operations, review hai chiều và Payment adapter đa-provider.
 - Ghi nhận slot overlap, repeat booking quota theo category và Admin review cho lần đặt lặp.
 - Chốt Admin Portal JWT + role; API key chỉ cho server-to-server.
 
