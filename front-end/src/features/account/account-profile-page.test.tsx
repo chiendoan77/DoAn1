@@ -72,8 +72,8 @@ describe("customer account profile", () => {
     render(<AccountProfilePage />);
 
     expect(await screen.findByRole("heading", { name: "Hồ sơ cá nhân" })).toBeInTheDocument();
-    const currentImagePanel = screen.getByRole("complementary", { name: "Ảnh hồ sơ hiện tại" });
-    const selectedImagePanel = screen.getByRole("complementary", { name: "Ảnh đang chọn" });
+    const currentImagePanel = await screen.findByRole("complementary", { name: "Ảnh hồ sơ hiện tại" });
+    const selectedImagePanel = await screen.findByRole("complementary", { name: "Ảnh đang chọn" });
     expect(await within(currentImagePanel).findByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" })).toBeInTheDocument();
     expect(within(selectedImagePanel).getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" })).toBeInTheDocument();
     const form = screen.getByLabelText("Ảnh đại diện").closest("form");
