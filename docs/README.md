@@ -4,20 +4,20 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 
 ## Tài liệu chính
 
-- [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md): cây thư mục và phân cấp source code đang có trong repository.
-- [PROJECT_OVERVIEW.md](./PROJECT_OVERVIEW.md): mục tiêu và hiện trạng repository.
-- [REQUIREMENTS.md](./REQUIREMENTS.md): yêu cầu tổng hợp và trạng thái xác nhận.
+- [README gốc](../README.md): giới thiệu, kiến trúc, ảnh giao diện và quick start.
+- [requirements/README.md](./requirements/README.md): yêu cầu tổng hợp, phạm vi đã xác nhận và trạng thái triển khai.
 - [ARCHITECTURE.md](./ARCHITECTURE.md): kiến trúc và trạng thái triển khai hiện tại.
-- [SYSTEM_DESIGN.md](./SYSTEM_DESIGN.md): luồng và thành phần ở mức hệ thống.
-- [DATABASE_DESIGN.md](./DATABASE_DESIGN.md): schema hiện tại và giới hạn migration.
-- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md): API đã triển khai và phần còn dự kiến.
-- [API_INTEGRATION_GUIDE.md](./API_INTEGRATION_GUIDE.md): cách client bên ngoài kết nối Gateway, xác thực, gọi endpoint và các giới hạn network.
+- [database/database-overview.md](./database/database-overview.md): server/schema inventory và giới hạn migration.
+- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md): route summary, OpenAPI và quy ước contract hiện hành.
+- [API_INTEGRATION_GUIDE.md](./API_INTEGRATION_GUIDE.md): cách client bên ngoài kết nối Gateway, xác thực và gọi API qua ví dụ.
 - [SECURITY.md](./SECURITY.md): baseline bảo mật đề xuất.
+- [Security Policy](../SECURITY.md): cách báo cáo lỗ hổng và nhánh/phiên bản được hỗ trợ.
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md): quy trình phát triển.
 - [TESTING_STRATEGY.md](./TESTING_STRATEGY.md): chiến lược kiểm thử.
 - [TEST_CASES.csv](./TEST_CASES.csv): danh sách testcase và trạng thái thực thi gần nhất; mỗi trạng thái có đường dẫn bằng chứng.
 - [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md): hướng triển khai dự kiến.
 - [DEVELOPMENT_STATUS.md](./DEVELOPMENT_STATUS.md): trạng thái đã kiểm kê.
+- [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md): hạn chế và rủi ro còn lại theo bằng chứng hiện tại.
 - [ROADMAP.md](./ROADMAP.md): các phase đề xuất.
 - [DECISIONS.md](./DECISIONS.md): quyết định và đề xuất kiến trúc.
 - [CHANGELOG.md](./CHANGELOG.md): lịch sử thay đổi tài liệu.
@@ -26,9 +26,10 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 
 - `requirements/`: yêu cầu chức năng, phi chức năng, nghiệp vụ và câu hỏi mở.
 - `architecture/`: ngữ cảnh, ranh giới service, giao tiếp, xác thực, đặt lịch và triển khai.
-- `database/`: ownership và mô hình dữ liệu khái niệm.
-- `frontend/`: phạm vi và tích hợp giao diện.
-- `services/`: tài liệu API Gateway và tám business services.
+- `database/`: overview, ownership và quan hệ dữ liệu khái niệm.
+- [frontend/README.md](./frontend/README.md): phạm vi, kiến trúc, service ownership và tích hợp BFF.
+- [frontend/UI_DESIGN.md](./frontend/UI_DESIGN.md): design system, patterns giao diện và trạng thái kiểm chứng.
+- `services/`: README hợp nhất cho API Gateway và sáu domain services đang triển khai. Backup là service vận hành, không phải domain service.
 
 ## Quy ước trạng thái
 

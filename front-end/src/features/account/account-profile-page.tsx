@@ -36,7 +36,9 @@ export function AccountProfilePage() {
     try {
       const current = await apiRequest<Account>("me");
       if (current.role !== "CUSTOMER") {
-        router.replace(current.role === "PROVIDER" ? "/provider/profile" : "/admin/providers");
+        router.replace(
+          current.role === "PROVIDER" ? "/provider-dashboard/profile" : "/admin/providers",
+        );
         return;
       }
       setAccount(current);

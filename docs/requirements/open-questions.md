@@ -1,30 +1,28 @@
 # Câu hỏi cần xác nhận
 
-Các quyết định đã chốt được ghi rõ; câu hỏi còn mở không được tự suy diễn trong code.
+Các quyết định đã chốt được ghi rõ; câu hỏi còn mở không được tự suy diễn thành behavior mới. Implementation status được đối chiếu ngày 2026-12-16; xem [yêu cầu tổng hợp](./README.md) và [development status](../DEVELOPMENT_STATUS.md).
 
 | ID | Câu hỏi | Trạng thái / lý do |
 |---|---|---|
-| OQ-001 | MVP cần hoàn thành những luồng nào? | Phần đã chốt: auth/role, marketplace/provider approval, booking, Admin user/booking/provider, review hai chiều và Payment service. |
-| OQ-002 | Modular monolith hay microservices? | **Đã trả lời:** microservices với Identity, Marketplace, Booking, Payment + Gateway. |
-| OQ-003 | Provider là account riêng hay account có thể kiêm customer? | Cần chốt identity/role model. |
+| OQ-001 | Phạm vi MVP cần hoàn tất thêm những luồng nào? | Core hiện có: auth/role, hồ sơ, catalog/package, booking, Admin theo domain, review và in-app notification. Payment không thuộc MVP hiện tại; complaint, outbound channels và production rollout chưa được chốt. |
+| OQ-002 | Modular monolith hay microservices? | **Đã trả lời:** API Gateway cùng Identity, Profile, Catalog, Booking, Review, Notification; Backup là service vận hành. Marketplace và Payment đã bị loại khỏi backend theo DEC-018/019. |
+| OQ-003 | Provider là account riêng hay account có thể kiêm customer? | Implementation hiện gán một role cho account; chính sách cho phép một người có nhiều role/account hay không vẫn cần chốt. |
 | OQ-004 | Khách chọn provider hay hệ thống phân công? | Chỉ slot overlap gây conflict đã chốt; assignment method còn mở. |
-| OQ-005 | Slot duration, timezone, inclusive/exclusive interval boundary là gì? | Cần chốt conflict detection và availability. |
-| OQ-006 | Giá cố định, quote, phí/thuế và currency ra sao? | Giá package là VND nguyên số; Booking lưu snapshot khi tạo; quote/thuế/payment amount còn mở. |
-| OQ-007 | Payment providers cụ thể và phương thức (card, debit, Visa, QR, ...) nào cần tích hợp? | Payment service riêng và multi-adapter cùng chạy đã chốt; provider/method/callbacks còn mở. |
-| OQ-008 | Chính sách chấp nhận/từ chối, đổi/hủy booking và refund ra sao? | Chặn state machine đầy đủ. |
-| OQ-009 | Review có cho sửa/xóa hoặc Admin ẩn/kiểm duyệt không? | Hai chiều sau completed, mỗi bên tối đa một review/booking đã chốt; moderation/edit chưa. |
-| OQ-010 | Khiếu nại có thuộc MVP, ai xử lý và trạng thái nào cần có? | Repeat booking Admin review có thể dùng complaint context; complaint workflow độc lập chưa chốt. |
-| OQ-011 | Upload ảnh có cần trong MVP; hạn mức, định dạng, lưu trữ và quyền truy cập? | Cần trước khi chọn object storage. |
-| OQ-012 | Booking notification cần kênh nào? | `BookingCompleted` tạo in-app notification; email/push/SMS, templates và consent còn mở. |
-| OQ-013 | Admin được phép quản trị user/booking/payment đến mức nào; cần audit gì? | JWT + ADMIN role cho Portal và server-to-server API key đã chốt; scope/audit/rotation chi tiết còn mở. |
-| OQ-014 | Khu vực, tiền tệ và ngôn ngữ có giới hạn không? | Ảnh hưởng địa chỉ/amount/UI. |
-| OQ-015 | Target deployment và backup/monitoring/security requirements? | Cần trước khi triển khai thật. |
-| OQ-016 | CI nào và runtime Java nào dùng để triển khai? | Framework versions đã chọn; CI/deployment runtime còn mở. |
-| OQ-017 | Complaint context nào được Admin xem khi review booking lặp? | Phần hold lần hai đã chốt 2026-11-30: `PENDING_ADMIN_REVIEW`, Admin approve/reject. Complaint workflow chưa có; Admin hiện xem chi tiết booking qua API Admin, chưa có complaint record/context riêng. |
-| OQ-018 | Quota hai booking đang mở tính theo category ID nào; rejected/cancelled/completed booking có giải phóng quota không? | Đã chốt 2026-11-30 theo source: category ID/customer; `REQUESTED`, `PENDING_ADMIN_REVIEW`, `ACCEPTED` đếm quota; `REJECTED`, `CANCELLED`, `COMPLETED` giải phóng. |
-| OQ-019 | Admin có thể tạo provider profile thay provider hay chỉ phê duyệt hồ sơ do provider đăng ký? | Người dùng xác nhận Admin “thêm/duyệt”; thao tác create-on-behalf cần phân biệt. |
-| OQ-020 | Provider review khách hàng có tiêu chí/rating projection nào; cần moderation/edit/delete không? | Review service riêng đã được chốt/triển khai; Booking xác minh completed/participant; mỗi participant một review. Moderation/edit/delete và rating criteria cho customer còn mở. |
+| OQ-005 | Slot duration, timezone và interval boundary là gì? | Source dùng interval `[scheduledAt, endAt)` và package duration; timezone, DST và các boundary rules vẫn cần chốt. |
+| OQ-006 | Giá cố định, quote, phí/thuế và currency ra sao? | Package price là VND nguyên số và Booking lưu snapshot; quote, tax/fee và payment amount chưa được chốt. |
+| OQ-007 | Payment provider/method/callback nào sẽ cần trong tương lai? | Không có Payment service/API trong backend. Chỉ xem xét lại khi được yêu cầu rõ; provider, method, callback/signature và lifecycle đều còn mở. |
+| OQ-008 | Chính sách accept/reject, đổi/hủy booking và refund ra sao? | State transition và cancel endpoint đã có; khoảng thời gian/điều kiện hủy và reschedule policy còn mở. Refund thuộc payment plan deferred. |
+| OQ-009 | Review có cho sửa/xóa hoặc Admin ẩn/kiểm duyệt không? | Owner edit và Admin hide/unhide có API hiện hành; delete, dispute process và tiêu chí moderation còn mở. |
+| OQ-010 | Khiếu nại có thuộc MVP, ai xử lý và trạng thái nào cần có? | Complaint workflow chưa xác nhận/triển khai. Admin review booking thứ hai là quota workflow, không phải complaint record. |
+| OQ-011 | Upload ảnh có cần trong MVP; retention/access policy thế nào? | Upload JPEG/PNG/WebP tối đa 5 MB qua Profile/R2 đã triển khai; retention, xóa và lifecycle policy cần chốt. |
+| OQ-012 | Notification cần những channel và consent nào? | In-app cho event hiện có; SMTP là opt-in. Push/SMS, templates, preferences/consent và SMTP production chưa chốt. |
+| OQ-013 | Admin được phép quản trị đến mức nào và cần audit gì? | JWT + ADMIN role và service API key đã chọn; cần tiếp tục chốt production key provisioning/rotation, audit retention và các thao tác được phép. |
+| OQ-014 | Khu vực, tiền tệ và ngôn ngữ có giới hạn không? | Giá dùng VND; khu vực phục vụ, locale và hỗ trợ đa ngôn ngữ còn mở. |
+| OQ-015 | Production deployment, backup/monitoring/security requirements là gì? | Local Compose và backup flows đã có một phần; production target, retention, capacity và operational SLO chưa chốt. |
+| OQ-016 | CI nào và runtime Java nào dùng để triển khai? | GitHub Actions và Java 21 dùng cho CI; production hosting/runtime/deployment strategy còn mở. |
+| OQ-017 | Complaint context nào được Admin xem khi review booking lặp? | Hold lần hai `PENDING_ADMIN_REVIEW` và Admin approve/reject đã triển khai; complaint record/context riêng vẫn chưa có. |
+| OQ-018 | Quota hai booking mở tính theo category/status nào? | **Đã trả lời theo DEC-007:** quota theo customer/category; `REQUESTED`, `PENDING_ADMIN_REVIEW`, `ACCEPTED` tính quota; `REJECTED`, `CANCELLED`, `COMPLETED` giải phóng. |
+| OQ-019 | Admin có thể tạo provider profile thay provider hay chỉ duyệt hồ sơ? | **Đã trả lời trong implementation:** Admin có thể tạo hồ sơ provider qua Profile API và duyệt hồ sơ hiện có. |
+| OQ-020 | Review hai chiều có tiêu chí/rating projection nào; cần moderation/edit/delete không? | Booking eligibility, mỗi participant một review, Profile rating projection, owner edit và Admin moderation đã có. Xóa review, tiêu chí review customer và dispute policy còn mở. |
 
-## Có thể làm trước các câu hỏi còn mở
-
-Có thể tạo skeleton service, health checks và contract placeholders. Không triển khai booking quota logic, payment gateway thật hoặc review moderation cho đến khi các câu hỏi liên quan được chốt.
+Không tạo skeleton hoặc public contract chỉ để lấp câu hỏi mở. Chỉ mở rộng behavior sau khi owner, quyết định nghiệp vụ và acceptance criteria được xác nhận.

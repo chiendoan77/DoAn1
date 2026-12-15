@@ -1,11 +1,48 @@
 # Identity & Access
 
-Identity sở hữu tài khoản, thông tin đăng nhập và role; đây không phải `admin-service`.
+## Vai trò và ranh giới
 
-Đã triển khai đăng ký/đăng nhập, xác thực email 8 chữ số qua SMTP trước khi đăng nhập tài khoản mới, JWT RS256, refresh-token rotation/revocation, BCrypt password hash, unique email/phone/username, account ACTIVE/SUSPENDED, Admin status change/audit và bootstrap Admin tùy chọn. Mã xác thực dùng một lần, hết hạn sau 10 phút, tối đa 5 lần nhập sai và cooldown gửi lại 60 giây; account cũ được giữ xác thực. Đăng ký công khai chỉ chấp nhận `CUSTOMER` hoặc `PROVIDER`; tài khoản Admin không thể tự đăng ký. Profile kiểm tra account status qua internal API.
+Identity sở hữu tài khoản, credential, role, trạng thái ACTIVE/SUSPENDED và audit thay đổi trạng thái. Admin là role, không phải service riêng. Service khác dùng JWT claims hoặc API nội bộ để kiểm tra account status; không truy vấn schema Identity.
 
-Identity giữ private signing key; các service khác chỉ nhận public key. Refresh token raw chỉ được trả khi đăng nhập/refresh, database lưu hash SHA-256 và family để rotate; replay thu hồi family. Logout thu hồi refresh token, nhưng access JWT còn hiệu lực đến TTL. Password reset gửi liên kết một lần, hết hạn sau 1 giờ; SMTP và luồng gửi mặc định tắt đến khi cấu hình `PASSWORD_RESET_EMAIL_ENABLED`. Không gửi mật khẩu rõ qua email. Xác minh số điện thoại chưa triển khai. Schema được quản lý bằng Flyway, Hibernate `ddl-auto: validate`.
+## API chính
 
-## Java package layout
+| Method / route | Quyền | Mục đích |
+|---|---|---|
+| `POST /api/auth/register`, `/api/auth/email-verification/verify`, `/resend` | Public | Tạo account CUSTOMER/PROVIDER và xác minh email. |
+| `POST /api/auth/login`, `/refresh`, `/logout` | Public | Đăng nhập và quản lý refresh-token family. |
+| `POST /api/auth/forgot-password`, `/reset-password` | Public | Password reset một lần; gửi email chỉ khi được bật cấu hình. |
+| `GET /api/me` | Authenticated | Account hiện tại. |
+| `GET /api/admin/users`, `PATCH /api/admin/users/{accountId}/status` | ADMIN | Liệt kê account và đổi trạng thái có lý do/audit. |
+| `GET /internal/accounts/{accountId}/status` | Profile API key | Account status nội bộ, không qua Gateway. |
+| `GET /internal/accounts/{accountId}/email` | Notification API key | Email phục vụ delivery tùy chọn, không qua Gateway. |
 
-`src/main/java/com/doan1/identity` separates HTTP controllers, request/response DTOs, `entity`, `enums`, `mapper`, `service`, `repository` and security/configuration. Tests are isolated in `src/test/java/com/doan1/identity`.
+Contract chi tiết và OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
+
+## Dữ liệu
+
+Identity sở hữu schema `doan1_identity`, quản lý bằng Flyway; Hibernate dùng `ddl-auto: validate`.
+
+| Bảng | Ownership |
+|---|---|
+| `accounts` | Credential hash, email/phone/username, role, status và metadata xác minh/lockout. |
+| `account_status_history` | Audit thay đổi status và lý do. |
+| `refresh_tokens` | SHA-256 token hash, family, expiry/revocation; không lưu raw token. |
+| `password_reset_tokens` | SHA-256 reset-token hash, expiry và trạng thái sử dụng. |
+
+Không có foreign key tới service khác; account IDs được các service lưu làm tham chiếu.
+
+## Sự kiện
+
+Identity không phát hoặc tiêu thụ domain event.
+
+## Quy tắc nghiệp vụ riêng
+
+- Đăng ký công khai chỉ nhận role `CUSTOMER` hoặc `PROVIDER`; không thể tự đăng ký ADMIN.
+- Account mới cần mã email 8 chữ số trước khi đăng nhập; mã một lần, hết hạn 10 phút, tối đa 5 lần sai và cooldown gửi lại 60 giây. Account cũ được giữ trạng thái đã xác minh.
+- Mật khẩu lưu BCrypt. Refresh token lưu hash và rotate theo family; replay thu hồi family. Logout không vô hiệu access JWT đã phát trước khi hết TTL.
+- Password reset dùng token một lần, hết hạn sau 1 giờ; không gửi password qua email. Phone verification chưa triển khai.
+- Login từ chối account không ACTIVE; status change ADMIN có audit và yêu cầu lý do.
+
+## Cấu hình
+
+Identity giữ `JWT_PRIVATE_KEY_BASE64`; service khác chỉ nhận public key. JWT issuer/audience/TTL, MySQL credentials, tùy chọn SMTP, `PASSWORD_RESET_EMAIL_ENABLED` và Bootstrap Admin lấy từ environment; mẫu nằm trong `.env.example`. Không dùng key local cho production.

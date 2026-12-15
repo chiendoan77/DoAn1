@@ -53,5 +53,11 @@ function authorizeRole(role: string, requiredRole: string, response: NextRespons
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/provider/:path*", "/history/:path*", "/account/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/provider-dashboard/:path*",
+    "/provider/:path*",
+    "/history/:path*",
+    "/account/:path*",
+  ],
 };

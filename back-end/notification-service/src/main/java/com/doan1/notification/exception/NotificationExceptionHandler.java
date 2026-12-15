@@ -8,10 +8,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class NotificationExceptionHandler {
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<ProblemDetail> failure(ResponseStatusException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatusCode(),
-                exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason());
-        return ResponseEntity.status(exception.getStatusCode()).body(problem);
-    }
+  @ExceptionHandler(ResponseStatusException.class)
+  public ResponseEntity<ProblemDetail> failure(ResponseStatusException exception) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(
+            exception.getStatusCode(),
+            exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason());
+    return ResponseEntity.status(exception.getStatusCode()).body(problem);
+  }
 }

@@ -1,6 +1,12 @@
 server:
   port: ${SERVER_PORT:8085}
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 spring:
   application:
     name: profile-service

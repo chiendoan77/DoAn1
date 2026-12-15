@@ -1,7 +1,7 @@
 package com.doan1.profile.entity;
 
-import com.doan1.profile.enums.ProviderStatus;
 import com.doan1.profile.enums.ProviderCategoryStatus;
+import com.doan1.profile.enums.ProviderStatus;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -13,7 +13,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
-
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
@@ -23,203 +22,293 @@ import java.util.stream.Collectors;
 @Entity
 @Table(name = "provider_profiles")
 public class ProviderProfile {
-    @Id
-    private UUID id;
+  @Id private UUID id;
 
-    @Column(name = "identity_account_id", nullable = false, unique = true)
-    private UUID identityAccountId;
+  @Column(name = "identity_account_id", nullable = false, unique = true)
+  private UUID identityAccountId;
 
-    @Column(name = "full_name", nullable = false, length = 120)
-    private String fullName;
+  @Column(name = "full_name", nullable = false, length = 120)
+  private String fullName;
 
-    @Column(name = "phone_number", length = 32)
-    private String phoneNumber;
+  @Column(name = "phone_number", length = 32)
+  private String phoneNumber;
 
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(name = "provider_profile_categories", joinColumns = @JoinColumn(name = "provider_profile_id"))
-    private Set<ProviderProfileCategory> categories;
+  @ElementCollection(fetch = FetchType.EAGER)
+  @CollectionTable(
+      name = "provider_profile_categories",
+      joinColumns = @JoinColumn(name = "provider_profile_id"))
+  private Set<ProviderProfileCategory> categories;
 
-    @Column(nullable = false, length = 500)
-    private String address;
+  @Column(nullable = false, length = 500)
+  private String address;
 
-    @Column(name = "image_url", nullable = false, length = 2048)
-    private String imageUrl;
+  @Column(name = "image_url", nullable = false, length = 2048)
+  private String imageUrl;
 
-    @Column(nullable = false, length = 1000)
-    private String description;
+  @Column(nullable = false, length = 1000)
+  private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
-    private ProviderStatus status;
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 16)
+  private ProviderStatus status;
 
-    @Column(name = "rejection_reason", length = 500)
-    private String rejectionReason;
+  @Column(name = "rejection_reason", length = 500)
+  private String rejectionReason;
 
-    @Column(nullable = false)
-    private boolean suspended;
+  @Column(nullable = false)
+  private boolean suspended;
 
-    @Column(nullable = false)
-    private double rating;
+  @Column(nullable = false)
+  private double rating;
 
-    @Column(name = "review_count", nullable = false)
-    private int reviewCount;
+  @Column(name = "review_count", nullable = false)
+  private int reviewCount;
 
-    @Column(name = "demo_fixture", nullable = false)
-    private boolean demoFixture;
+  @Column(name = "demo_fixture", nullable = false)
+  private boolean demoFixture;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
+  @Column(name = "created_at", nullable = false, updatable = false)
+  private Instant createdAt;
 
-    @Version
-    private long version;
+  @Version private long version;
 
-    protected ProviderProfile() {
-    }
+  protected ProviderProfile() {}
 
-    public ProviderProfile(UUID identityAccountId, String fullName, Set<String> categoryIds,
-            String address, String imageUrl, String description, ProviderStatus status) {
-        this.id = UUID.randomUUID();
-        this.identityAccountId = identityAccountId;
-        this.fullName = fullName;
-        this.categories = categoryAssociations(categoryIds, status);
-        this.address = address;
-        this.imageUrl = imageUrl;
-        this.description = description;
-        this.status = status;
-        this.rating = 0;
-        this.reviewCount = 0;
-        this.suspended = false;
-        this.demoFixture = false;
-        this.createdAt = Instant.now();
-    }
+  public ProviderProfile(
+      UUID identityAccountId,
+      String fullName,
+      Set<String> categoryIds,
+      String address,
+      String imageUrl,
+      String description,
+      ProviderStatus status) {
+    this.id = UUID.randomUUID();
+    this.identityAccountId = identityAccountId;
+    this.fullName = fullName;
+    this.categories = categoryAssociations(categoryIds, status);
+    this.address = address;
+    this.imageUrl = imageUrl;
+    this.description = description;
+    this.status = status;
+    this.rating = 0;
+    this.reviewCount = 0;
+    this.suspended = false;
+    this.demoFixture = false;
+    this.createdAt = Instant.now();
+  }
 
-    public ProviderProfile(UUID identityAccountId, String fullName, String phoneNumber, Set<String> categoryIds,
-            String address, String imageUrl, String description, ProviderStatus status) {
-        this(identityAccountId, fullName, categoryIds, address, imageUrl, description, status);
-        this.phoneNumber = phoneNumber;
-    }
+  public ProviderProfile(
+      UUID identityAccountId,
+      String fullName,
+      String phoneNumber,
+      Set<String> categoryIds,
+      String address,
+      String imageUrl,
+      String description,
+      ProviderStatus status) {
+    this(identityAccountId, fullName, categoryIds, address, imageUrl, description, status);
+    this.phoneNumber = phoneNumber;
+  }
 
-    public ProviderProfile(UUID id, UUID identityAccountId, String fullName, Set<String> categoryIds,
-            String address, String imageUrl, String description, ProviderStatus status,
-            double rating, int reviewCount, boolean demoFixture, Instant createdAt) {
-        this.id = id;
-        this.identityAccountId = identityAccountId;
-        this.fullName = fullName;
-        this.categories = categoryAssociations(categoryIds, status);
-        this.address = address;
-        this.imageUrl = imageUrl;
-        this.description = description;
-        this.status = status;
-        this.rating = rating;
-        this.reviewCount = reviewCount;
-        this.demoFixture = demoFixture;
-        this.suspended = false;
-        this.createdAt = createdAt;
-    }
+  public ProviderProfile(
+      UUID id,
+      UUID identityAccountId,
+      String fullName,
+      Set<String> categoryIds,
+      String address,
+      String imageUrl,
+      String description,
+      ProviderStatus status,
+      double rating,
+      int reviewCount,
+      boolean demoFixture,
+      Instant createdAt) {
+    this.id = id;
+    this.identityAccountId = identityAccountId;
+    this.fullName = fullName;
+    this.categories = categoryAssociations(categoryIds, status);
+    this.address = address;
+    this.imageUrl = imageUrl;
+    this.description = description;
+    this.status = status;
+    this.rating = rating;
+    this.reviewCount = reviewCount;
+    this.demoFixture = demoFixture;
+    this.suspended = false;
+    this.createdAt = createdAt;
+  }
 
-    public UUID getId() { return id; }
-    public UUID getIdentityAccountId() { return identityAccountId; }
-    public String getFullName() { return fullName; }
-    public String getPhoneNumber() { return phoneNumber; }
-    public Set<String> getCategoryIds() {
-        return categories.stream().map(ProviderProfileCategory::getCategoryId).collect(Collectors.toUnmodifiableSet());
-    }
-    public Set<String> getApprovedCategoryIds() {
-        return categories.stream()
-                .filter(category -> category.getStatus() == ProviderCategoryStatus.APPROVED)
-                .map(ProviderProfileCategory::getCategoryId)
-                .collect(Collectors.toUnmodifiableSet());
-    }
-    public Set<ProviderProfileCategory> getCategories() { return Set.copyOf(categories); }
-    public String getAddress() { return address; }
-    public String getImageUrl() { return imageUrl; }
-    public String getDescription() { return description; }
-    public ProviderStatus getStatus() { return status; }
-    public String getRejectionReason() { return rejectionReason; }
-    public boolean isSuspended() { return suspended; }
-    public double getRating() { return rating; }
-    public int getReviewCount() { return reviewCount; }
-    public boolean isDemoFixture() { return demoFixture; }
-    public long getVersion() { return version; }
+  public UUID getId() {
+    return id;
+  }
 
-    public void updateProfile(String fullName, String phoneNumber, Set<String> categoryIds,
-            String address, String imageUrl, String description) {
-        this.fullName = fullName;
-        this.phoneNumber = phoneNumber;
-        this.categories = categoryAssociations(categoryIds, ProviderStatus.PENDING);
-        this.address = address;
-        this.imageUrl = imageUrl;
-        this.description = description;
-        this.status = ProviderStatus.PENDING;
-        this.rejectionReason = null;
-    }
+  public UUID getIdentityAccountId() {
+    return identityAccountId;
+  }
 
-    public void setStatus(ProviderStatus status) { this.status = status; }
-    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
-    public void setSuspended(boolean suspended) { this.suspended = suspended; }
-    public void setRatingAndReviewCount(double rating, int reviewCount) {
-        this.rating = rating;
-        this.reviewCount = reviewCount;
-    }
+  public String getFullName() {
+    return fullName;
+  }
 
-    public ProviderCategoryStatus categoryStatus(String categoryId) {
-        return categories.stream()
-                .filter(category -> category.getCategoryId().equals(categoryId))
-                .map(ProviderProfileCategory::getStatus)
-                .findFirst()
-                .orElse(null);
-    }
+  public String getPhoneNumber() {
+    return phoneNumber;
+  }
 
-    public boolean requestCategory(String categoryId) {
-        ProviderProfileCategory existing = categories.stream()
-                .filter(category -> category.getCategoryId().equals(categoryId))
-                .findFirst()
-                .orElse(null);
-        if (existing == null) {
-            categories.add(new ProviderProfileCategory(categoryId, ProviderCategoryStatus.PENDING));
-            return true;
-        }
-        if (existing.getStatus() != ProviderCategoryStatus.REJECTED) {
-            return false;
-        }
-        existing.requestAgain();
-        return true;
-    }
+  public Set<String> getCategoryIds() {
+    return categories.stream()
+        .map(ProviderProfileCategory::getCategoryId)
+        .collect(Collectors.toUnmodifiableSet());
+  }
 
-    public boolean withdrawCategory(String categoryId) {
-        return categories.removeIf(category -> category.getCategoryId().equals(categoryId)
-                && category.getStatus() == ProviderCategoryStatus.PENDING);
-    }
+  public Set<String> getApprovedCategoryIds() {
+    return categories.stream()
+        .filter(category -> category.getStatus() == ProviderCategoryStatus.APPROVED)
+        .map(ProviderProfileCategory::getCategoryId)
+        .collect(Collectors.toUnmodifiableSet());
+  }
 
-    public boolean reviewCategory(String categoryId, UUID reviewerId, boolean approved, String reason) {
-        ProviderProfileCategory category = categories.stream()
-                .filter(item -> item.getCategoryId().equals(categoryId))
-                .findFirst()
-                .orElse(null);
-        if (category == null || category.getStatus() != ProviderCategoryStatus.PENDING) {
-            return false;
-        }
-        if (approved) {
-            category.approve(reviewerId);
-        } else {
-            category.reject(reviewerId, reason);
-        }
-        return true;
-    }
+  public Set<ProviderProfileCategory> getCategories() {
+    return Set.copyOf(categories);
+  }
 
-    public void approvePendingCategories(UUID reviewerId) {
+  public String getAddress() {
+    return address;
+  }
+
+  public String getImageUrl() {
+    return imageUrl;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public ProviderStatus getStatus() {
+    return status;
+  }
+
+  public String getRejectionReason() {
+    return rejectionReason;
+  }
+
+  public boolean isSuspended() {
+    return suspended;
+  }
+
+  public double getRating() {
+    return rating;
+  }
+
+  public int getReviewCount() {
+    return reviewCount;
+  }
+
+  public boolean isDemoFixture() {
+    return demoFixture;
+  }
+
+  public long getVersion() {
+    return version;
+  }
+
+  public void updateProfile(
+      String fullName,
+      String phoneNumber,
+      Set<String> categoryIds,
+      String address,
+      String imageUrl,
+      String description) {
+    this.fullName = fullName;
+    this.phoneNumber = phoneNumber;
+    this.categories = categoryAssociations(categoryIds, ProviderStatus.PENDING);
+    this.address = address;
+    this.imageUrl = imageUrl;
+    this.description = description;
+    this.status = ProviderStatus.PENDING;
+    this.rejectionReason = null;
+  }
+
+  public void setStatus(ProviderStatus status) {
+    this.status = status;
+  }
+
+  public void setRejectionReason(String rejectionReason) {
+    this.rejectionReason = rejectionReason;
+  }
+
+  public void setSuspended(boolean suspended) {
+    this.suspended = suspended;
+  }
+
+  public void setRatingAndReviewCount(double rating, int reviewCount) {
+    this.rating = rating;
+    this.reviewCount = reviewCount;
+  }
+
+  public ProviderCategoryStatus categoryStatus(String categoryId) {
+    return categories.stream()
+        .filter(category -> category.getCategoryId().equals(categoryId))
+        .map(ProviderProfileCategory::getStatus)
+        .findFirst()
+        .orElse(null);
+  }
+
+  public boolean requestCategory(String categoryId) {
+    ProviderProfileCategory existing =
         categories.stream()
-                .filter(category -> category.getStatus() == ProviderCategoryStatus.PENDING)
-                .forEach(category -> category.approve(reviewerId));
+            .filter(category -> category.getCategoryId().equals(categoryId))
+            .findFirst()
+            .orElse(null);
+    if (existing == null) {
+      categories.add(new ProviderProfileCategory(categoryId, ProviderCategoryStatus.PENDING));
+      return true;
     }
+    if (existing.getStatus() != ProviderCategoryStatus.REJECTED) {
+      return false;
+    }
+    existing.requestAgain();
+    return true;
+  }
 
-    private static Set<ProviderProfileCategory> categoryAssociations(
-            Set<String> categoryIds, ProviderStatus profileStatus) {
-        ProviderCategoryStatus categoryStatus = profileStatus == ProviderStatus.APPROVED
-                ? ProviderCategoryStatus.APPROVED
-                : ProviderCategoryStatus.PENDING;
-        Set<ProviderProfileCategory> associations = new HashSet<>();
-        categoryIds.forEach(id -> associations.add(new ProviderProfileCategory(id, categoryStatus)));
-        return associations;
+  public boolean withdrawCategory(String categoryId) {
+    return categories.removeIf(
+        category ->
+            category.getCategoryId().equals(categoryId)
+                && category.getStatus() == ProviderCategoryStatus.PENDING);
+  }
+
+  public boolean reviewCategory(
+      String categoryId, UUID reviewerId, boolean approved, String reason) {
+    ProviderProfileCategory category =
+        categories.stream()
+            .filter(item -> item.getCategoryId().equals(categoryId))
+            .findFirst()
+            .orElse(null);
+    if (category == null || category.getStatus() != ProviderCategoryStatus.PENDING) {
+      return false;
     }
+    if (approved) {
+      category.approve(reviewerId);
+    } else {
+      category.reject(reviewerId, reason);
+    }
+    return true;
+  }
+
+  public void approvePendingCategories(UUID reviewerId) {
+    categories.stream()
+        .filter(category -> category.getStatus() == ProviderCategoryStatus.PENDING)
+        .forEach(category -> category.approve(reviewerId));
+  }
+
+  private static Set<ProviderProfileCategory> categoryAssociations(
+      Set<String> categoryIds, ProviderStatus profileStatus) {
+    ProviderCategoryStatus categoryStatus =
+        profileStatus == ProviderStatus.APPROVED
+            ? ProviderCategoryStatus.APPROVED
+            : ProviderCategoryStatus.PENDING;
+    Set<ProviderProfileCategory> associations = new HashSet<>();
+    categoryIds.forEach(id -> associations.add(new ProviderProfileCategory(id, categoryStatus)));
+    return associations;
+  }
 }

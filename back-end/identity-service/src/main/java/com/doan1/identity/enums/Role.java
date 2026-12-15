@@ -1,7 +1,7 @@
 package com.doan1.identity.enums;
 
 public enum Role {
-    CUSTOMER,
-    PROVIDER,
-    ADMIN
+  CUSTOMER,
+  PROVIDER,
+  ADMIN
 }

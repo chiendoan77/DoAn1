@@ -1,20 +1,16 @@
-# Service architecture (ứng viên)
+# Service boundaries
 
-| Deployable/domain | Trách nhiệm hiện tại | Dữ liệu sở hữu | Admin liên quan | Trạng thái |
-|---|---|---|---|---|
-| Identity & Access | Account, credential, role, account status | Account, status audit, hashed refresh tokens | Suspend/activate account | RS256 and refresh rotation/revoke implemented |
-| Profile | Customer/provider profile, approval/suspension, rating projection | Customer/provider profiles, rating projection | Duyệt/suspend provider | Implemented |
-| Catalog | Category, provider packages/prices, package moderation | Categories, packages, history, outbox | Approve/reject/deactivate package | Đã có Flyway và package workflow |
-| Marketplace | Legacy profile/review migration exports | Legacy migration sources | Không còn domain ops mới | Flyway baseline |
-| Booking | Booking lifecycle, Catalog package snapshots, completion event | Booking, outbox | Booking admin workflow chưa đủ | Package snapshot and BookingCompleted outbox implemented |
-| Review | Review workflow and Booking eligibility | Reviews, outbox | Review moderation chưa có | Separate deployable implemented |
-| Payment | Provider adapters, transaction/callback lifecycle | Payment transaction/attempt | Payment operations | Hiện chỉ adapter skeleton |
-| Notification | Consume package and booking events, in-app inbox | Notification inbox | Không có admin portal riêng | BookingCompleted and package events |
-| Backup Service | Full backup, R2 binlog archive, PITR to isolated recovery MySQL | Backup metadata, status and audit files in persistent state volume; objects in R2 | Không có portal riêng; Admin dùng API qua Gateway | Java Spring Boot operational service |
-| API Gateway | Routing, JWT RS256 validation, edge policy | Không sở hữu dữ liệu nghiệp vụ | Không phải admin backend | Routes Review and Profile |
+| Deployable | Ownership / responsibility | Persistence or integration | Admin responsibility |
+|---|---|---|---|
+| API Gateway | Public routing and JWT RS256 verification | No domain database; internal routes are not exposed | None |
+| Identity | Accounts, credentials, roles, status and audit | `doan1_identity`; Identity signs JWTs | Account listing/status |
+| Profile | Customer/provider profile, approval/suspension, category moderation and rating projection | `doan1_profile`; REST to Identity/Catalog; Review event consumer | Provider/category decisions |
+| Catalog | Categories, packages, prices and moderation | `doan1_catalog`; Profile REST; package outbox | Category and package management |
+| Booking | Booking state, snapshots, slot/quota decisions | `doan1_booking`; REST to Catalog/Profile; booking outbox | Query/review pending booking |
+| Review | Review content, edit and moderation | `doan1_review`; Booking eligibility; Review outbox | Review moderation |
+| Notification | In-app notifications and optional email | `doan1_notification`; RabbitMQ consumers; Identity email lookup | No separate admin portal |
+| Backup Service | Full backup, binlog archive and PITR operations | Dedicated backup account/state volume, R2 and isolated recovery MySQL | Admin operations through Gateway |
 
-Admin là role/portal, không phải service. Review là deployable riêng; Marketplace còn legacy tables để migration. Xem [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md) và [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md).
+The six domain services and Gateway are application components in the Maven reactor. Backup Service is operational infrastructure, not a business microservice; it remains in the reactor for shared build, CI and image pipelines. `marketplace-service` and `payment-service` were removed; Marketplace refers only to frontend screens.
 
-Backup Service is operational infrastructure, not a domain service. It uses a dedicated MySQL backup account and a read-only mount of the MySQL data directory for closed binlogs; it does not perform domain queries or modify primary business data. It may flush binary logs to close a file for archival. PITR writes only to the separate recovery instance.
-
-Catalog/Booking/Review events dùng transactional outbox → RabbitMQ; Notification consumes BookingCompleted, Profile consumes ReviewSubmitted. Payment events/saga và complaint workflow chưa triển khai.
+Every service owns its schema on one MySQL server. Services exchange data through APIs/DTOs or events and do not query another service's schema. Backup uses a dedicated operational credential for backups, not domain queries. See the [repository tree](../../README.md), [DEVELOPMENT_STATUS](../DEVELOPMENT_STATUS.md) and [data ownership](../database/data-ownership.md).

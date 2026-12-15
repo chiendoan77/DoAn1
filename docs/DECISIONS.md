@@ -148,3 +148,32 @@
 - **Quyết định:** Thay Python backup worker bằng Java Spring Boot `backup-service`; giữ nguyên API Admin, định dạng status/audit và tên volume local để chuyển đổi không mất trạng thái. Gateway tiếp tục xác thực JWT/role ADMIN và service cũng xác minh role.
 - **Ranh giới:** Đây là hạ tầng vận hành, không phải domain service và không sở hữu schema nghiệp vụ. Service dùng tài khoản MySQL backup riêng để dump các schema được khai báo, archive binlog qua volume mount read-only, ghi object lên R2, và chỉ restore vào MySQL recovery riêng. Có thể flush binary log trên MySQL chính để đóng file cần archive, nhưng không sửa dữ liệu nghiệp vụ.
 - **Rollback:** Khôi phục phiên bản triển khai trước đó hoặc build lại service từ Git; giữ nguyên volume `backup-worker-state` và R2 object format. Không xóa database/recovery volumes trong quá trình chuyển đổi.
+
+## DEC-023 — Tách mã dùng chung backend theo trách nhiệm
+
+- **Trạng thái:** Đã triển khai.
+- **Quyết định:** Maven reactor duy trì các module dùng chung tách theo vai trò: `events-common` cho event contracts, `common-client` cho REST transport tới Identity, `api-common` cho `PageResponse<T>`, `outbox-common` cho outbox/RabbitMQ publisher và `security-common` cho JWT helpers.
+- **Ranh giới:** Service chỉ phụ thuộc module cần thiết; module dùng chung không sở hữu domain data hoặc truy cập schema service. Profile và Notification giữ wrapper `IdentityAccountClient` riêng vì cách chuyển lỗi HTTP thành lỗi nghiệp vụ khác nhau; transport và timeout dùng chung.
+- **Tương thích:** Event DTO và generic pagination được dùng chung ở producer/consumer hoặc API phù hợp. Mọi thay đổi cần giữ nguyên JSON/API contract và được xác minh ở các consumer/caller liên quan.
+- **Lý do:** Gom phần logic lặp có cùng invariant nhưng không xóa khác biệt thuộc service owner; giới hạn module theo trách nhiệm giúp tránh một thư viện chung chứa domain logic.
+
+## DEC-024 — Tài khoản MySQL riêng theo schema sở hữu
+
+- **Trạng thái:** Đã triển khai; kiểm tra runtime xác nhận cho Identity, chưa xác minh toàn bộ user hoặc nâng cấp volume hiện hữu.
+- **Quyết định:** Một MySQL server chứa nhiều schema; mỗi domain service dùng DB username riêng, chỉ được cấp quyền trên schema do service đó sở hữu. `ALL PRIVILEGES` trong schema riêng cho phép Flyway quản lý DDL; không có truy vấn chéo schema giữa domain services. Backend CI kiểm tra tham chiếu trực tiếp tới schema khác bằng `scripts/check-no-cross-schema.sh`.
+- **Ngoại lệ vận hành:** `backup-service` dùng credential riêng có quyền đọc nhiều schema và archive binlog để thực hiện backup/PITR; đây không phải quyền truy vấn domain và vẫn là ngoại lệ cần lưu ý.
+- **Lý do:** Giảm phạm vi ảnh hưởng khi thông tin đăng nhập một service bị lộ, trong khi giữ chung MySQL server cho stack local.
+
+## DEC-025 — Chỉ bật OpenAPI trong profile development
+
+- **Trạng thái:** Đã cấu hình; runtime kiểm chứng 200/404 hiện chỉ được thực hiện cho Catalog.
+- **Quyết định:** Service OpenAPI JSON và Swagger UI chỉ được bật trong profile `dev`, không phải public API. Gateway vẫn là entry point cho client; port service trên host chỉ dùng debug local và bind loopback. `backup-service` port 8090 không publish ra host trong Compose.
+- **Lý do:** Cung cấp contract machine-readable cho phát triển mà không mở giao diện tài liệu trong production hoặc biến service port thành public entry point.
+- **Xác minh:** Cấu hình profile tồn tại ở các API services; chưa có bằng chứng runtime production-profile cho tất cả service.
+
+## DEC-026 — Dùng chung bộ kiểm tra service API key
+
+- **Trạng thái:** Đã triển khai; unit test bao phủ key đúng, sai, thiếu/rỗng và kiểm tra ngưỡng cấu hình.
+- **Quyết định:** Các endpoint nhận `X-Service-Api-Key` dùng `ServiceApiKeyValidator` trong `security-common`; so sánh dùng `MessageDigest.isEqual` trên byte UTF-8. Giữ nguyên status lỗi và ngưỡng tối thiểu sẵn có của từng endpoint.
+- **Giới hạn:** API key tĩnh không xác định danh tính/ủy quyền riêng theo service và chưa có rotation tự động. Khi xoay key, cập nhật `.env` ở cả phía gọi và nhận rồi recreate/restart các service liên quan. Hướng nâng cấp là JWT service riêng hoặc mTLS.
+- **Lý do:** Loại bỏ các bản so sánh lặp nhưng giữ nguyên contract lỗi và hành vi hiện tại của từng API nội bộ.

@@ -6,6 +6,8 @@ Kịch bản chi tiết và trạng thái gần nhất nằm trong [TEST_CASES.c
 
 Ngày 2026-11-29 full Maven reactor đã pass: 36 tests/9 suites trên toàn bộ modules, không failure/error/skip. [TEST_CASES.csv](./TEST_CASES.csv) có 92 test cases: 48 `PASS`, 12 `NOT_RUN`, 4 `NOT_IMPLEMENTED`, 28 `PLANNED`. Frontend lint/typecheck/build pass; Compose config cũng đã pass; full runtime Compose, các luồng browser E2E mới, production MySQL migration rehearsal và Pact suite chưa được xác minh. Xem [CSV testcase](./TEST_CASES.csv) để tra trạng thái từng case và bằng chứng.
 
+Ngày 2026-12-16, Playwright full-stack pass 1/1 trên Compose thật: MySQL, RabbitMQ, Gateway, frontend và các service đều healthy; customer đăng ký, xác thực OTP qua Mailpit, đăng nhập và tạo booking được xác nhận trong lịch sử. Test setup provider/package bằng API của service sở hữu. Các container trong lần chạy này không bị OOM-kill.
+
 Sau khi tăng page limit provider lên 12, `ProfileServiceApplicationTests` chạy riêng qua Maven Docker đạt 7 tests, không failure/error/skip; testcase mới xác nhận `limit=12` trả đủ 12 phần tử và giới hạn `limit=99` về 12. Đây là kiểm thử service/API, không thay thế browser E2E.
 
 Sau thay đổi Admin logout, `IdentityServiceApplicationTests` chạy qua Maven Docker đạt 9 tests, không failure/error/skip; không có browser E2E mới cho luồng xóa account Admin.
@@ -14,13 +16,31 @@ Sau thay đổi Admin logout, `IdentityServiceApplicationTests` chạy qua Maven
 
 1. **Unit:** validators, state transitions, mapping và outbox publisher/consumer behavior.
 2. **Service integration:** Spring context, H2 persistence, API authorization/ownership, schema startup.
-3. **Contract-style:** DTO/client interaction ở ranh giới service. `CatalogClientContractTests` là test hợp đồng nội bộ, không phải Pact provider/consumer suite.
-4. **Frontend checks:** lint, TypeScript typecheck và production build; chưa có frontend unit/component test suite.
-5. **E2E/runtime:** Compose/MySQL thật, Gateway xuyên services, browser flows; hiện chưa có bằng chứng E2E mới.
+3. **Contract-style:** DTO/client interaction ở ranh giới service. `CatalogClientContractTests` là contract test viết và duy trì thủ công, không phải Pact provider/consumer suite; Pact đã được hoãn.
+4. **Frontend checks:** lint, TypeScript typecheck, Vitest unit/component tests và production build.
+5. **E2E/runtime:** `npm run test:e2e` dùng mock Gateway/API để kiểm tra UI độc lập. Kịch bản backend thật được tách riêng bằng `npm run test:e2e:full`, chạy với frontend, Gateway, các service, MySQL, RabbitMQ và Mailpit từ Compose; CI chỉ chạy job này khi `workflow_dispatch`.
 
 ## Chạy kiểm thử
 
 Các lệnh và prerequisites nằm trong [Hướng dẫn phát triển](./DEVELOPMENT_GUIDE.md). Backend tests chạy qua Maven reactor với H2; test report được lưu dưới `back-end/<module>/target/surefire-reports/`. Frontend gates là npm lint/typecheck/build. Container build cần Docker Desktop; không dùng `install` thay cho `test` để khẳng định testcase pass.
+
+### Playwright với backend thật
+
+Kịch bản full-stack cần Docker Compose với profile `mail`, JWT key hợp lệ và Bootstrap Admin đã bật. Cấu hình `BOOTSTRAP_ADMIN_EMAIL`/`BOOTSTRAP_ADMIN_PASSWORD` trong `.env`, rồi đặt cùng giá trị vào `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` trước khi chạy test. Trên Windows PowerShell:
+
+```powershell
+docker compose --profile mail up --build -d frontend mailpit
+Set-Location front-end
+$env:E2E_ADMIN_EMAIL = "e2e-admin@example.com"
+$env:E2E_ADMIN_PASSWORD = "<mật khẩu Bootstrap Admin trong .env>"
+npm run test:e2e:full
+```
+
+Test tạo provider và package được duyệt qua API sở hữu tương ứng; phần browser đăng ký customer, lấy mã xác thực từ Mailpit, đăng xuất/đăng nhập lại và gửi booking qua frontend BFF/Gateway, sau đó xác nhận booking đã lưu qua lịch sử khách hàng. Dừng stack bằng `docker compose --profile mail down` từ thư mục gốc. Test mock mặc định không chạy thư mục `e2e/full/`.
+
+## Coverage
+
+JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; CI lưu báo cáo cùng Surefire reports dưới dạng artifact. Baseline `mvn -q clean verify` ngày 2026-12-16: 121 tests, không failure/error/skip; line coverage gộp 60.5% (2,456/4,059 dòng) trên 10 module có test. Gate hiện yêu cầu tối thiểu 10% line coverage cho mỗi module được đo; `api-common`, `common-client` và `security-common` chưa có test nên chưa áp dụng gate cho ba module này.
 
 ## Coverage cần có
 

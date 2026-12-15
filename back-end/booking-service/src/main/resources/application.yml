@@ -1,6 +1,12 @@
 server:
   port: ${SERVER_PORT:8083}
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 spring:
   application:
     name: booking-service

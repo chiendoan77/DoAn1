@@ -1,20 +1,49 @@
 # Quan hệ dữ liệu (khái niệm)
 
-Sơ đồ sau biểu diễn các quan hệ logic giữa các service, không phải ERD/FK vật lý. Mỗi service sở hữu schema riêng; các đường nối qua API/event hoặc ID snapshot, không qua join/foreign key liên database.
+Sơ đồ biểu diễn ownership và liên kết logic, không phải physical ERD. Mọi đường giữa service là API/DTO, ID reference/snapshot hoặc RabbitMQ event; không phải database join/FK.
 
-```text
-Identity.Account 1 --- 0..1 Profile.CustomerProfile
-Identity.Account 1 --- 0..1 Profile.ProviderProfile
-Profile.ProviderProfile 1 --- * Catalog.ServicePackage
-Catalog.Category 1 --- * Catalog.ServicePackage
-Identity.CustomerAccount 1 --- * Booking.Booking
-Profile.ProviderProfile 1 --- * Booking.Booking
-Catalog.ServicePackage 1 --- * Booking.Booking (package ID + immutable booking snapshot)
-Booking.Booking 1 --- 0..* Review.Review (eligibility via Booking API; record owned by Review)
-Review.Review * --- 1 Profile.RatingProjection (ReviewSubmitted event; idempotent by review ID)
-Catalog/Booking/Review.OutboxEvent * --- Notification.Inbox (RabbitMQ event ID; no database FK)
+```mermaid
+flowchart LR
+    subgraph Identity["Identity schema"]
+        Account["accounts"]
+    end
+    subgraph Profile["Profile schema"]
+        Customer["customer_profiles"]
+        Provider["provider_profiles"]
+        Categories["provider_profile_categories"]
+        Rating["provider_rating_reviews"]
+        ProfileOutbox["profile_outbox_events"]
+    end
+    subgraph Catalog["Catalog schema"]
+        Category["categories"]
+        Package["service_packages"]
+        CatalogOutbox["outbox_events"]
+    end
+    subgraph Booking["Booking schema"]
+        BookingRecord["bookings\n(package/participant snapshots)"]
+        BookingOutbox["booking_outbox_events"]
+    end
+    subgraph Review["Review schema"]
+        ReviewRecord["reviews"]
+        ReviewOutbox["review_outbox_events"]
+    end
+    subgraph Notification["Notification schema"]
+        Inbox["notifications"]
+    end
+
+    Account -. "account ID reference" .-> Customer
+    Account -. "account ID reference" .-> Provider
+    Provider -. "provider ID reference" .-> Package
+    Category -. "category code; no FK" .-> Package
+    Category -. "category code; no FK" .-> Categories
+    Package -. "package ID + immutable snapshot" .-> BookingRecord
+    Provider -. "provider reference/snapshot" .-> BookingRecord
+    Account -. "customer reference/snapshot" .-> BookingRecord
+    BookingRecord -. "eligibility checked by Booking API" .-> ReviewRecord
+    ReviewRecord -. "ReviewSubmitted event; idempotent by review ID" .-> Rating
+    CatalogOutbox -. "package lifecycle events" .-> Inbox
+    ProfileOutbox -. "provider decision events" .-> Inbox
+    BookingOutbox -. "completion/cancellation events" .-> Inbox
 ```
 
-`BookingStatusHistory`, schedule allocation, Payment transaction/attempt và complaint entities chưa có schema triển khai. Booking giữ package, category và participant snapshots để lịch sử không đổi theo hồ sơ/gói hiện tại. Rating projection thuộc Profile; nội dung review thuộc Review.
-
-Cardinality provider account/profile và các policy booking/payment còn phụ thuộc yêu cầu mở. Không tạo quan hệ vật lý xuyên service.
+`BookingStatusHistory`, payment transactions, complaint records và reschedule entities chưa có schema triển khai. Booking lưu package/category/participant snapshots để lịch sử không đổi theo dữ liệu hiện tại. Review content thuộc Review; rating projection thuộc Profile. Không tạo FK vật lý xuyên service.

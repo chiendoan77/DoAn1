@@ -1,25 +1,40 @@
-# Nhà Tốt — Frontend
+# Frontend
 
-Next.js App Router application using TypeScript and Tailwind CSS.
+Ứng dụng Next.js App Router, React và TypeScript.
 
-## Run locally
+## Chạy ứng dụng
 
-To start the frontend, API Gateway, all backend services and MySQL together, start Docker Desktop and run from the repository root:
+### Toàn bộ stack bằng Docker Compose
+
+Từ thư mục gốc repository, tạo/cấu hình `.env` từ `.env.example`, sau đó chạy:
 
 ```powershell
 docker compose up --build
 ```
 
-Open `http://localhost:3000`. The Next.js BFF calls the Gateway inside the Docker network; the optional host Gateway address is `http://localhost:8080`.
+Mở `http://localhost:3000`.
 
-For frontend-only development, Node.js 22+ and npm are required:
+### Chỉ chạy frontend
+
+Cần Node.js 22+ và npm. Từ thư mục này, cài dependencies rồi khởi động Next.js:
 
 ```powershell
-cd front-end
 npm ci
+$env:API_GATEWAY_URL = "http://localhost:8080"
+$env:JWT_PUBLIC_KEY_BASE64 = "<giá trị public key từ .env gốc>"
 npm run dev
 ```
 
-Set `API_GATEWAY_URL=http://localhost:8080` and `JWT_PUBLIC_KEY_BASE64` when running the frontend outside Docker. Copy the public key value from the root `.env` (see `.env.example`); the proxy uses it to verify protected page sessions. The key is public and must never be the JWT signing/private key. Docker Compose passes this variable to the frontend automatically. Run `npm run lint`, `npm run typecheck`, and `npm run build` before submitting changes.
+JWT public key dùng để xác minh session cho trang cần đăng nhập; không dùng signing/private key. Tên biến môi trường local được liệt kê trong `.env.example`.
 
-The browser uses the Next.js BFF and HttpOnly session cookies; do not put service API keys or JWT signing keys in frontend configuration. For direct client/server integrations, use the public Gateway contract in [`../docs/API_INTEGRATION_GUIDE.md`](../docs/API_INTEGRATION_GUIDE.md). See [`../docs/DEVELOPMENT_GUIDE.md`](../docs/DEVELOPMENT_GUIDE.md) for all commands and [`../docs/DEVELOPMENT_STATUS.md`](../docs/DEVELOPMENT_STATUS.md) for verified limitations.
+Chạy các kiểm tra frontend bằng `npm run lint`, `npm run typecheck`, `npm test` và `npm run build`. Playwright: `npm run test:e2e` (mock Gateway), `npm run test:e2e:full` (backend Compose stack).
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `src/app/` | Route, layout và route handler Next.js, gồm cả BFF. |
+| `src/features/` | Giao diện và logic theo account, admin, auth, booking, catalog, home, notifications và provider. |
+| `src/shared/` | UI, component, hook, layout và session state dùng chung. |
+| `src/lib/` | API client/DTO và tiện ích ứng dụng dùng chung. |
+| `e2e/` | Kịch bản Playwright dùng mock Gateway và backend thật. |

@@ -1,7 +1,38 @@
 # API Gateway
 
-Edge application duy nhất dự kiến được public. Gateway định tuyến tới business services và xác minh JWT RS256 bằng public key cho API cần đăng nhập; không chứa domain logic hoặc database nghiệp vụ. Authorization theo role/ownership vẫn nằm trong service sở hữu workflow.
+## Vai trò và ranh giới
 
-## Java package layout
+Gateway là entry point HTTP cho client; định tuyến request nhưng không sở hữu nghiệp vụ hoặc dữ liệu domain. Gateway xác minh JWT RS256 trên route cần đăng nhập. Service sở hữu workflow tiếp tục kiểm tra role và quyền sở hữu tài nguyên. `/internal/**` và các cổng service không được route ra public.
 
-The route configuration is under `com.doan1.gateway.config`; the Spring Boot entry point remains in the root package. Tests remain in the separate `src/test/java` tree.
+## API chính
+
+| Prefix | Service sở hữu | Quyền / mục đích |
+|---|---|---|
+| `/api/auth/**`, `/api/me/**`, `/api/admin/users/**` | Identity | Đăng ký, xác thực, phiên đăng nhập và quản trị tài khoản. |
+| `/api/services/**/providers/**`, `/api/provider/profile/**`, `/api/admin/providers/**`, `/api/customer/profile/**` | Profile | Tra cứu và quản lý hồ sơ provider/customer. |
+| `/api/catalog/**`, `/api/services/categories`, `/api/provider/packages/**`, `/api/admin/categories/**`, `/api/admin/packages/**` | Catalog | Danh mục và gói dịch vụ. |
+| `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | Booking | Đặt lịch và thao tác theo vai trò. |
+| `/api/reviews/**`, `/api/admin/reviews/**` | Review | Tạo, xem và kiểm duyệt review. |
+| `/api/notifications/**` | Notification | Inbox của account đã đăng nhập. |
+| `/api/admin/backups/**` | Backup | Thao tác backup/recovery dành cho ADMIN. |
+
+Contract chi tiết và liên kết OpenAPI ở [API_DOCUMENTATION](../../API_DOCUMENTATION.md). OpenAPI/Swagger UI của service được bật trong profile `dev`; không dùng chúng làm public entry point.
+
+## Dữ liệu
+
+Gateway không có business database, repository domain hoặc schema riêng.
+
+## Sự kiện
+
+Gateway không phát hoặc tiêu thụ RabbitMQ event.
+
+## Quy tắc nghiệp vụ riêng
+
+- Chỉ xác minh chữ ký JWT, issuer và audience ở edge; không thay thế authorization trong service sở hữu dữ liệu.
+- Public endpoints có thể đi qua mà không cần JWT theo cấu hình route.
+- Không expose `/internal/**`, management endpoints hoặc internal service ports qua Gateway.
+- Gateway forward request/response, không tự thay đổi domain contract.
+
+## Cấu hình
+
+Upstream URL và JWT public key được cấu hình qua environment của Compose; xem `.env.example` và [Deployment Guide](../../DEPLOYMENT_GUIDE.md). Gateway không cần database credential.

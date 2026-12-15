@@ -6,5 +6,5 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
-public record ReviewRequest(@NotNull UUID bookingId, @Min(1) @Max(5) int rating, @Size(max = 1000) String comment) {
-}
+public record ReviewRequest(
+    @NotNull UUID bookingId, @Min(1) @Max(5) int rating, @Size(max = 1000) String comment) {}

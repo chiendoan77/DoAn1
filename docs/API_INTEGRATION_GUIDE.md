@@ -111,36 +111,16 @@ Invoke-RestMethod -Method Post `
 
 Booking đồng bộ xác thực package/provider qua Catalog/Profile và lưu snapshot tên, giá, thời lượng. Booking mở thứ hai cùng customer/category chờ Admin review; lần ba bị chặn. Customer/provider/Admin có API hủy khi booking đang mở; reschedule và thanh toán chưa có.
 
-## 5. Endpoint public qua Gateway
+## 5. Routes và OpenAPI
 
-Path dưới đây được nối sau base URL. Quyền chi tiết, fields và trạng thái triển khai xem API reference theo service.
-
-| Service owner | Path / method | Quyền |
-|---|---|---|
-| Identity | `POST /api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/forgot-password`, `/api/auth/reset-password`; `GET /api/me` | Public trừ `/api/me` cần đăng nhập |
-| Identity | `PATCH /api/admin/users/{accountId}/status` | ADMIN |
-| Identity | `GET /api/admin/users?page=0&size=20` | ADMIN |
-| Profile | `GET /api/services/{categoryId}/providers`, `/api/services/{categoryId}/providers/page`, `/api/services/providers/search`, `/api/services/providers/{providerId}`, `/api/services/{categoryId}/providers/{providerId}` | Public |
-| Profile | `POST /api/provider/applications`; `GET/PUT /api/provider/profile` | PROVIDER |
-| Profile | `GET/PUT /api/customer/profile` | CUSTOMER |
-| Profile | `GET /api/admin/providers/pending`; `PATCH /api/admin/providers/{providerId}/approval`, `/suspension` | ADMIN |
-| Catalog | `GET /api/catalog/categories`, `/api/catalog/categories/{id}`, `/api/catalog/packages`, `/api/catalog/packages/{id}`; `GET /api/services/categories` | Public |
-| Catalog | `POST/GET/PUT/DELETE /api/provider/packages/**`; `POST /api/provider/packages/{id}/submit` | PROVIDER; owner đối với package cụ thể |
-| Catalog | `GET /api/admin/packages/**`; `POST /api/admin/packages/{id}/approve`, `/reject`, `/deactivate` | ADMIN |
-| Booking | `POST /api/bookings`; `GET /api/bookings/mine`; `PATCH /api/provider/bookings/{bookingId}/status`; `PATCH /api/bookings/{bookingId}/cancel` | CUSTOMER, authenticated, PROVIDER được gán tương ứng |
-| Booking | `GET /api/admin/bookings`; `GET /api/admin/bookings/{bookingId}/review-context`; `PATCH /api/admin/bookings/{bookingId}/review` | ADMIN |
-| Review | `POST /api/reviews`; `GET /api/reviews/mine` | Authenticated; participant/eligibility được Booking xác minh |
-| Notification | `GET /api/notifications/mine` | Authenticated |
-| Payment | Chưa có transaction API | Không hỗ trợ thanh toán qua API hiện tại |
-
-Admin có thể tra cứu/lọc booking và review booking lặp bằng review context gồm booking hiện tại cùng booking mở trước đó. Payment chưa có transaction API; route/payment skeleton không đồng nghĩa endpoint giao dịch đã triển khai.
+Danh sách route theo service, quyền truy cập và URL OpenAPI hiện hành nằm trong [API reference](./API_DOCUMENTATION.md). Dùng OpenAPI của service owner trong profile `dev` để kiểm tra method, parameters, request/response schema; Swagger UI không phải production endpoint. Các chi tiết quy tắc nghiệp vụ nằm trong README của service tương ứng.
 
 ## 6. Versioning và lỗi
 
 - API hiện tại chưa có path version như `/v1`; thay đổi contract cần được ghi trong service API docs và thông báo cho consumer.
 - Package update/moderation dùng `expectedVersion` hoặc `If-Match` theo endpoint; version cũ bị từ chối để tránh ghi đè thay đổi mới.
-- HTTP `401` thường là thiếu/sai/hết hạn access token; `403` là không đủ quyền/origin; `404` là tài nguyên không tồn tại hoặc không được public; `400` là request validation/business input; `409` là xung đột trạng thái/version. Xem response thực tế của từng endpoint khi tích hợp.
-- Không retry các POST tạo nghiệp vụ một cách mù quáng: Payment idempotency chưa được cung cấp và các API tạo hiện tại không cam kết idempotency key.
+- Service exception handlers thường trả Spring `ProblemDetail`; status và phần mở rộng validation tùy endpoint. Dùng HTTP status làm căn cứ, đọc `detail` nếu có và tham khảo OpenAPI của service owner thay vì giả định một status chung.
+- Không retry các POST tạo nghiệp vụ một cách mù quáng: API hiện không cung cấp idempotency key dùng chung; kiểm tra semantics của endpoint trước khi retry.
 
 ## 7. Browser, BFF và CORS
 
@@ -150,13 +130,15 @@ Frontend trong repo dùng BFF tại `/api/backend/{path}` để thêm Bearer tok
 
 | Caller → owner | Internal operation | Mục đích |
 |---|---|---|
-| Booking → Catalog | Lấy package qua `/internal/catalog/packages/{id}` | Xác minh trạng thái/package snapshot khi tạo booking |
-| Booking → Profile | Kiểm tra provider/package eligibility | Xác minh provider trước khi tạo booking |
-| Review → Booking | `/internal/bookings/{id}/review-eligibility` | Xác minh completion, reviewer và review target |
-| Profile → Identity | `/internal/accounts/{id}/status` | Từ chối account không ACTIVE |
-| Profile/Notification | RabbitMQ `ReviewSubmitted` / `BookingCompleted` và Catalog events | Cập nhật rating projection / in-app inbox |
+| Booking → Catalog | Đọc package/category | Xác minh dữ liệu để tạo booking |
+| Booking → Profile | Kiểm tra provider eligibility | Xác minh provider trước khi tạo booking |
+| Review → Booking | Kiểm tra review eligibility | Xác minh completion, reviewer và review target |
+| Profile → Identity/Catalog | Kiểm tra account/category | Từ chối account hoặc category không hợp lệ |
+| Notification → Identity | Đọc email account | Chỉ dùng khi outbound SMTP được bật |
+| Profile ← Review | RabbitMQ `ReviewSubmittedEvent` | Cập nhật rating projection |
+| Notification ← Catalog/Profile/Booking | RabbitMQ lifecycle events | Tạo inbox notification |
 
-Internal HTTP endpoints yêu cầu API key theo service qua header `X-Service-Api-Key`; event consumers phải idempotent. Không đưa API key, broker credentials, private JWT key hoặc endpoint `/internal/**` vào ứng dụng client. Các integration này chỉ hoạt động trên network backend.
+Internal HTTP endpoints yêu cầu API key theo service qua header `X-Service-Api-Key`; event consumers phải idempotent. Notification tiêu thụ package lifecycle, `ProviderDecisionEvent`, `BookingCompletedEvent` và `BookingCancelledEvent`; `ReviewSubmittedEvent` được Profile tiêu thụ. Không đưa API key, broker credentials, private JWT key hoặc endpoint `/internal/**` vào ứng dụng client. Các integration này chỉ hoạt động trên network backend.
 
 ## 9. Lưu ý triển khai
 

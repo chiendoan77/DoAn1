@@ -4,33 +4,43 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "provider_rating_reviews")
 public class ProviderRatingReview {
-    @Id
-    @Column(name = "review_id")
-    private UUID reviewId;
-    @Column(name = "provider_id", nullable = false)
-    private UUID providerId;
-    @Column(nullable = false)
-    private int rating;
-    @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+  @Id
+  @Column(name = "review_id")
+  private UUID reviewId;
 
-    protected ProviderRatingReview() {}
+  @Column(name = "provider_id", nullable = false)
+  private UUID providerId;
 
-    public ProviderRatingReview(UUID reviewId, UUID providerId, int rating) {
-        this.reviewId = reviewId;
-        this.providerId = providerId;
-        this.rating = rating;
-        this.createdAt = Instant.now();
-    }
+  @Column(nullable = false)
+  private int rating;
 
-    public UUID getReviewId() { return reviewId; }
-    public UUID getProviderId() { return providerId; }
-    public int getRating() { return rating; }
+  @Column(name = "created_at", nullable = false)
+  private Instant createdAt;
+
+  protected ProviderRatingReview() {}
+
+  public ProviderRatingReview(UUID reviewId, UUID providerId, int rating) {
+    this.reviewId = reviewId;
+    this.providerId = providerId;
+    this.rating = rating;
+    this.createdAt = Instant.now();
+  }
+
+  public UUID getReviewId() {
+    return reviewId;
+  }
+
+  public UUID getProviderId() {
+    return providerId;
+  }
+
+  public int getRating() {
+    return rating;
+  }
 }

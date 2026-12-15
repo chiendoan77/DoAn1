@@ -1,15 +1,15 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identity: 2026-12-10.
+Ngày đối chiếu source/configuration: 2026-12-16.
 
 ## Kiến trúc và inventory
 
-- Backend Maven reactor gồm API Gateway, 1 module `security-common`, 6 domain services và 1 operational service: Identity, Profile, Catalog, Booking, Review, Notification và Backup. Marketplace, Payment và security-test-support đã được dọn dẹp/gom gọn.
+- Backend Maven reactor gồm 5 module dùng chung (`events-common`, `common-client`, `api-common`, `outbox-common`, `security-common`), API Gateway, 6 domain services và 1 operational service Backup (13 module). Marketplace và Payment không còn trong backend.
 - Frontend là Next.js App Router/React/TypeScript trong `front-end/`; browser đi qua BFF và API Gateway.
-- Các service có dữ liệu sở hữu schema riêng.
+- Mỗi domain service sở hữu schema riêng và có tài khoản MySQL riêng, chỉ được cấp quyền trên schema đó. `backup-service` cần quyền đọc nhiều schema để sao lưu; đây là ngoại lệ vận hành cần quyết định riêng nếu áp dụng quy tắc cấm tuyệt đối quyền chéo schema.
 - Admin là role/portal, không có `admin-service`; Review có service và database riêng.
-- `security-common` chứa `RsaJwtKeyLoader` và `JwtPrincipalService` dùng chung cho tất cả services; không còn bản copy cục bộ tại từng service.
-- Inventory source nằm trong [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md).
+- Các module dùng chung sở hữu event DTO (`events-common`), Identity REST transport (`common-client`), pagination DTO (`api-common`), outbox/RabbitMQ publisher (`outbox-common`) và JWT helpers (`security-common`). Profile/Notification vẫn có wrapper Identity riêng vì semantics lỗi khác nhau; `RsaJwtKeyLoader` và `JwtPrincipalService` không còn bản copy cục bộ.
+- Cây source rút gọn nằm trong [README gốc](../README.md); ownership và ranh giới module nằm trong [ARCHITECTURE](./ARCHITECTURE.md).
 
 ## Đã triển khai
 
@@ -39,13 +39,15 @@ Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identi
 - Gateway có kiểm tra role theo prefix, rate limit cho `/api/auth/**` và security headers.
 - Booking có optimistic locking, exception handler, index trạng thái/thời gian (`idx_bookings_provider_slot`, `idx_bookings_customer_category_status`), tính toán `end_at` và kiểm tra trùng gói/thời gian.
 - Booking/Review/Notification hỗ trợ phân trang `page`/`size` tối đa 100.
-- Booking/Review/Catalog outbox events được dùng cho luồng đã triển khai; không có transaction xuyên service. Payment event/saga chưa làm.
+- Catalog/Profile/Booking/Review outbox events được dùng cho luồng đã triển khai; không có transaction xuyên service. Payment event/saga chưa làm.
 - Compose định nghĩa RabbitMQ, Prometheus, Grafana và Jaeger. Metrics/tracing đã cấu hình nhưng chưa xác minh runtime; centralized log collection chưa tích hợp.
-- API keys riêng bảo vệ các giao tiếp nội bộ. Tất cả 6 cặp local đang dùng được xác minh khớp giữa hai service và dài đúng 32 ký tự; `REVIEW_PROFILE_API_KEY` cũng dài 32 ký tự nhưng chưa có caller Review đang hoạt động. `REVIEW_MIGRATION_API_KEY` tiếp tục unset để endpoint migration fail-closed. Production mTLS/secret management chưa xác minh.
+- Compose yêu cầu mật khẩu, JWT keys, API keys và access keys qua `.env` thay vì dùng giá trị mặc định; toàn bộ host port mapping chỉ bind loopback. Tài khoản schema mới được tạo tự động trên volume MySQL mới; volume hiện hữu cần chạy script khởi tạo một lần.
+- Backend CI chạy `scripts/check-no-cross-schema.sh` trên source và migration của domain services; `backup-service` được loại trừ vì cần quyền đọc đa-schema cho backup vận hành, không thực hiện business query.
+- API keys riêng bảo vệ các giao tiếp nội bộ; receiver dùng chung `ServiceApiKeyValidator` trong `security-common`, so sánh constant-time và từ chối key thiếu/rỗng. Tất cả 6 cặp local đang dùng được xác minh khớp giữa hai service và dài đúng 32 ký tự; `REVIEW_PROFILE_API_KEY` cũng dài 32 ký tự nhưng chưa có caller Review đang hoạt động. `REVIEW_MIGRATION_API_KEY` tiếp tục unset để endpoint migration fail-closed. Rotation thủ công; production mTLS/secret management chưa xác minh.
 
 ## Kiểm thử và xác minh
 
-- **Docker Compose runtime & RabbitMQ:** Project cô lập G5 được build và khởi động cùng profile `mail`: 14 containers chạy; mọi container có healthcheck đều healthy. Gateway health, frontend và Mailpit trả HTTP 200. Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana đã được cấu hình credential `admin / admin123`.
+- **Docker Compose runtime & RabbitMQ:** Project cô lập G5 được build và khởi động cùng profile `mail`: 14 containers chạy; mọi container có healthcheck đều healthy. Gateway health, frontend và Mailpit trả HTTP 200. Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana dùng credential cấu hình trong `.env`.
 - **Profile V7 runtime (2026-12-02):** Rebuild Compose áp dụng migration `add_provider_phone_number` lên schema MySQL hiện tại; Profile và frontend healthy, homepage HTTP 200. Không xóa database volume.
 - Service API keys: thay 7 khóa ngẫu nhiên local bằng chuỗi 32 ký tự (8 biến môi trường, trong đó Catalog–Booking dùng chung một khóa); xác minh khớp ở Profile–Identity, Booking–Profile, Catalog–Profile, Catalog–Booking, Review–Booking và Notification–Identity. Khóa Review→Profile được cấu hình 32 ký tự nhưng chưa có caller đang hoạt động; migration key không bật.
 - Recreate Identity, Profile, Catalog, Booking, Review và Notification; tất cả healthy. Probe endpoint nội bộ với UUID không tồn tại xác nhận các khóa vượt qua authentication (404/400 ở các endpoint thử). Probe Catalog→Profile trả 503 do Identity client ánh xạ lỗi account không tồn tại; cùng endpoint trả 401 với khóa sai, xác nhận khóa hợp lệ đã qua kiểm tra. Không thay database/volume; SMTP delivery chưa kiểm chứng.
@@ -54,10 +56,15 @@ Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identi
 - Profile image upload focused verification (2026-12-09): Profile service 25/25 tests và frontend 33/33 tests pass; Compose cấu hình ảnh đã được khai báo. Upload R2 thật chưa được xác minh vì cần token upload được cấu hình; không có migration database.
 - Email verification (2026-12-10): Identity integration tests 15/15 pass; frontend Vitest 109/109 pass, lint, typecheck và production build pass. Migration V8 mới chỉ được kiểm thử trên H2; MySQL/Compose runtime và SMTP Gmail thật chưa được xác minh.
 - Số test theo module (2026-12-04): API Gateway 7, Identity 13, Profile 18, Catalog 10 (gồm 2 outbox tests), Review 4, Booking 8 (gồm 2 contract tests), Notification 13; tổng 73, không có failure/error/skip. Mail health indicator bị tắt vì SMTP là kênh tùy chọn, không phải readiness dependency.
-- Frontend mới nhất (2026-12-04): lint/typecheck pass, Vitest 84/84 trên 19 test files; `next build --webpack` thành công và tạo route `/admin/categories` cùng `/services/[category]`. Playwright E2E với mock Gateway pass 2/2 tại local; GitHub Actions chưa chạy lại trên commit sửa harness. `docker compose config -q` pass. Chưa xác minh migrations mới trên MySQL/Compose runtime hoặc E2E với backend thật. [TEST_CASES.csv](./TEST_CASES.csv) là sổ theo dõi test cases; browser/runtime/SMTP evidence được ghi riêng theo từng case.
+- **Frontend checkpoint lịch sử (2026-12-04):** lint/typecheck, Vitest 84/84 và `next build --webpack` pass; mock Playwright 2/2. Tại thời điểm đó chưa chạy full-stack E2E. Trạng thái mới hơn được ghi bên dưới; [TEST_CASES.csv](./TEST_CASES.csv) là sổ theo dõi bằng chứng theo từng case.
 - Desktop auth `/register` và `/login` đã chuyển sang layout hai cột 50/50, cùng component auth, input icon bên trong và role card hai trạng thái.
-- Playwright Chromium E2E: hai test pass với CLI exit thành công; mock Gateway phục vụ danh mục cho server-side route, còn API booking được mock trong browser. Tích hợp E2E với backend thật chưa chạy. Screenshot capture pass 1/1 và làm mới đủ 15 ảnh trong `docs/screenshots/`, gồm màn Admin quản lý danh mục và duyệt yêu cầu danh mục.
+- Browser E2E: mock Playwright 2/2; full-stack Playwright 1/1 với backend Compose thật (2026-12-16), gồm đăng ký/xác minh qua Mailpit, đăng nhập và đọc lại booking đã lưu. Stack có 12 container healthy, không OOM-kill; phát hiện và sửa Booking lấy category name từ Catalog thay vì Profile; Booking-Catalog contract test được bổ sung. Screenshot capture pass 1/1 và tạo 15 ảnh trong `docs/screenshots/`.
+- **Compose resource limits (2026-12-16):** 11 container có healthcheck đều healthy; ba container observability còn lại đang chạy. Gateway và frontend trả HTTP 200; cả 14 container đều `OOMKilled=false`. Test dùng RSA key tạm, R2 endpoint local giả lập và port riêng; cấu hình 17 service gồm profile tùy chọn có tổng limit 7.360 MiB.
+- **Gateway Actuator (2026-12-16):** cổng quản lý 8089 không publish ra host; Prometheus scrape Gateway ở cổng này thành công. `/actuator/prometheus` trả 404 qua cổng Gateway và Nginx; healthcheck nội bộ vẫn healthy.
 - k6 production smoke đạt 1/1 (p95 53 ms cho một request); booking-load đạt 400/400 checks, 0 lỗi HTTP, p95 82 ms với tối đa 5 VU trên Next.js dev server cục bộ (2026-11-30). Đây là kiểm tra response trang web, không đo backend hay production capacity. CI chạy smoke trên production build frontend sau mỗi push/PR; k6 booking-load chưa được tích hợp vào CI.
+- **Xác minh cấu hình (2026-12-15):** `mvn -q test` đạt 98 tests; frontend `npm ci`, lint, typecheck, Vitest 109/109 và production build thành công; `docker compose --env-file .env.example config -q` hợp lệ. Script tạo JWT sinh đúng hai dòng Base64. MySQL cô lập xác nhận user Identity tạo DDL trong schema của mình và bị từ chối DDL trên schema Profile; các user còn lại và nâng cấp volume hiện hữu chưa được kiểm thử runtime. `npm ci` báo 8 advisory (7 moderate, 1 critical), chưa chạy audit triage.
+- **Backend OpenAPI và coverage (2026-12-16):** lần chạy `mvn -q verify` đạt 129 tests/41 Surefire reports, không failure/error/skip. JaCoCo line coverage tổng hợp 59.7% (2,466/4,130 dòng) trên 11 module có test; `security-common` hiện có 5 tests và được tính vào báo cáo. CI yêu cầu tối thiểu 10% mỗi module có test; `api-common` và `common-client` hiện chưa có tests và được miễn gate. OpenAPI/Swagger UI bật trong profile `dev`, mặc định tắt; chỉ Catalog đã được runtime-test 200 ở `dev` và 404 ở `prod`. Xem [chiến lược kiểm thử](./TESTING_STRATEGY.md) và [API docs](./API_DOCUMENTATION.md).
+- **Tài liệu (2026-12-16):** README gốc 74 dòng; kiểm tra target của link Markdown nội bộ trên 43 file không phát hiện link hỏng. Kiểm tra này không xác minh anchor hay link ngoài.
 
 ## Chưa triển khai hoặc chưa xác minh
 
@@ -67,8 +74,8 @@ Ngày đối chiếu source/configuration và các kiểm tra thay đổi Identi
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.
 - Next.js Proxy cần `JWT_PUBLIC_KEY_BASE64`; Compose lấy giá trị từ `.env`. Khi chưa cấu hình public key, protected route trả 503 fail-closed thay vì tin JWT chưa xác minh.
 - Slot overlap và repeat quota/hold đã được chốt và triển khai theo DEC-007. Slot timezone/boundaries và complaint workflow/context riêng còn mở; xem OQ-005/010/017.
-- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright chỉ xác minh UI với mock Gateway/API, chưa xác minh tích hợp backend thực.
-- Compose runtime đã được xác minh trên project cô lập với profile `mail`; các migration danh mục động mới chưa được áp dụng/xác minh trên MySQL/Compose runtime. Production deployment, Playwright E2E với backend thật, và runtime metrics/tracing qua Prometheus/Grafana/Jaeger chưa được xác minh.
+- Pact suite chưa triển khai; `CatalogClientContractTests` là focused client contract test thủ công, không phải Pact.
+- Production deployment, R2 upload thật và runtime metrics/tracing qua Prometheus/Grafana/Jaeger chưa được xác minh.
 - Chưa có baseline/capacity benchmark thực tế cho backend hoặc production; k6 hiện đo response trang frontend, không gửi booking.
 
 Không xem cấu hình, route hoặc skeleton là bằng chứng feature đã hoàn tất; các policy booking còn mở vẫn cần chốt/triển khai riêng.

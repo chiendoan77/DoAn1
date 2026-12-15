@@ -1,5 +1,127 @@
 # Changelog
 
+## 2026-12-16 — Chuẩn hóa báo cáo bảo mật và CI badges
+
+- Thêm chính sách báo cáo lỗ hổng ở root với phạm vi hỗ trợ rõ ràng; thêm badge Backend CI và Frontend/Docker CI vào README.
+- Giữ hai ảnh giao diện hiện có trong README.
+
+## 2026-12-16 — Ghi nhận hạn chế đã biết
+
+- Thêm một trang ghi rõ giới hạn API key/MySQL, Payment deferred, phạm vi full-stack E2E, coverage mới nhất, advisory frontend chưa triage và mức xác minh OpenAPI.
+- Liên kết trang từ README gốc, mục lục docs và cập nhật số liệu backend sau `mvn verify`.
+
+## 2026-12-16 — Kiểm tra ownership schema trong CI
+
+- Thêm script quét Java/Flyway của domain services để chặn tham chiếu trực tiếp tới schema của service khác và chạy script trong Backend CI.
+- Ghi rõ ngoại lệ `backup-service` chỉ dành cho vận hành backup đa-schema.
+
+## 2026-12-16 — Ghim phiên bản image hạ tầng
+
+- Ghim MySQL, RabbitMQ và Nginx ở phiên bản patch cụ thể; đã pull thử cả ba tag thành công.
+
+## 2026-12-16 — Chuẩn hóa xác thực API key nội bộ
+
+- Gom so sánh `X-Service-Api-Key` vào `security-common`, từ chối key thiếu/rỗng và giữ nguyên status cùng ngưỡng cấu hình hiện có.
+- Bổ sung unit test cho key hợp lệ, không hợp lệ, thiếu/rỗng và hướng dẫn giới hạn/rotation key.
+
+## 2026-12-16 — Chuẩn hóa bằng chứng kiểm thử
+
+- Thay đường dẫn `target/` trong sổ testcase bằng class/method và lệnh chạy; chuyển 20 mục thiếu test tự động tương ứng sang `UNVERIFIED`.
+- Đổi ID testcase Gateway bị trùng từ `GW-008` thành `GW-009`.
+
+## 2026-12-16 — Đóng gói frontend standalone
+
+- Chuyển image frontend sang multi-stage/standalone, chạy bằng user `node` và kiểm tra sức khỏe qua `/api/health`.
+
+## 2026-12-16 — Tăng tái sử dụng cache cho image backend
+
+- Tách bước copy POM và tải dependencies Maven khỏi source; dùng BuildKit cache `/root/.m2` cho backend và backup-service.
+
+## 2026-12-16 — Giới hạn tài nguyên Compose
+
+- Đặt giới hạn bộ nhớ theo mức dùng đo được và restart policy cho các container; giới hạn heap JVM theo bộ nhớ được cấp.
+
+## 2026-12-16 — Tách Actuator của Gateway khỏi API port
+
+- Chuyển health/metrics Gateway sang cổng quản lý nội bộ, cập nhật healthcheck và target Prometheus; API port không còn phục vụ endpoint Actuator.
+
+## 2026-12-16 — Thêm hướng dẫn đóng góp và template PR
+
+- Chuẩn hóa nhánh, Conventional Commits, lệnh test trước PR và checklist bảo vệ service ownership/secrets.
+
+## 2026-12-16 — Nén lossless ảnh screenshots
+
+- Nén lại IDAT cho 7/15 ảnh PNG khi kích thước giảm; kiểm tra CRC và xác nhận pixel stream/metadata không đổi. Tổng dung lượng giảm 111,630 byte.
+
+## 2026-12-16 — Đồng bộ hướng dẫn phát triển và triển khai
+
+- Bổ sung Makefile targets, lệnh test và cách tạo JWT keys trên Linux/macOS; làm rõ biến Compose bắt buộc, placeholder và cấu hình optional integration.
+
+## 2026-12-16 — Đồng bộ trạng thái và quyết định kiến trúc
+
+- Cập nhật inventory Maven, phạm vi shared modules, số liệu test/coverage và trạng thái full-stack E2E theo bằng chứng mới hơn.
+- Ghi rõ quyết định module dùng chung, DB user theo schema và OpenAPI chỉ dành cho profile development.
+
+## 2026-12-16 — Viết gọn README gốc
+
+- Tập trung mô tả dự án, ảnh giao diện, kiến trúc, service/port, quick start và liên kết tài liệu; phạm vi thực hiện tiếp tục được theo dõi trong Development Status.
+
+## 2026-12-16 — Ghi rõ OpenAPI của Backup không publish ra host
+
+- Sửa bảng OpenAPI để không chỉ dẫn `localhost:8090`; Backup chỉ nghe trong Docker network của Compose.
+
+## 2026-12-16 — Đưa sơ đồ cấu trúc vào README
+
+- Chuyển cây source hai cấp vào README gốc, xóa tài liệu cấu trúc trùng và cập nhật các liên kết còn lại.
+
+## 2026-12-16 — Hợp nhất tài liệu frontend
+
+- Gộp yêu cầu, kiến trúc và tích hợp API frontend vào một README; giữ UI design riêng và phân biệt chức năng hiện có với các mục chưa triển khai.
+- Rút `front-end/README.md` về cách chạy và cấu trúc thư mục; cập nhật mục lục tài liệu.
+
+## 2026-12-16 — Chuẩn hóa API reference và hướng dẫn tích hợp
+
+- Rút API reference về route summary, OpenAPI và quy ước contract; giữ chi tiết method/schema trong OpenAPI và README của service sở hữu.
+- Loại bảng route trùng khỏi Integration Guide để tài liệu tập trung vào thiết lập client, xác thực và ví dụ gọi API.
+
+## 2026-12-16 — Hợp nhất tài liệu database
+
+- Đưa inventory MySQL, quyền user theo schema và ownership vào `docs/database/`; thay ERD chữ bằng Mermaid.
+- Ghi rõ một server MySQL dùng nhiều schema, không có truy vấn chéo domain và ngoại lệ credential backup.
+
+## 2026-12-16 — Hợp nhất kiến trúc và tổng quan
+
+- Hợp nhất kiến trúc, thiết kế hệ thống và tổng quan dự án thành `docs/ARCHITECTURE.md` với Mermaid và ranh giới service hiện hành.
+- Cập nhật các sơ đồ/luồng liên quan; xóa mô tả service Marketplace/Payment đã bị loại bỏ.
+
+## 2026-12-16 — Hợp nhất yêu cầu dự án
+
+- Tập trung business, functional và non-functional requirements vào `docs/requirements/README.md`; giữ `open-questions.md` và cập nhật trạng thái theo implementation hiện hành.
+- Xóa file root trùng lặp; cập nhật link trong mục lục sang `docs/requirements/README.md`.
+
+## 2026-12-16 — Loại tài liệu service không tồn tại
+
+- Chuyển yêu cầu và ràng buộc payment còn giá trị thành mục kế hoạch deferred trong Roadmap; loại hai thư mục tài liệu Payment/Marketplace khỏi danh sách service.
+- Xác nhận Marketplace chỉ là tên nhóm màn hình frontend; bỏ mô tả service/migration source đã bị DEC-018 loại bỏ.
+
+## 2026-12-16 — Hợp nhất tài liệu service
+
+- Gộp API, kiến trúc, dữ liệu, yêu cầu và quy tắc từng service đang triển khai vào một README/service.
+- Sửa các mô tả stale về Booking, Review và legacy Marketplace theo status/code hiện tại; cập nhật liên kết API.
+
+## 2026-12-16 — E2E đăng ký và đặt lịch với backend thật
+
+- Tách Playwright full-stack thành `npm run test:e2e:full`; job CI riêng chỉ chạy qua `workflow_dispatch`, không ảnh hưởng job E2E mock.
+- Test chạy frontend, Gateway, MySQL, RabbitMQ, các service và Mailpit trên Compose; tạo provider/package qua API sở hữu rồi kiểm tra browser đăng ký, xác minh email, đăng nhập và booking đã lưu.
+- Sửa Booking lấy tên danh mục từ API Catalog thay vì trường `name` không có trong Profile internal response, tránh lỗi 500 khi tạo lịch.
+- Xác minh: full-stack Playwright 1/1, mock Playwright 2/2; tất cả container healthy, không OOM-kill. Contract test Booking-Catalog mới xác nhận lấy tên danh mục.
+
+## 2026-12-15 — Siết cấu hình Compose, MySQL và CI
+
+- Bỏ mật khẩu/secret mặc định trong Compose; yêu cầu cấu hình qua `.env` và thêm sáu tài khoản DB giới hạn theo schema cho domain services. Tài khoản backup đa-schema vẫn là ngoại lệ vận hành cần quyết định nếu cấm tuyệt đối quyền chéo schema.
+- Xác nhận các host port Compose chỉ bind loopback; bổ sung script OpenSSL tạo JWT RS256 3072-bit, Makefile, Dependabot và CI path/concurrency filters cùng bước kiểm tra Compose/build image.
+- Xác minh: backend 98 tests, frontend 109 tests cùng lint/typecheck/build, Compose config với `.env.example` và cú pháp script shell pass. MySQL cô lập xác nhận user Identity có DDL trong schema sở hữu và bị từ chối DDL chéo schema; các user khác và volume hiện hữu chưa được kiểm thử. `npm ci` ghi nhận 8 advisory (7 moderate, 1 critical).
+
 ## 2026-12-10 — Xác thực email khi đăng ký
 
 - Tài khoản mới nhận mã xác thực 8 chữ số qua SMTP và phải xác minh email trước khi đăng nhập; mã có hạn 10 phút, tối đa 5 lần nhập sai và cooldown gửi lại 60 giây.
@@ -320,7 +442,7 @@
 
 ## 2026-11-06 — Kiểm kê cấu trúc và đồng bộ implementation status
 
-- Thêm [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) mô tả cây source thực tế, ranh giới deployable và ownership.
+- Thêm tài liệu cấu trúc source, ranh giới deployable và ownership; cây source hiện nằm trong [README](../README.md), ownership ở [ARCHITECTURE](./ARCHITECTURE.md).
 - Làm rõ repository hiện dùng Next.js + Spring Boot microservices, không phải Angular + modular monolith trong sơ đồ tham khảo.
 - Đối chiếu lại Marketplace: offering CRUD/API/schema/UI được giữ ở trạng thái yêu cầu chưa triển khai vì không có trong source hiện tại; cập nhật API, database và frontend docs để không mô tả endpoint giả là API hoạt động.
 - Không di chuyển source code hoặc thay đổi runtime behavior.
@@ -378,7 +500,7 @@
 ## 2026-11-04 — Chốt domain và MVP khởi đầu
 
 - Chốt microservices Identity & Access, Marketplace, Booking, Payment và API Gateway; không tạo `admin-service`.
-- Chốt auth/role, marketplace/provider approval, booking, Admin operations, review hai chiều và Payment adapter đa-provider.
+- Chốt auth/role, quy trình duyệt provider, booking, Admin operations, review hai chiều và Payment adapter đa-provider.
 - Ghi nhận slot overlap, repeat booking quota theo category và Admin review cho lần đặt lặp.
 - Chốt Admin Portal JWT + role; API key chỉ cho server-to-server.
 

@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:full": "playwright test --config=playwright.full.config.ts",
     "test:screenshots": "node ../tools/screenshots/run-capture.cjs"
   },
   "dependencies": {

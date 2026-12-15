@@ -4,94 +4,127 @@ import com.doan1.notification.channel.NotificationChannel;
 import com.doan1.notification.dto.NotificationResponse;
 import com.doan1.notification.entity.Notification;
 import com.doan1.notification.repository.NotificationRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.PageRequest;
-
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class NotificationService {
-    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
+  private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
 
-    private final NotificationRepository notifications;
-    private final List<NotificationChannel> channels;
+  private final NotificationRepository notifications;
+  private final List<NotificationChannel> channels;
 
-    public NotificationService(NotificationRepository notifications, List<NotificationChannel> channels) {
-        this.notifications = notifications;
-        this.channels = channels != null ? channels : List.of();
-    }
+  public NotificationService(
+      NotificationRepository notifications, List<NotificationChannel> channels) {
+    this.notifications = notifications;
+    this.channels = channels != null ? channels : List.of();
+  }
 
-    @Transactional(readOnly = true)
-    public List<NotificationResponse> forUser(UUID accountId) {
-        return forUser(accountId, 0, 20);
-    }
+  @Transactional(readOnly = true)
+  public List<NotificationResponse> forUser(UUID accountId) {
+    return forUser(accountId, 0, 20);
+  }
 
-    @Transactional(readOnly = true)
-    public List<NotificationResponse> forUser(UUID accountId, int page, int size) {
-        return notifications.findByRecipientIdOrderByCreatedAtDesc(
-                        accountId, PageRequest.of(page, size))
-                .getContent().stream().map(NotificationService::toResponse).toList();
-    }
+  @Transactional(readOnly = true)
+  public List<NotificationResponse> forUser(UUID accountId, int page, int size) {
+    return notifications
+        .findByRecipientIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size))
+        .getContent()
+        .stream()
+        .map(NotificationService::toResponse)
+        .toList();
+  }
 
-    @Transactional(readOnly = true)
-    public List<NotificationResponse> forAdmin() {
-        return forAdmin(0, 20);
-    }
+  @Transactional(readOnly = true)
+  public List<NotificationResponse> forAdmin() {
+    return forAdmin(0, 20);
+  }
 
-    @Transactional(readOnly = true)
-    public List<NotificationResponse> forAdmin(int page, int size) {
-        return notifications.findByRecipientRoleOrderByCreatedAtDesc(
-                        "ADMIN", PageRequest.of(page, size))
-                .getContent().stream().map(NotificationService::toResponse).toList();
-    }
+  @Transactional(readOnly = true)
+  public List<NotificationResponse> forAdmin(int page, int size) {
+    return notifications
+        .findByRecipientRoleOrderByCreatedAtDesc("ADMIN", PageRequest.of(page, size))
+        .getContent()
+        .stream()
+        .map(NotificationService::toResponse)
+        .toList();
+  }
 
-    @Transactional
-    public void savePackageNotification(UUID eventId, UUID recipientId, String recipientRole,
-            String eventType, UUID packageId, String message) {
-        if (notifications.existsByEventId(eventId)) return;
-        notifications.save(new Notification(eventId, recipientId, recipientRole, eventType, packageId, message));
-        dispatchToChannels(recipientId, recipientRole, "Thông báo gói dịch vụ: " + eventType, message);
-    }
+  @Transactional
+  public void savePackageNotification(
+      UUID eventId,
+      UUID recipientId,
+      String recipientRole,
+      String eventType,
+      UUID packageId,
+      String message) {
+    if (notifications.existsByEventId(eventId)) return;
+    notifications.save(
+        new Notification(eventId, recipientId, recipientRole, eventType, packageId, message));
+    dispatchToChannels(recipientId, recipientRole, "Thông báo gói dịch vụ: " + eventType, message);
+  }
 
-    @Transactional
-    public void saveBookingNotification(UUID notificationEventId, UUID recipientId, String recipientRole,
-            String eventType, UUID relatedId, String relatedType, String message) {
-        if (notifications.existsByEventId(notificationEventId)) return;
-        notifications.save(new Notification(notificationEventId, recipientId, recipientRole, eventType,
-                relatedId, relatedType, message));
-        dispatchToChannels(recipientId, recipientRole, titleFor(eventType), message);
-    }
+  @Transactional
+  public void saveBookingNotification(
+      UUID notificationEventId,
+      UUID recipientId,
+      String recipientRole,
+      String eventType,
+      UUID relatedId,
+      String relatedType,
+      String message) {
+    if (notifications.existsByEventId(notificationEventId)) return;
+    notifications.save(
+        new Notification(
+            notificationEventId,
+            recipientId,
+            recipientRole,
+            eventType,
+            relatedId,
+            relatedType,
+            message));
+    dispatchToChannels(recipientId, recipientRole, titleFor(eventType), message);
+  }
 
-    private static String titleFor(String eventType) {
-        return switch (eventType) {
-            case "ProviderApproved" -> "Hồ sơ nhà cung cấp đã được duyệt";
-            case "ProviderRejected" -> "Hồ sơ nhà cung cấp cần được cập nhật";
-            case "ProviderCategoryApproved" -> "Danh mục dịch vụ đã được duyệt";
-            case "ProviderCategoryRejected" -> "Yêu cầu danh mục dịch vụ bị từ chối";
-            default -> "Thông báo cập nhật: " + eventType;
-        };
-    }
+  private static String titleFor(String eventType) {
+    return switch (eventType) {
+      case "ProviderApproved" -> "Hồ sơ nhà cung cấp đã được duyệt";
+      case "ProviderRejected" -> "Hồ sơ nhà cung cấp cần được cập nhật";
+      case "ProviderCategoryApproved" -> "Danh mục dịch vụ đã được duyệt";
+      case "ProviderCategoryRejected" -> "Yêu cầu danh mục dịch vụ bị từ chối";
+      default -> "Thông báo cập nhật: " + eventType;
+    };
+  }
 
-    private void dispatchToChannels(UUID recipientId, String recipientRole, String title, String content) {
-        for (NotificationChannel channel : channels) {
-            try {
-                if (channel.isEnabled()) {
-                    channel.send(recipientId, recipientRole, title, content);
-                }
-            } catch (RuntimeException exception) {
-                log.warn("Notification delivery through {} channel failed ({}).",
-                        channel.name(), exception.getClass().getSimpleName());
-            }
+  private void dispatchToChannels(
+      UUID recipientId, String recipientRole, String title, String content) {
+    for (NotificationChannel channel : channels) {
+      try {
+        if (channel.isEnabled()) {
+          channel.send(recipientId, recipientRole, title, content);
         }
+      } catch (RuntimeException exception) {
+        log.warn(
+            "Notification delivery through {} channel failed ({}).",
+            channel.name(),
+            exception.getClass().getSimpleName());
+      }
     }
+  }
 
-    private static NotificationResponse toResponse(Notification n) {
-        return new NotificationResponse(
-                n.getId(), n.getEventType(), n.getPackageId(),
-                n.getRelatedId(), n.getRelatedType(), n.getMessage(), n.getCreatedAt());
-    }
+  private static NotificationResponse toResponse(Notification n) {
+    return new NotificationResponse(
+        n.getId(),
+        n.getEventType(),
+        n.getPackageId(),
+        n.getRelatedId(),
+        n.getRelatedType(),
+        n.getMessage(),
+        n.getCreatedAt());
+  }
 }

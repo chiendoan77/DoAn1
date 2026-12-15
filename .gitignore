@@ -16,3 +16,14 @@ out/
 build/
 dist/
 
+# Logs and test coverage
+*.log
+coverage/
+**/coverage/
+
+# IDE settings (keep the repository's shared VS Code settings)
+.idea/
+.vscode/*
+!.vscode/
+!.vscode/settings.json
+

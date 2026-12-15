@@ -2,7 +2,21 @@ name: Backend CI
 
 on:
   push:
+    branches: [main]
+    paths:
+      - 'back-end/**'
+      - 'scripts/check-no-cross-schema.sh'
+      - '.github/workflows/backend.yml'
   pull_request:
+    branches: [main]
+    paths:
+      - 'back-end/**'
+      - 'scripts/check-no-cross-schema.sh'
+      - '.github/workflows/backend.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -14,6 +28,19 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Check domain schema ownership
+        run: bash scripts/check-no-cross-schema.sh
       - name: Run backend tests
         working-directory: back-end
-        run: mvn test
+        run: mvn verify
+      - name: Upload backend test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-and-coverage-reports
+          path: |
+            back-end/**/target/surefire-reports/**
+            back-end/**/target/site/jacoco/**
+          if-no-files-found: warn
+      - name: Build backend image without pushing
+        run: docker build --file back-end/Dockerfile --build-arg SERVICE_MODULE=identity-service --tag doan1/identity-service:ci back-end

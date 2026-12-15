@@ -1,0 +1,142 @@
+"use client";
+
+import type { OwnProviderProfile, ServiceCategory } from "@/lib/api";
+import type { ProfileFormData } from "./provider-profile-types";
+import styles from "./provider-profile-page.module.css";
+
+type Props = {
+  profile: OwnProviderProfile | null;
+  categories: ServiceCategory[];
+  categoryIds: ProfileFormData["categoryIds"];
+  additionalCategoryIds: string[];
+  additionalCategories: ServiceCategory[];
+  categoryActionLoading: boolean;
+  onToggleCategory: (categoryId: string) => void;
+  onToggleAdditionalCategory: (categoryId: string) => void;
+  onRegisterAdditionalCategories: () => void;
+  onWithdrawCategory: (categoryId: string) => void;
+};
+
+function categoryStatusLabel(status: OwnProviderProfile["categories"][number]["status"]) {
+  switch (status) {
+    case "APPROVED":
+      return "Đã duyệt";
+    case "PENDING":
+      return "Chờ duyệt";
+    case "REJECTED":
+      return "Từ chối";
+  }
+}
+
+export function ProviderProfileCategories({
+  profile,
+  categories,
+  categoryIds,
+  additionalCategoryIds,
+  additionalCategories,
+  categoryActionLoading,
+  onToggleCategory,
+  onToggleAdditionalCategory,
+  onRegisterAdditionalCategories,
+  onWithdrawCategory,
+}: Props) {
+  return (
+    <div className={`${styles.field} ${styles.fieldWide}`}>
+      <span className={styles.label} id="provider-category-label">
+        Danh mục dịch vụ cung cấp <span aria-hidden="true">*</span>
+      </span>
+      {profile ? (
+        <ul className={styles.categoryList}>
+          {profile.categories.map((item) => (
+            <li key={item.id} className={styles.categoryRow}>
+              <div>
+                <strong>
+                  {categories.find((category) => category.id === item.id)?.name ?? item.id}
+                </strong>
+                <span
+                  className={`${styles.categoryStatus} ${item.status === "REJECTED" ? styles.categoryRejected : ""}`}
+                >
+                  {categoryStatusLabel(item.status)}
+                </span>
+                {item.status === "REJECTED" && item.rejectionReason && (
+                  <p className={styles.categoryReason}>Lý do: {item.rejectionReason}</p>
+                )}
+              </div>
+              {item.status === "PENDING" && (
+                <button
+                  type="button"
+                  disabled={categoryActionLoading}
+                  onClick={() => onWithdrawCategory(item.id)}
+                  className={styles.withdrawButton}
+                >
+                  Rút yêu cầu
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div
+          className={styles.categoryGroup}
+          role="group"
+          aria-labelledby="provider-category-label"
+        >
+          {categories.map((category) => {
+            const selected = categoryIds.includes(category.id);
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onToggleCategory(category.id)}
+                className={`${styles.categoryButton} ${
+                  selected
+                    ? styles.categoryButtonSelected
+                    : styles.categoryButtonUnselected
+                }`}
+              >
+                {category.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {profile?.status === "APPROVED" && (
+        <div className={styles.additionalCategories}>
+          <p className={styles.fieldHint}>Đăng ký thêm danh mục mà bạn muốn cung cấp.</p>
+          {additionalCategories.length ? (
+            <div className={styles.categoryGroup}>
+              {additionalCategories.map((category) => (
+                <label key={category.id} className={styles.additionalCategory}>
+                  <input
+                    type="checkbox"
+                    checked={additionalCategoryIds.includes(category.id)}
+                    onChange={() => onToggleAdditionalCategory(category.id)}
+                  />
+                  {category.name}
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.fieldHint}>
+              Bạn đã đăng ký tất cả danh mục dịch vụ đang hoạt động.
+            </p>
+          )}
+          {additionalCategories.length > 0 && (
+            <button
+              type="button"
+              disabled={categoryActionLoading}
+              onClick={onRegisterAdditionalCategories}
+              className={styles.registerCategoryButton}
+            >
+              {categoryActionLoading ? "Đang gửi..." : "Đăng ký thêm"}
+            </button>
+          )}
+        </div>
+      )}
+      {!profile && (
+        <span className={styles.fieldHint}>Chọn ít nhất một danh mục dịch vụ.</span>
+      )}
+    </div>
+  );
+}
