@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: 
 vi.mock('@/shared/components/site-header', () => ({ SiteHeader: () => <header /> }))
 vi.mock('@/shared/ui/toast', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }))
 
-import { HistoryPage } from '../features/booking/history-page'
+import { HistoryPage } from './history-page'
 
 describe('booking history', () => {
   beforeEach(() => {

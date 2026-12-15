@@ -44,7 +44,7 @@ vi.mock('@/shared/state/session', () => ({
   useSession: () => ({ refresh: mockRefresh }),
 }))
 
-import { AuthForm } from '../features/auth/auth-form'
+import { AuthForm } from './auth-form'
 
 // helper: lấy password input bằng id
 function getPasswordInput() {

@@ -7,8 +7,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success }) }));
 
-import { AdminAccountsPage } from "../features/admin/accounts-page";
-import { AdminBookingsPage } from "../features/admin/bookings-page";
+import { AdminAccountsPage } from "./accounts-page";
+import { AdminBookingsPage } from "./bookings-page";
 
 describe("Admin account management", () => {
   beforeEach(() => {

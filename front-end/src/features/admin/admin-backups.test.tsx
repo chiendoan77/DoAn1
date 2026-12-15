@@ -7,7 +7,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success }) }));
 
-import { AdminBackupsPage } from "../features/admin/backups-page";
+import { AdminBackupsPage } from "./backups-page";
 
 describe("Admin database backups", () => {
   beforeEach(() => {

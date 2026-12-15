@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { rotateRefreshToken } from "../lib/refresh-coordinator";
+import { rotateRefreshToken } from "./refresh-coordinator";
 
 describe("BFF refresh coordination", () => {
   afterEach(() => vi.unstubAllGlobals());

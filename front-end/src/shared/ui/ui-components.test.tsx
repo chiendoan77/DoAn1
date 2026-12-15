@@ -17,7 +17,7 @@ beforeAll(() => {
 })
 
 // ─── Button ──────────────────────────────────────────────────────────────────
-import { Button } from '../shared/ui/button'
+import { Button } from './button'
 
 describe('Button', () => {
   it('hiển thị label và gọi onClick', async () => {
@@ -51,7 +51,7 @@ describe('Button', () => {
 })
 
 // ─── FormField ───────────────────────────────────────────────────────────────
-import { FormField } from '../shared/ui/form-field'
+import { FormField } from './form-field'
 
 describe('FormField', () => {
   it('hiển thị label và liên kết htmlFor', () => {
@@ -87,7 +87,7 @@ describe('FormField', () => {
 })
 
 // ─── ConfirmDialog ───────────────────────────────────────────────────────────
-import { ConfirmDialog } from '../shared/ui/confirm-dialog'
+import { ConfirmDialog } from './confirm-dialog'
 
 describe('ConfirmDialog', () => {
   it('hiển thị tiêu đề và mô tả khi open=true', () => {

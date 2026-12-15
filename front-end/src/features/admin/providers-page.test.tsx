@@ -17,7 +17,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success, error }) }));
 
-import { AdminProvidersPage } from "../features/admin/providers-page";
+import { AdminProvidersPage } from "./providers-page";
 
 const provider = {
   id: "provider-1", fullName: "Trần Bình", categoryIds: ["cleaning"],

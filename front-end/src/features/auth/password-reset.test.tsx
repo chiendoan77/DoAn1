@@ -7,8 +7,8 @@ vi.mock("@/lib/api", () => ({ apiRequest }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: getToken }) }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 
-import { ForgotPasswordForm } from "../features/auth/forgot-password-form";
-import { ResetPasswordForm } from "../features/auth/reset-password-form";
+import { ForgotPasswordForm } from "./forgot-password-form";
+import { ResetPasswordForm } from "./reset-password-form";
 
 describe("password reset flow", () => {
   beforeEach(() => {

@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
 vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success, error }) }));
 
-import { AdminReviewsPage } from "../features/admin/reviews-page";
+import { AdminReviewsPage } from "./reviews-page";
 
 const review = {
   id: "review-1", bookingId: "booking-1", reviewerAccountId: "customer-1", reviewerRole: "CUSTOMER",
