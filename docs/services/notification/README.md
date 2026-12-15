@@ -1,5 +1,39 @@
 # Notification Service
 
-Notification consumes Catalog package lifecycle, provider profile/category decisions, `BookingCompleted` and `BookingCancelled` events, stores an idempotent in-app inbox, and exposes the current user's messages. Category approval/rejection notifications include the Admin reason when present. It runs on port 8087 and owns schema `doan1_notification`. It does not own package, profile, review, booking, or payment data.
+## Vai trò và ranh giới
 
-The RabbitMQ consumers use outbox-backed events and idempotent event IDs. Email is opt-in via `NOTIFICATION_EMAIL_ENABLED`; recipient addresses are fetched from Identity through a service-key-protected internal API, and delivery uses SMTP with a bounded retry. SMTP delivery is best-effort: a final failure is logged and the inbox notification remains available. Push, SMS and templating are not implemented. Flyway manages the schema and Hibernate uses `ddl-auto: validate`.
+Notification nhận integration events, tạo in-app inbox idempotent và trả notification của account hiện tại. Không sở hữu package, profile, booking, review hay payment state. Chạy port 8087, schema `doan1_notification`.
+
+## API chính
+
+| Method / route | Quyền | Mục đích |
+|---|---|---|
+| `GET /api/notifications/mine` | Authenticated | Inbox của account hiện tại; recipient lấy từ event, không nhận từ request. |
+| `GET /internal/accounts/{accountId}/email` | Notification API key tại Identity | Lookup email khi outbound SMTP được bật; endpoint thuộc Identity, không qua Gateway. |
+
+Contracts/OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
+
+## Dữ liệu
+
+Notification sở hữu schema `doan1_notification`, quản lý bằng Flyway; Hibernate dùng `ddl-auto: validate`.
+
+| Bảng | Ownership |
+|---|---|
+| `notifications` | Event ID duy nhất, recipient account/role, event type, liên kết package và message. |
+
+`event_id` unique để deduplicate redelivery. Read state, delivery status và template chưa có.
+
+## Sự kiện
+
+Notification tiêu thụ package lifecycle, `ProviderDecisionEvent`, `BookingCompletedEvent` và `BookingCancelledEvent`. Consumers retry có giới hạn, sau đó DLQ; event IDs được ghi nhận để delivery lặp không tạo duplicate inbox. `ReviewSubmitted` và payment events chưa được tiêu thụ.
+
+## Quy tắc nghiệp vụ riêng
+
+- Tạo inbox entry từ event recipient; hỗ trợ notification cho customer/provider/Admin theo event.
+- SMTP email là opt-in, best-effort và có tối đa 3 lần thử. Inbox được lưu trước; SMTP lỗi cuối không làm mất inbox.
+- Email recipient được lấy từ Identity internal API; log không chứa địa chỉ email.
+- Không có API mark-read/delete; Push, SMS, templates, preferences và durable retry riêng cho email chưa triển khai.
+
+## Cấu hình
+
+Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, `NOTIFICATION_IDENTITY_API_KEY`, RabbitMQ và tùy chọn `NOTIFICATION_EMAIL_ENABLED`/SMTP. Xem `.env.example`; SMTP phải được cấu hình rõ trước khi bật.

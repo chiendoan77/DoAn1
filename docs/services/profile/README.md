@@ -1,11 +1,47 @@
 # Profile Service
 
-Profile sở hữu hồ sơ khách hàng, hồ sơ nhà cung cấp, trạng thái duyệt/suspension và rating projection; Admin thao tác qua endpoint của service này, không có `admin-service`. Chạy mặc định ở port 8085 với schema riêng `doan1_profile`.
+## Vai trò và ranh giới
 
-Provider profile cũ được import từ Marketplace qua API nội bộ khi Profile DB chưa có hồ sơ. Profile không truy cập DB Marketplace. Customer profile lưu tên hiển thị, điện thoại, địa chỉ mặc định và URL ảnh đại diện tùy chọn. Ảnh khách/provider được upload qua API Profile vào cùng bucket R2 `doan1`, phân biệt bằng prefix object `customers/` và `providers/`; không dùng credentials của Backup service.
+Profile sở hữu hồ sơ customer/provider, duyệt và suspension provider, moderation category theo association, cùng rating projection. Admin thao tác qua Profile API; không có `admin-service`. Chạy port 8085, schema `doan1_profile`.
 
-Profile tra trạng thái account qua Identity và phục vụ provider lookup/eligibility cho Booking/Catalog. Review service phát `ReviewSubmitted`; rating projection được cập nhật theo review ID để xử lý lặp an toàn.
+## API chính
 
-Catalog xác minh danh mục cho hồ sơ và yêu cầu đăng ký mới qua API nội bộ có key riêng. Provider có thể đăng ký không giới hạn category; moderation theo từng association, không làm profile/category đã duyệt bị ẩn khi thêm yêu cầu mới. Profile ghi quyết định duyệt hồ sơ và danh mục vào audit và transactional outbox để Notification thông báo kết quả.
+| Method / route | Quyền | Mục đích |
+|---|---|---|
+| `GET /api/services/**/providers`, `/api/services/providers/**` | Public | Danh sách, tìm kiếm và chi tiết provider đã duyệt, không suspended. |
+| `POST /api/provider/applications`, `GET/PUT /api/provider/profile` | PROVIDER | Tạo/cập nhật hồ sơ; thay đổi hồ sơ cần duyệt lại. |
+| `POST/DELETE /api/provider/profile/categories` | PROVIDER | Yêu cầu thêm category hoặc rút yêu cầu đang PENDING. |
+| `GET/PUT /api/customer/profile`, `POST /api/customer/profile/avatar` | CUSTOMER | Profile customer và ảnh đại diện. |
+| `/api/admin/providers/**` | ADMIN | Duyệt/suspend provider, xử lý category requests và tạo hồ sơ hộ. |
+| `/internal/providers/**`, `/internal/profiles/providers/**` | Service API key | Eligibility cho Booking/Catalog; không qua Gateway. |
 
-Schema được quản lý bằng Flyway, Hibernate `ddl-auto: validate`. Xem [API](./API.md), [database](./DATABASE.md), [architecture](./ARCHITECTURE.md).
+Chi tiết route/permission và OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
+
+## Dữ liệu
+
+Profile sở hữu schema `doan1_profile`, Flyway và `ddl-auto: validate`.
+
+| Bảng | Ownership |
+|---|---|
+| `provider_profiles`, `provider_profile_categories` | Hồ sơ, trạng thái duyệt/suspension và moderation từng category. |
+| `customer_profiles` | Tên hiển thị, phone, địa chỉ mặc định và avatar URL tùy chọn. |
+| `provider_rating_reviews` | Review IDs/rating dùng làm projection idempotent. |
+| `profile_outbox_events` | Quyết định provider/category để phát notification. |
+
+ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key hay truy vấn chéo schema. Profile không phụ thuộc Marketplace service/database; legacy import workflow không có trong API đang triển khai.
+
+## Sự kiện
+
+- Tiêu thụ `ReviewSubmitted` để cập nhật rating projection idempotent theo review ID.
+- Phát `ProviderDecisionEvent` qua transactional outbox cho quyết định hồ sơ/category; Notification tiêu thụ event.
+
+## Quy tắc nghiệp vụ riêng
+
+- Public lookup chỉ trả provider được duyệt, không suspended; eligibility nội bộ còn kiểm tra account ACTIVE và category phù hợp.
+- Catalog xác nhận category tồn tại/active. Provider được yêu cầu không giới hạn số category; trạng thái duyệt áp dụng theo từng association. Thêm yêu cầu mới không làm thay đổi association đã duyệt.
+- Provider chỉ rút category PENDING; category bị từ chối có thể gửi lại.
+- Ảnh khách/provider JPEG, PNG hoặc WebP tối đa 5 MB được upload qua Profile vào R2 bucket `doan1`, với prefix `customers/` hoặc `providers/`. Public provider DTO không lộ account ID/phone.
+
+## Cấu hình
+
+Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, API keys `PROFILE_IDENTITY_API_KEY`/`PROFILE_CATALOG_API_KEY`, RabbitMQ và cấu hình R2 image storage. Tham khảo `.env.example` và [Deployment Guide](../../DEPLOYMENT_GUIDE.md); API keys chỉ dùng server-to-server.

@@ -111,7 +111,7 @@ Chi tiết PITR, R2, giới hạn và lệnh vận hành nằm trong [Backup và
 
 ## Payment
 
-Payment service chỉ có adapter-registry skeleton. Chưa có endpoint tạo/tra cứu transaction, webhook, refund hay event `PaymentSucceeded`; không gọi `/api/payments/**` như một contract đã hỗ trợ.
+Chưa có Payment service/API contract được triển khai. Không gọi `/api/payments/**` như endpoint được hỗ trợ; lifecycle và tích hợp payment đang deferred trong [Roadmap](./ROADMAP.md).
 
 ## Internal API và events
 
@@ -123,14 +123,14 @@ Payment service chỉ có adapter-registry skeleton. Chưa có endpoint tạo/tr
 | Profile → Identity | `GET /internal/accounts/{accountId}/status` | Service API key; xác minh account active. |
 | Profile → Catalog | `GET /internal/categories/{id}` | `PROFILE_CATALOG_API_KEY`; xác minh category tồn tại và active, fail closed. |
 | Catalog → Profile | `GET /internal/profiles/providers/{accountId}/eligibility?categoryId=...` | `CATALOG_PROFILE_API_KEY`; xác minh provider active/approved trong đúng category. |
-| Marketplace → Profile/Review | Legacy export endpoints `/internal/migration/provider-profiles`, `/internal/migration/reviews` | Migration key; chỉ phục vụ import/đối soát legacy. |
+| Migration operator → Review | `POST /internal/migration/reviews/import` | Review migration API key; import legacy records, bỏ qua ID đã có và không phát lại event. |
 
 `BookingCompleted`, `ReviewSubmitted`, package lifecycle và provider category decisions được ghi qua transactional outbox rồi phát RabbitMQ; category decisions tạo thông báo in-app idempotent. Đây là async integration, không phải HTTP endpoint public. Payment events/saga được hoãn.
 
 ## Tài liệu tích hợp
 
 - [Hướng dẫn kết nối API bên ngoài](./API_INTEGRATION_GUIDE.md): base URL, đăng nhập/refresh/logout, PowerShell samples, browser/BFF, routing và internal network.
-- [Gateway routes](./services/api-gateway/API.md)
-- [Identity](./services/identity-access/API.md) · [Profile](./services/profile/API.md) · [Catalog](./services/catalog/API.md)
-- [Booking](./services/booking/API.md) · [Review](./services/review/API.md) · [Notification](./services/notification/API.md)
+- [Gateway](./services/api-gateway/README.md)
+- [Identity](./services/identity-access/README.md) · [Profile](./services/profile/README.md) · [Catalog](./services/catalog/README.md)
+- [Booking](./services/booking/README.md) · [Review](./services/review/README.md) · [Notification](./services/notification/README.md)
 - [Marketplace migration](./services/marketplace/API.md) · [Payment status](./services/payment/API.md)

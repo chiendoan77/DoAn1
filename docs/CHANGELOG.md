@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Hợp nhất tài liệu service
+
+- Gộp API, kiến trúc, dữ liệu, yêu cầu và quy tắc từng service đang triển khai vào một README/service.
+- Sửa các mô tả stale về Booking, Review và legacy Marketplace theo status/code hiện tại; cập nhật liên kết API.
+
 ## 2026-12-16 — E2E đăng ký và đặt lịch với backend thật
 
 - Tách Playwright full-stack thành `npm run test:e2e:full`; job CI riêng chỉ chạy qua `workflow_dispatch`, không ảnh hưởng job E2E mock.

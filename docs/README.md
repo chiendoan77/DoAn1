@@ -28,7 +28,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - `architecture/`: ngữ cảnh, ranh giới service, giao tiếp, xác thực, đặt lịch và triển khai.
 - `database/`: ownership và mô hình dữ liệu khái niệm.
 - `frontend/`: phạm vi và tích hợp giao diện.
-- `services/`: tài liệu API Gateway và tám business services.
+- `services/`: README hợp nhất cho API Gateway và sáu domain services đang triển khai. Backup là service vận hành, không phải domain service.
 
 ## Quy ước trạng thái
 

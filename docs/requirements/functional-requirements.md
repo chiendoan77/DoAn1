@@ -2,7 +2,7 @@
 
 Trạng thái xác nhận phản ánh quyết định sản phẩm; implementation/test status được theo dõi riêng trong [DEVELOPMENT_STATUS.md](../DEVELOPMENT_STATUS.md). API/acceptance dưới đây mô tả mục tiêu, không mặc nhiên đã hoàn tất.
 
-Đối chiếu source ngày 2026-11-06: Booking nhận `packageId`, kiểm tra package đã duyệt và lưu snapshot giá/tên/thời lượng; Payment lifecycle/saga chưa làm theo yêu cầu. Xem [Catalog API](../services/catalog/API.md), [Booking API](../services/booking/API.md), [Review API](../services/review/API.md).
+Đối chiếu source ngày 2026-11-06: Booking nhận `packageId`, kiểm tra package đã duyệt và lưu snapshot giá/tên/thời lượng; Payment lifecycle/saga chưa làm theo yêu cầu. Xem [Catalog](../services/catalog/README.md), [Booking](../services/booking/README.md), [Review](../services/review/README.md).
 
 | ID | Yêu cầu | Actor | Acceptance criteria / kiểm chứng |
 |---|---|---|---|

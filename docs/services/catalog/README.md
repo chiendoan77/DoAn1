@@ -1,9 +1,45 @@
 # Catalog Service
 
-Catalog sở hữu category codes, metadata/icon/display order/active state, category history, provider service packages, giá VND và moderation workflow; chạy mặc định ở port 8086 với schema riêng `doan1_catalog`. Admin quản lý danh mục tại Catalog; Provider account/profile eligibility theo đúng category được kiểm tra qua Profile API, không đọc dữ liệu Profile trực tiếp. Tắt category ẩn category công khai và chặn package/booking mới, không đổi dữ liệu cũ.
+## Vai trò và ranh giới
 
-Package mới là `DRAFT`, provider submit để duyệt. Sửa package đã APPROVED chuyển về `PENDING_APPROVAL`; Admin có thể approve/reject/deactivate. Delete của provider là archive (`INACTIVE`). Expected version ngăn ghi đè từ dữ liệu cũ.
+Catalog sở hữu category codes/metadata/active state, category history, service packages, giá VND và moderation package. Chạy port 8086, schema `doan1_catalog`. Profile eligibility được kiểm tra qua Profile API; Catalog không truy cập database Profile.
 
-Catalog ghi package lifecycle event vào outbox trong cùng transaction với thay đổi nghiệp vụ. Publisher gửi message persistent qua RabbitMQ và chỉ đánh dấu published sau publisher confirm; Notification tiêu thụ idempotent.
+## API chính
 
-Schema dùng Flyway và Hibernate `ddl-auto: validate`. Xem [API](./API.md), [database](./DATABASE.md), [architecture](./ARCHITECTURE.md).
+| Method / route | Quyền | Mục đích |
+|---|---|---|
+| `GET /api/catalog/categories`, `/api/services/categories` | Public | Category đang active; alias giữ tương thích. |
+| `/api/catalog/packages`, `/api/catalog/packages/{id}` | Public | Browse/detail package APPROVED. |
+| `/api/provider/packages/**` | PROVIDER owner | Tạo, sửa, archive và submit package. |
+| `/api/admin/categories/**`, `/api/admin/packages/**` | ADMIN | Category CRUD/history và package moderation. |
+| `GET /internal/catalog/packages/{id}` | Booking API key | Package hợp lệ cho booking. |
+| `GET /internal/categories/{id}` | Profile API key | Category metadata/active state. |
+
+Route contracts và OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
+
+## Dữ liệu
+
+Catalog sở hữu schema `doan1_catalog`, quản lý bằng Flyway; Hibernate `ddl-auto: validate`.
+
+| Bảng | Ownership |
+|---|---|
+| `categories`, `category_history` | Category codes/metadata, activation và Admin history. |
+| `service_packages`, `package_history` | Package, giá, status/version và workflow history. |
+| `outbox_events` | Package event JSON, routing metadata, retry/publish state. |
+
+Provider/account IDs là tham chiếu; không có foreign key tới Profile.
+
+## Sự kiện
+
+Package lifecycle được ghi vào outbox cùng transaction với thay đổi package. Catalog phát `PackageEvent` qua durable exchange `doan1.events`; publisher confirm/mandatory return dùng để quyết định publish state. Notification deduplicates theo event ID; delivery là at-least-once.
+
+## Quy tắc nghiệp vụ riêng
+
+- Category ID là code/slug 3–40 ký tự, không phải UUID. Category inactive bị ẩn khỏi browse và chặn package/booking mới; dữ liệu cũ không bị đổi.
+- Package mới là `DRAFT`; submit đưa vào moderation. Sửa package APPROVED cần duyệt lại; provider delete archive thành `INACTIVE`.
+- Chỉ package APPROVED được browse và booking. `expectedVersion`/`If-Match` ngăn ghi đè dữ liệu cũ; giá lưu VND nguyên số.
+- Catalog xác nhận provider eligibility qua Profile API.
+
+## Cấu hình
+
+Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, API keys `CATALOG_PROFILE_API_KEY`/`CATALOG_BOOKING_API_KEY`, key nhận từ Profile `PROFILE_CATALOG_API_KEY`, và RabbitMQ. Xem `.env.example`/[Deployment Guide](../../DEPLOYMENT_GUIDE.md).
