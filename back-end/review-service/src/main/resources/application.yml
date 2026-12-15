@@ -1,6 +1,12 @@
 server:
   port: ${SERVER_PORT:8088}
 
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 spring:
   application:
     name: review-service

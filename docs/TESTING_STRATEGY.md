@@ -24,7 +24,7 @@ Các lệnh và prerequisites nằm trong [Hướng dẫn phát triển](./DEVEL
 
 ## Coverage
 
-JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; CI lưu báo cáo cùng Surefire reports dưới dạng artifact. Baseline `mvn -q clean verify` ngày 2026-12-16: 120 tests, không failure/error/skip; line coverage gộp 60.6% (2,191/3,614 dòng) trên 10 module có test. Gate hiện yêu cầu tối thiểu 10% line coverage cho mỗi module được đo; `api-common`, `common-client` và `security-common` chưa có test nên chưa áp dụng gate cho ba module này.
+JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; CI lưu báo cáo cùng Surefire reports dưới dạng artifact. Baseline `mvn -q clean verify` ngày 2026-12-16: 121 tests, không failure/error/skip; line coverage gộp 60.5% (2,456/4,059 dòng) trên 10 module có test. Gate hiện yêu cầu tối thiểu 10% line coverage cho mỗi module được đo; `api-common`, `common-client` và `security-common` chưa có test nên chưa áp dụng gate cho ba module này.
 
 ## Coverage cần có
 

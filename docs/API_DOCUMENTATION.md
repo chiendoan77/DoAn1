@@ -8,6 +8,20 @@
 - Path `/internal/**` là server-to-server only, không được expose qua Gateway. Payment lifecycle/API chưa được triển khai và không có route qua Gateway.
 - API hiện chưa có version prefix `/v1`. Thay đổi contract phải được cập nhật ở API docs của service sở hữu.
 
+## OpenAPI (dev)
+
+Mỗi service sinh `/v3/api-docs` và Swagger UI tại `/swagger-ui/index.html` khi chạy với profile `dev`. Cả hai endpoint bị tắt mặc định, bao gồm production; chỉ bật profile này trong môi trường phát triển local. API Gateway vẫn là entry point cho ứng dụng, còn các URL dưới đây là cổng loopback trực tiếp tới service để xem tài liệu.
+
+| Service | Cổng local | OpenAPI JSON | Swagger UI |
+|---|---:|---|---|
+| Identity | 8081 | `http://localhost:8081/v3/api-docs` | `http://localhost:8081/swagger-ui/index.html` |
+| Profile | 8085 | `http://localhost:8085/v3/api-docs` | `http://localhost:8085/swagger-ui/index.html` |
+| Catalog | 8086 | `http://localhost:8086/v3/api-docs` | `http://localhost:8086/swagger-ui/index.html` |
+| Booking | 8083 | `http://localhost:8083/v3/api-docs` | `http://localhost:8083/swagger-ui/index.html` |
+| Review | 8088 | `http://localhost:8088/v3/api-docs` | `http://localhost:8088/swagger-ui/index.html` |
+| Notification | 8087 | `http://localhost:8087/v3/api-docs` | `http://localhost:8087/swagger-ui/index.html` |
+| Backup | 8090 | `http://localhost:8090/v3/api-docs` | `http://localhost:8090/swagger-ui/index.html` |
+
 ## Identity & Access
 
 | Method | Path | Quyền | Hợp đồng |
