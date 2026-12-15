@@ -9,9 +9,6 @@
         <version>0.1.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
-    <properties>
-        <jacoco.skip>true</jacoco.skip>
-    </properties>
     <artifactId>security-common</artifactId>
     <name>security-common</name>
     <dependencies>
