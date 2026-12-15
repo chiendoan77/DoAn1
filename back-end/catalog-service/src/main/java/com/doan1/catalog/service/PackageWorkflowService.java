@@ -1,24 +1,17 @@
 package com.doan1.catalog.service;
 
 import com.doan1.api.PageResponse;
-import com.doan1.events.PackageEvent;
 import com.doan1.catalog.dto.request.CreatePackageRequest;
 import com.doan1.catalog.dto.request.RejectPackageRequest;
 import com.doan1.catalog.dto.request.UpdatePackageRequest;
 import com.doan1.catalog.dto.response.HistoryResponse;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.entity.Category;
-import com.doan1.catalog.entity.OutboxEvent;
-import com.doan1.catalog.entity.PackageHistory;
 import com.doan1.catalog.entity.ServicePackage;
 import com.doan1.catalog.enums.HistoryAction;
 import com.doan1.catalog.enums.PackageStatus;
 import com.doan1.catalog.repository.CategoryRepository;
-import com.doan1.catalog.repository.OutboxEventRepository;
-import com.doan1.catalog.repository.PackageHistoryRepository;
 import com.doan1.catalog.repository.ServicePackageRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -38,27 +30,18 @@ import java.util.UUID;
 public class PackageWorkflowService {
     private final ServicePackageRepository packages;
     private final CategoryRepository categories;
-    private final PackageHistoryRepository history;
-    private final OutboxEventRepository outbox;
-    private final ObjectMapper objectMapper;
+    private final PackageHistoryService packageHistory;
+    private final PackageEventOutboxService packageEvents;
 
     public PackageWorkflowService(
             ServicePackageRepository packages,
             CategoryRepository categories,
-            PackageHistoryRepository history,
-            OutboxEventRepository outbox,
-            ObjectMapper objectMapper) {
+            PackageHistoryService packageHistory,
+            PackageEventOutboxService packageEvents) {
         this.packages = packages;
         this.categories = categories;
-        this.history = history;
-        this.outbox = outbox;
-        this.objectMapper = objectMapper;
-    }
-
-    private boolean isAdminAction(HistoryAction action) {
-        return action == HistoryAction.APPROVED
-                || action == HistoryAction.REJECTED
-                || action == HistoryAction.DEACTIVATED;
+        this.packageHistory = packageHistory;
+        this.packageEvents = packageEvents;
     }
 
     @Transactional
@@ -68,7 +51,7 @@ public class PackageWorkflowService {
                 accountId, providerId, category, request.name().trim(), request.description().trim(),
                 request.price(), request.durationMinutes(), request.providerPhone());
         packages.saveAndFlush(servicePackage);
-        record(servicePackage, accountId, HistoryAction.CREATED, null);
+        packageHistory.record(servicePackage, accountId, HistoryAction.CREATED, null);
         return response(servicePackage);
     }
 
@@ -110,9 +93,9 @@ public class PackageWorkflowService {
             case APPROVED -> HistoryAction.RESUBMITTED;
             default -> HistoryAction.UPDATED;
         };
-        record(servicePackage, accountId, action, null);
+        packageHistory.record(servicePackage, accountId, action, null);
         if (previousStatus == PackageStatus.APPROVED) {
-            writeEvent("PackageResubmitted", servicePackage, null, null);
+            packageEvents.enqueue("PackageResubmitted", servicePackage, null, null);
         }
         return response(servicePackage);
     }
@@ -125,7 +108,7 @@ public class PackageWorkflowService {
                 && servicePackage.getStatus() != PackageStatus.REJECTED) {
             throw conflict("Only draft or rejected packages can be deleted.");
         }
-        record(servicePackage, accountId, HistoryAction.DELETED, null);
+        packageHistory.record(servicePackage, accountId, HistoryAction.DELETED, null);
         packages.delete(servicePackage);
         packages.flush();
     }
@@ -143,8 +126,8 @@ public class PackageWorkflowService {
         servicePackage.submit();
         packages.saveAndFlush(servicePackage);
         HistoryAction action = resubmission ? HistoryAction.RESUBMITTED : HistoryAction.SUBMITTED;
-        record(servicePackage, accountId, action, null);
-        writeEvent(resubmission ? "PackageResubmitted" : "PackageSubmitted", servicePackage, null, null);
+        packageHistory.record(servicePackage, accountId, action, null);
+        packageEvents.enqueue(resubmission ? "PackageResubmitted" : "PackageSubmitted", servicePackage, null, null);
         return response(servicePackage);
     }
 
@@ -179,8 +162,8 @@ public class PackageWorkflowService {
         ServicePackage servicePackage = pendingPackage(packageId, expectedVersion);
         servicePackage.approve();
         packages.saveAndFlush(servicePackage);
-        record(servicePackage, adminId, HistoryAction.APPROVED, null);
-        writeEvent("PackageApproved", servicePackage, adminId, null);
+        packageHistory.record(servicePackage, adminId, HistoryAction.APPROVED, null);
+        packageEvents.enqueue("PackageApproved", servicePackage, adminId, null);
         return response(servicePackage);
     }
 
@@ -190,20 +173,14 @@ public class PackageWorkflowService {
         reason = reason.trim();
         servicePackage.reject(reason);
         packages.saveAndFlush(servicePackage);
-        record(servicePackage, adminId, HistoryAction.REJECTED, reason);
-        writeEvent("PackageRejected", servicePackage, adminId, reason);
+        packageHistory.record(servicePackage, adminId, HistoryAction.REJECTED, reason);
+        packageEvents.enqueue("PackageRejected", servicePackage, adminId, reason);
         return response(servicePackage);
     }
 
     @Transactional(readOnly = true)
     public List<HistoryResponse> history(UUID packageId) {
-        requireExists(packageId);
-        return history.findAllByPackageIdOrderByCreatedAtAsc(packageId).stream()
-                .map(item -> new HistoryResponse(
-                        item.getId(), item.getPackageId(), item.getActorId(),
-                        isAdminAction(item.getAction()) ? item.getActorId() : null, item.getAction(),
-                        item.getReason(), item.getPackageVersion(), item.getCreatedAt()))
-                .toList();
+        return packageHistory.history(packageId);
     }
 
     @Transactional
@@ -215,8 +192,8 @@ public class PackageWorkflowService {
         }
         servicePackage.deactivate();
         packages.saveAndFlush(servicePackage);
-        record(servicePackage, adminId, HistoryAction.DEACTIVATED, null);
-        writeEvent("PackageDeactivated", servicePackage, adminId, null);
+        packageHistory.record(servicePackage, adminId, HistoryAction.DEACTIVATED, null);
+        packageEvents.enqueue("PackageDeactivated", servicePackage, adminId, null);
         return response(servicePackage);
     }
 
@@ -335,42 +312,12 @@ public class PackageWorkflowService {
         }
     }
 
-    private void requireExists(UUID packageId) {
-        if (!packages.existsById(packageId)) {
-            throw notFound();
-        }
-    }
-
     private ResponseStatusException notFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Package not found.");
     }
 
     private ResponseStatusException conflict(String message) {
         return new ResponseStatusException(HttpStatus.CONFLICT, message);
-    }
-
-    private void record(ServicePackage servicePackage, UUID actorId, HistoryAction action, String reason) {
-        history.save(new PackageHistory(
-                servicePackage.getId(), actorId, action, reason, servicePackage.getVersion()));
-    }
-
-    private void writeEvent(String eventType, ServicePackage servicePackage, UUID adminId, String reason) {
-        UUID eventId = UUID.randomUUID();
-        PackageEvent payload = new PackageEvent(
-                eventId, eventType, servicePackage.getId(), servicePackage.getProviderId(),
-                adminId, reason, Instant.now());
-        try {
-            outbox.save(new OutboxEvent(
-                    eventId, servicePackage.getId(), eventType, objectMapper.writeValueAsString(payload),
-                    "doan1.events", routingKey(eventType)));
-        } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("Could not serialize the catalog outbox event.", exception);
-        }
-    }
-
-    private String routingKey(String eventType) {
-        String eventName = eventType.substring("Package".length()).toLowerCase(java.util.Locale.ROOT);
-        return "catalog.package." + eventName;
     }
 
 }
