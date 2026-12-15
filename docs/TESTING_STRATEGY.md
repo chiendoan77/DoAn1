@@ -14,13 +14,17 @@ Sau thay đổi Admin logout, `IdentityServiceApplicationTests` chạy qua Maven
 
 1. **Unit:** validators, state transitions, mapping và outbox publisher/consumer behavior.
 2. **Service integration:** Spring context, H2 persistence, API authorization/ownership, schema startup.
-3. **Contract-style:** DTO/client interaction ở ranh giới service. `CatalogClientContractTests` là test hợp đồng nội bộ, không phải Pact provider/consumer suite.
+3. **Contract-style:** DTO/client interaction ở ranh giới service. `CatalogClientContractTests` là contract test viết và duy trì thủ công, không phải Pact provider/consumer suite; Pact đã được hoãn.
 4. **Frontend checks:** lint, TypeScript typecheck và production build; chưa có frontend unit/component test suite.
 5. **E2E/runtime:** Compose/MySQL thật, Gateway xuyên services, browser flows; hiện chưa có bằng chứng E2E mới.
 
 ## Chạy kiểm thử
 
 Các lệnh và prerequisites nằm trong [Hướng dẫn phát triển](./DEVELOPMENT_GUIDE.md). Backend tests chạy qua Maven reactor với H2; test report được lưu dưới `back-end/<module>/target/surefire-reports/`. Frontend gates là npm lint/typecheck/build. Container build cần Docker Desktop; không dùng `install` thay cho `test` để khẳng định testcase pass.
+
+## Coverage
+
+JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; CI lưu báo cáo cùng Surefire reports dưới dạng artifact. Baseline `mvn -q clean verify` ngày 2026-12-16: 120 tests, không failure/error/skip; line coverage gộp 60.6% (2,191/3,614 dòng) trên 10 module có test. Gate hiện yêu cầu tối thiểu 10% line coverage cho mỗi module được đo; `api-common`, `common-client` và `security-common` chưa có test nên chưa áp dụng gate cho ba module này.
 
 ## Coverage cần có
 
