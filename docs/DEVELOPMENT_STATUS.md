@@ -1,6 +1,6 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration: 2026-12-15.
+Ngày đối chiếu source/configuration: 2026-12-16.
 
 ## Kiến trúc và inventory
 
@@ -70,8 +70,8 @@ Ngày đối chiếu source/configuration: 2026-12-15.
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.
 - Next.js Proxy cần `JWT_PUBLIC_KEY_BASE64`; Compose lấy giá trị từ `.env`. Khi chưa cấu hình public key, protected route trả 503 fail-closed thay vì tin JWT chưa xác minh.
 - Slot overlap và repeat quota/hold đã được chốt và triển khai theo DEC-007. Slot timezone/boundaries và complaint workflow/context riêng còn mở; xem OQ-005/010/017.
-- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Playwright chỉ xác minh UI với mock Gateway/API, chưa xác minh tích hợp backend thực.
-- Compose runtime đã được xác minh trên project cô lập với profile `mail`; các migration danh mục động mới chưa được áp dụng/xác minh trên MySQL/Compose runtime. Production deployment, Playwright E2E với backend thật, và runtime metrics/tracing qua Prometheus/Grafana/Jaeger chưa được xác minh.
+- Pact suite; `CatalogClientContractTests` là focused client contract test, không phải Pact. Mock Playwright vẫn chạy độc lập 2/2; full-stack `npm run test:e2e:full` chạy tay trên Compose pass 1/1 ngày 2026-12-16, bao gồm đăng ký/xác minh OTP bằng Mailpit, đăng nhập và booking được đọc lại từ lịch sử.
+- Full-stack E2E khởi động MySQL và toàn bộ service phụ thuộc; tất cả 12 container healthy, không container nào bị OOM-kill. Test cũng phát hiện Booking dùng nhầm tên danh mục từ Profile internal DTO (Profile chỉ trả ID/trạng thái); Booking hiện lấy tên từ API Catalog do Catalog sở hữu và có contract test tương ứng. Production deployment, R2 upload thật và runtime metrics/tracing qua Prometheus/Grafana/Jaeger chưa được xác minh.
 - Chưa có baseline/capacity benchmark thực tế cho backend hoặc production; k6 hiện đo response trang frontend, không gửi booking.
 
 Không xem cấu hình, route hoặc skeleton là bằng chứng feature đã hoàn tất; các policy booking còn mở vẫn cần chốt/triển khai riêng.

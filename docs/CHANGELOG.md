@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 — E2E đăng ký và đặt lịch với backend thật
+
+- Tách Playwright full-stack thành `npm run test:e2e:full`; job CI riêng chỉ chạy qua `workflow_dispatch`, không ảnh hưởng job E2E mock.
+- Test chạy frontend, Gateway, MySQL, RabbitMQ, các service và Mailpit trên Compose; tạo provider/package qua API sở hữu rồi kiểm tra browser đăng ký, xác minh email, đăng nhập và booking đã lưu.
+- Sửa Booking lấy tên danh mục từ API Catalog thay vì trường `name` không có trong Profile internal response, tránh lỗi 500 khi tạo lịch.
+- Xác minh: full-stack Playwright 1/1, mock Playwright 2/2; tất cả container healthy, không OOM-kill. Contract test Booking-Catalog mới xác nhận lấy tên danh mục.
+
 ## 2026-12-15 — Siết cấu hình Compose, MySQL và CI
 
 - Bỏ mật khẩu/secret mặc định trong Compose; yêu cầu cấu hình qua `.env` và thêm sáu tài khoản DB giới hạn theo schema cho domain services. Tài khoản backup đa-schema vẫn là ngoại lệ vận hành cần quyết định nếu cấm tuyệt đối quyền chéo schema.
