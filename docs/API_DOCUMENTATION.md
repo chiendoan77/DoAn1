@@ -52,7 +52,7 @@ Transactional outbox events are asynchronous integrations, not HTTP endpoints: C
 
 - Protected API: `Authorization: Bearer <accessToken>`; JWT uses RS256, issuer and audience. Admin routes require role `ADMIN`; service owner remains authoritative for ownership.
 - JSON requests use `Content-Type: application/json`. Internal API keys and tokens must not be sent to browser code.
-- Domain-service exception handlers use Spring `ProblemDetail`; exact status and optional validation extensions are service-specific. Treat HTTP status as authoritative and use `detail` when present.
+- Domain-service exception handlers use Spring `ProblemDetail` enriched with `code` (UPPER_SNAKE_CASE error code) and optional `errors` map for validation. Treat HTTP status and `code` as authoritative.
 - Pagination is endpoint-specific: `page` is zero-based; endpoints may use `size` or `limit` and define their own maximum. Provider browse limits differ from Admin list limits. Consult the OpenAPI/service README for each route.
 - Public errors, state transitions and optional fields are defined by the owning service. Route presence alone is not evidence that an unimplemented workflow is supported.
 

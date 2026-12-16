@@ -20,13 +20,8 @@ public class JwtPrincipalService {
     this.verificationKey = RsaJwtKeyLoader.publicKey(publicKey);
   }
 
-  public Principal requireRole(HttpServletRequest request, String expectedRole) {
-    Principal principal = authenticate(request);
-    if (!expectedRole.equals(principal.role())) {
-      throw new ResponseStatusException(
-          HttpStatus.FORBIDDEN, "Bạn không có quyền thực hiện thao tác này.");
-    }
-    return principal;
+  public Principal current(HttpServletRequest request) {
+    return authenticate(request);
   }
 
   public Principal authenticate(HttpServletRequest request) {

@@ -18,6 +18,8 @@ import com.doan1.profile.service.ProfileImageStorage;
 import com.doan1.profile.service.ProviderCategoryService;
 import com.doan1.profile.service.ProviderProfileService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -49,25 +51,26 @@ public class ProfileController {
   }
 
   @PostMapping(value = "/customer/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @RequiresRole(Roles.CUSTOMER)
   public ProfileImageUploadResponse uploadCustomerAvatar(
       HttpServletRequest request, @RequestPart("file") MultipartFile file) {
-    var principal = principals.requireRole(request, "CUSTOMER");
+    var principal = principals.current(request);
     return new ProfileImageUploadResponse(
         imageStorage.uploadCustomerAvatar(principal.accountId(), file));
   }
 
   @GetMapping("/customer/profile")
+  @RequiresRole(Roles.CUSTOMER)
   public com.doan1.profile.dto.response.CustomerProfileResponse ownCustomerProfile(
       HttpServletRequest request) {
-    return customerProfiles.customerProfile(
-        principals.requireRole(request, "CUSTOMER").accountId());
+    return customerProfiles.customerProfile(principals.current(request).accountId());
   }
 
   @PutMapping("/customer/profile")
+  @RequiresRole(Roles.CUSTOMER)
   public com.doan1.profile.dto.response.CustomerProfileResponse updateCustomerProfile(
       HttpServletRequest request, @Valid @RequestBody CustomerProfileRequest input) {
-    return customerProfiles.updateCustomerProfile(
-        principals.requireRole(request, "CUSTOMER").accountId(), input);
+    return customerProfiles.updateCustomerProfile(principals.current(request).accountId(), input);
   }
 
   @GetMapping("/services/{categoryId}/providers")
@@ -107,117 +110,124 @@ public class ProfileController {
   }
 
   @PostMapping("/provider/applications")
+  @RequiresRole(Roles.PROVIDER)
   public OwnProviderProfileResponse apply(
       HttpServletRequest request, @Valid @RequestBody ProviderApplicationRequest input) {
-    JwtPrincipalService.Principal principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     return providerProfiles.apply(principal.accountId(), input);
   }
 
   @GetMapping("/provider/profile")
+  @RequiresRole(Roles.PROVIDER)
   public OwnProviderProfileResponse ownProfile(HttpServletRequest request) {
-    return providerProfiles.ownProfile(principals.requireRole(request, "PROVIDER").accountId());
+    return providerProfiles.ownProfile(principals.current(request).accountId());
   }
 
   @PostMapping(value = "/provider/profile/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @RequiresRole(Roles.PROVIDER)
   public ProfileImageUploadResponse uploadProviderImage(
       HttpServletRequest request, @RequestPart("file") MultipartFile file) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     providerProfiles.requireActiveProviderAccount(principal.accountId());
     return new ProfileImageUploadResponse(
         imageStorage.uploadProviderImage(principal.accountId(), file));
   }
 
   @PutMapping("/provider/profile")
+  @RequiresRole(Roles.PROVIDER)
   public OwnProviderProfileResponse updateOwnProfile(
       HttpServletRequest request, @Valid @RequestBody ProviderApplicationRequest input) {
-    return providerProfiles.updateOwnProfile(
-        principals.requireRole(request, "PROVIDER").accountId(), input);
+    return providerProfiles.updateOwnProfile(principals.current(request).accountId(), input);
   }
 
   @PostMapping("/provider/profile/categories")
+  @RequiresRole(Roles.PROVIDER)
   public OwnProviderProfileResponse registerCategories(
       HttpServletRequest request, @Valid @RequestBody ProviderCategoryRegistrationRequest input) {
-    return providerCategories.registerCategories(
-        principals.requireRole(request, "PROVIDER").accountId(), input);
+    return providerCategories.registerCategories(principals.current(request).accountId(), input);
   }
 
   @DeleteMapping("/provider/profile/categories/{categoryId}")
+  @RequiresRole(Roles.PROVIDER)
   public void withdrawCategory(HttpServletRequest request, @PathVariable String categoryId) {
-    providerCategories.withdrawCategory(
-        principals.requireRole(request, "PROVIDER").accountId(), categoryId);
+    providerCategories.withdrawCategory(principals.current(request).accountId(), categoryId);
   }
 
   @GetMapping("/admin/providers/pending")
+  @RequiresRole(Roles.ADMIN)
   public List<ProviderResponse> pendingProviders(HttpServletRequest request) {
-    principals.requireRole(request, "ADMIN");
     return providerProfiles.pendingProviders();
   }
 
   @GetMapping("/admin/providers")
+  @RequiresRole(Roles.ADMIN)
   public PageResponse<AdminProviderResponse> adminProviders(
       HttpServletRequest request,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    principals.requireRole(request, "ADMIN");
     return providerProfiles.adminProviders(page, size);
   }
 
   @GetMapping("/admin/providers/category-requests")
+  @RequiresRole(Roles.ADMIN)
   public PageResponse<CategoryRequestResponse> categoryRequests(
       HttpServletRequest request,
       @RequestParam(defaultValue = "PENDING") ProviderCategoryStatus status,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    principals.requireRole(request, "ADMIN");
     return providerCategories.categoryRequests(status, page, size);
   }
 
   @PatchMapping("/admin/providers/{providerId}/categories/{categoryId}/approval")
+  @RequiresRole(Roles.ADMIN)
   public CategoryResponse decideCategory(
       HttpServletRequest request,
       @PathVariable UUID providerId,
       @PathVariable String categoryId,
       @Valid @RequestBody ProviderCategoryDecisionRequest decision) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return providerCategories.decideCategory(admin.accountId(), providerId, categoryId, decision);
   }
 
   @PatchMapping("/admin/providers/{providerId}/approval")
+  @RequiresRole(Roles.ADMIN)
   public ProviderResponse decideProvider(
       HttpServletRequest request,
       @PathVariable UUID providerId,
       @Valid @RequestBody ProviderDecisionRequest decision) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return providerProfiles.decideProvider(admin.accountId(), providerId, decision);
   }
 
   @PostMapping("/admin/providers")
+  @RequiresRole(Roles.ADMIN)
   public ProviderResponse adminCreateProvider(
       HttpServletRequest request,
       @Valid @RequestBody com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return providerProfiles.adminCreateProvider(admin.accountId(), input);
   }
 
   @PostMapping(
       value = "/admin/providers/{identityAccountId}/image",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @RequiresRole(Roles.ADMIN)
   public ProfileImageUploadResponse uploadAdminProviderImage(
       HttpServletRequest request,
       @PathVariable UUID identityAccountId,
       @RequestPart("file") MultipartFile file) {
-    principals.requireRole(request, "ADMIN");
     providerProfiles.requireNewAdminProviderImageTarget(identityAccountId);
     return new ProfileImageUploadResponse(
         imageStorage.uploadProviderImage(identityAccountId, file));
   }
 
   @PatchMapping("/admin/providers/{providerId}/suspension")
+  @RequiresRole(Roles.ADMIN)
   public void suspendProvider(
       HttpServletRequest request,
       @PathVariable UUID providerId,
       @RequestBody SuspensionRequest input) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     providerProfiles.setSuspended(admin.accountId(), providerId, input.suspended());
   }
 

@@ -7,6 +7,8 @@ import com.doan1.catalog.dto.response.CategoryHistoryResponse;
 import com.doan1.catalog.dto.response.CategoryResponse;
 import com.doan1.catalog.service.CategoryService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin/categories")
+@RequiresRole(Roles.ADMIN)
 public class AdminCategoryController {
   private final CategoryService categories;
   private final JwtPrincipalService principals;
@@ -34,7 +37,6 @@ public class AdminCategoryController {
 
   @GetMapping
   public List<CategoryResponse> list(HttpServletRequest request) {
-    principals.requireRole(request, "ADMIN");
     return categories.adminList();
   }
 
@@ -42,7 +44,7 @@ public class AdminCategoryController {
   @ResponseStatus(HttpStatus.CREATED)
   public CategoryResponse create(
       HttpServletRequest request, @Valid @RequestBody CreateCategoryRequest body) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return categories.create(body, admin.accountId());
   }
 
@@ -51,7 +53,7 @@ public class AdminCategoryController {
       HttpServletRequest request,
       @PathVariable String id,
       @Valid @RequestBody UpdateCategoryRequest body) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return categories.update(id, body, admin.accountId());
   }
 
@@ -60,14 +62,13 @@ public class AdminCategoryController {
       HttpServletRequest request,
       @PathVariable String id,
       @Valid @RequestBody CategoryActiveRequest body) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return categories.setActive(id, body, admin.accountId());
   }
 
   @GetMapping("/{id}/history")
   public List<CategoryHistoryResponse> history(
       HttpServletRequest request, @PathVariable String id) {
-    principals.requireRole(request, "ADMIN");
     return categories.history(id);
   }
 }

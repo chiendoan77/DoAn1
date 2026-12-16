@@ -6,6 +6,8 @@ import com.doan1.booking.dto.response.AdminBookingReviewContext;
 import com.doan1.booking.dto.response.BookingResponse;
 import com.doan1.booking.service.BookingService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -31,9 +33,10 @@ public class BookingController {
   }
 
   @PostMapping("/bookings")
+  @RequiresRole(Roles.CUSTOMER)
   public BookingResponse create(
       HttpServletRequest request, @Valid @RequestBody CreateBookingRequest input) {
-    JwtPrincipalService.Principal customer = principals.requireRole(request, "CUSTOMER");
+    JwtPrincipalService.Principal customer = principals.current(request);
     return bookings.create(customer.accountId(), customer.fullName(), input);
   }
 
@@ -49,11 +52,12 @@ public class BookingController {
   }
 
   @PatchMapping("/provider/bookings/{bookingId}/status")
+  @RequiresRole(Roles.PROVIDER)
   public BookingResponse updateStatus(
       HttpServletRequest request,
       @PathVariable UUID bookingId,
       @Valid @RequestBody UpdateBookingStatusRequest input) {
-    JwtPrincipalService.Principal provider = principals.requireRole(request, "PROVIDER");
+    JwtPrincipalService.Principal provider = principals.current(request);
     return bookings.updateStatus(provider.accountId(), bookingId, input.status());
   }
 
@@ -69,30 +73,31 @@ public class BookingController {
   }
 
   @GetMapping("/admin/bookings")
+  @RequiresRole(Roles.ADMIN)
   public List<BookingResponse> adminBookings(
       HttpServletRequest request,
       @RequestParam(required = false) com.doan1.booking.enums.BookingStatus status,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    principals.requireRole(request, "ADMIN");
     int safeSize = Math.min(Math.max(size, 1), 100);
     int safePage = Math.max(page, 0);
     return bookings.adminBookings(status, safePage, safeSize);
   }
 
   @PatchMapping("/admin/bookings/{bookingId}/review")
+  @RequiresRole(Roles.ADMIN)
   public BookingResponse reviewRepeatedBooking(
       HttpServletRequest request,
       @PathVariable UUID bookingId,
       @Valid @RequestBody com.doan1.booking.dto.request.ReviewRepeatedBookingRequest input) {
-    JwtPrincipalService.Principal admin = principals.requireRole(request, "ADMIN");
+    JwtPrincipalService.Principal admin = principals.current(request);
     return bookings.reviewRepeatedBooking(admin.accountId(), bookingId, input.decision());
   }
 
   @GetMapping("/admin/bookings/{bookingId}/review-context")
+  @RequiresRole(Roles.ADMIN)
   public AdminBookingReviewContext adminBookingReviewContext(
       HttpServletRequest request, @PathVariable UUID bookingId) {
-    principals.requireRole(request, "ADMIN");
     return bookings.adminBookingReviewContext(bookingId);
   }
 }

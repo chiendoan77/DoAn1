@@ -1,14 +1,14 @@
 package com.doan1.security;
 
-import org.springframework.boot.autoconfigure.AutoConfiguration;
+import com.doan1.api.GlobalCommonExceptionHandler;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Import;
 
-@AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Import({
   JwtPrincipalService.class,
   RequiresRoleInterceptor.class,
-  SecurityCommonWebMvcConfigurer.class
+  SecurityCommonWebMvcConfigurer.class,
+  GlobalCommonExceptionHandler.class
 })
 public class SecurityCommonAutoConfiguration {}

@@ -7,6 +7,8 @@ import com.doan1.catalog.dto.request.VersionRequest;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.service.ProviderPackageService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/provider/packages")
+@RequiresRole(Roles.PROVIDER)
 public class ProviderPackageController {
   private final ProviderPackageService providerPackages;
   private final JwtPrincipalService principals;
@@ -38,7 +41,7 @@ public class ProviderPackageController {
   @ResponseStatus(HttpStatus.CREATED)
   public PackageResponse create(
       HttpServletRequest request, @Valid @RequestBody CreatePackageRequest body) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     return providerPackages.create(principal.accountId(), body);
   }
 
@@ -49,13 +52,13 @@ public class ProviderPackageController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "updatedAt") String sort,
       @RequestParam(defaultValue = "DESC") String direction) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     return providerPackages.list(principal.accountId(), page, size, sort, direction);
   }
 
   @GetMapping("/{id}")
   public PackageResponse get(HttpServletRequest request, @PathVariable UUID id) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     return providerPackages.get(principal.accountId(), id);
   }
 
@@ -64,7 +67,7 @@ public class ProviderPackageController {
       HttpServletRequest request,
       @PathVariable UUID id,
       @Valid @RequestBody UpdatePackageRequest body) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     return providerPackages.update(principal.accountId(), id, body);
   }
 
@@ -72,14 +75,14 @@ public class ProviderPackageController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(
       HttpServletRequest request, @PathVariable UUID id, @RequestParam long expectedVersion) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     providerPackages.delete(principal.accountId(), id, expectedVersion);
   }
 
   @PostMapping("/{id}/submit")
   public PackageResponse submit(
       HttpServletRequest request, @PathVariable UUID id, @Valid @RequestBody VersionRequest body) {
-    var principal = principals.requireRole(request, "PROVIDER");
+    var principal = principals.current(request);
     return providerPackages.submit(principal.accountId(), id, body.expectedVersion());
   }
 }

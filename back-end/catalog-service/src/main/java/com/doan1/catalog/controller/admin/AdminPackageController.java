@@ -8,6 +8,8 @@ import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.enums.PackageStatus;
 import com.doan1.catalog.service.PackageWorkflowService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin/packages")
+@RequiresRole(Roles.ADMIN)
 public class AdminPackageController {
   private final PackageWorkflowService workflow;
   private final JwtPrincipalService principals;
@@ -43,7 +46,6 @@ public class AdminPackageController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "createdAt") String sort,
       @RequestParam(defaultValue = "ASC") String direction) {
-    principals.requireRole(request, "ADMIN");
     return workflow.adminPackages(status, categoryId, providerId, q, page, size, sort, direction);
   }
 
@@ -54,20 +56,18 @@ public class AdminPackageController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "createdAt") String sort,
       @RequestParam(defaultValue = "ASC") String direction) {
-    principals.requireRole(request, "ADMIN");
     return workflow.pendingPackages(page, size, sort, direction);
   }
 
   @GetMapping("/{id}")
   public PackageResponse get(HttpServletRequest request, @PathVariable UUID id) {
-    principals.requireRole(request, "ADMIN");
     return workflow.adminPackage(id);
   }
 
   @PostMapping("/{id}/approve")
   public PackageResponse approve(
       HttpServletRequest request, @PathVariable UUID id, @Valid @RequestBody VersionRequest body) {
-    var principal = principals.requireRole(request, "ADMIN");
+    var principal = principals.current(request);
     return workflow.approve(principal.accountId(), id, body.expectedVersion());
   }
 
@@ -77,20 +77,19 @@ public class AdminPackageController {
       @PathVariable UUID id,
       @RequestHeader("If-Match") long expectedVersion,
       @Valid @RequestBody RejectPackageRequest body) {
-    var principal = principals.requireRole(request, "ADMIN");
+    var principal = principals.current(request);
     return workflow.reject(principal.accountId(), id, body.reason(), expectedVersion);
   }
 
   @GetMapping("/{id}/history")
   public List<HistoryResponse> history(HttpServletRequest request, @PathVariable UUID id) {
-    principals.requireRole(request, "ADMIN");
     return workflow.history(id);
   }
 
   @PostMapping("/{id}/deactivate")
   public PackageResponse deactivate(
       HttpServletRequest request, @PathVariable UUID id, @Valid @RequestBody VersionRequest body) {
-    var principal = principals.requireRole(request, "ADMIN");
+    var principal = principals.current(request);
     return workflow.deactivate(principal.accountId(), id, body.expectedVersion());
   }
 }
