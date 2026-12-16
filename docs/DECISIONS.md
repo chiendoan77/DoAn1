@@ -1,5 +1,10 @@
 # Quyết định và đề xuất kiến trúc
 
+## DEC-027: Gộp các module chung thành `common` và tối ưu chất lượng backend (2026-12-16)
+- **Trạng thái:** Đã triển khai và xác minh.
+- **Quyết định:** Gộp 5 module chung cũ (`events-common`, `common-client`, `api-common`, `outbox-common`, `security-common`) thành một module `common` duy nhất với các dependency tùy chọn (`<optional>true</optional>`). Áp dụng `GlobalCommonExceptionHandler` chuẩn hóa lỗi trả về với trường `code` (enum `ErrorCode`), tích hợp `PaginationUtils` chuẩn hóa phân trang [1, 100], và kiểm quyền quản trị/provider tự động qua annotation `@RequiresRole`.
+- **Lý do:** Giảm độ phức tạp của Maven reactor, tối ưu thời gian build và Docker context, đồng thời đảm bảo tính nhất quán về kiểm quyền và xử lý ngoại lệ trên toàn bộ hệ thống backend.
+
 ## DEC-001 — Không tạo Admin service theo mặc định
 
 - **Trạng thái:** Đã xác nhận.

@@ -1,6 +1,5 @@
 package com.doan1.security;
 
-import com.doan1.api.GlobalCommonExceptionHandler;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Import;
 
@@ -8,7 +7,6 @@ import org.springframework.context.annotation.Import;
 @Import({
   JwtPrincipalService.class,
   RequiresRoleInterceptor.class,
-  SecurityCommonWebMvcConfigurer.class,
-  GlobalCommonExceptionHandler.class
+  SecurityCommonWebMvcConfigurer.class
 })
 public class SecurityCommonAutoConfiguration {}
