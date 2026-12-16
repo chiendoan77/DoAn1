@@ -16,6 +16,8 @@ services:
       MYSQL_ROOT_HOST: "%"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
       MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Cần đặt MYSQL_BACKUP_PASSWORD trong .env}
+      MYSQL_RESTORE_USERNAME: ${MYSQL_RESTORE_USERNAME:-doan1_restore}
+      MYSQL_RESTORE_PASSWORD: ${MYSQL_RESTORE_PASSWORD:-}
       IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME:-doan1_identity}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Cần đặt IDENTITY_DB_PASSWORD trong .env}
       PROFILE_DB_USERNAME: ${PROFILE_DB_USERNAME:-doan1_profile}
@@ -35,6 +37,7 @@ services:
       - ./docker/mysql/init/001-create-schemas.sql:/docker-entrypoint-initdb.d/001-create-schemas.sql:ro
       - ./docker/mysql/init/002-create-backup-user.sh:/docker-entrypoint-initdb.d/002-create-backup-user.sh:ro
       - ./docker/mysql/init/003-create-service-users.sh:/docker-entrypoint-initdb.d/003-create-service-users.sh:ro
+      - ./docker/mysql/init/004-create-restore-user.sh:/docker-entrypoint-initdb.d/004-create-restore-user.sh:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
       interval: 5s
@@ -478,6 +481,8 @@ services:
       MYSQL_PORT: "3306"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
       MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Cần đặt MYSQL_BACKUP_PASSWORD trong .env}
+      MYSQL_RESTORE_USERNAME: ${MYSQL_RESTORE_USERNAME:-doan1_restore}
+      MYSQL_RESTORE_PASSWORD: ${MYSQL_RESTORE_PASSWORD:-}
       RECOVERY_MYSQL_HOST: mysql-recovery
       RECOVERY_MYSQL_PORT: "3306"
       RECOVERY_MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:?Cần đặt RECOVERY_MYSQL_ROOT_PASSWORD trong .env}

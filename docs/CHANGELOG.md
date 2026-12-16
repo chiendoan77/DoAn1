@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — PITR schema restore về MySQL chính
+
+- Thêm preview so sánh row count theo bảng giữa recovery và MySQL chính, sau đó cho Admin phục hồi riêng một schema với xác nhận dừng ghi dữ liệu.
+- Tạo tài khoản restore MySQL riêng, backup schema đích để rollback và cập nhật hướng dẫn vận hành; runtime restore chưa được diễn tập.
+
 ## 2026-12-16 — Chuẩn hóa role constants và pagination backend
 
 - Thay role literals trong backend bằng `Roles.*`, áp dụng `PaginationUtils` cho page/size đầu vào và thêm reflection tests bảo vệ các endpoint `/admin/` bằng role ADMIN.
