@@ -16,6 +16,8 @@ services:
       MYSQL_ROOT_HOST: "%"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
       MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Cần đặt MYSQL_BACKUP_PASSWORD trong .env}
+      MYSQL_RESTORE_USERNAME: ${MYSQL_RESTORE_USERNAME:-doan1_restore}
+      MYSQL_RESTORE_PASSWORD: ${MYSQL_RESTORE_PASSWORD:-}
       IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME:-doan1_identity}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Cần đặt IDENTITY_DB_PASSWORD trong .env}
       PROFILE_DB_USERNAME: ${PROFILE_DB_USERNAME:-doan1_profile}
@@ -35,6 +37,7 @@ services:
       - ./docker/mysql/init/001-create-schemas.sql:/docker-entrypoint-initdb.d/001-create-schemas.sql:ro
       - ./docker/mysql/init/002-create-backup-user.sh:/docker-entrypoint-initdb.d/002-create-backup-user.sh:ro
       - ./docker/mysql/init/003-create-service-users.sh:/docker-entrypoint-initdb.d/003-create-service-users.sh:ro
+      - ./docker/mysql/init/004-create-restore-user.sh:/docker-entrypoint-initdb.d/004-create-restore-user.sh:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
       interval: 5s
@@ -472,11 +475,14 @@ services:
     environment:
       SERVER_PORT: "8090"
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BACKUP_STATE_DIR: /var/lib/backup-worker
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}
       MYSQL_BACKUP_PASSWORD: ${MYSQL_BACKUP_PASSWORD:?Cần đặt MYSQL_BACKUP_PASSWORD trong .env}
+      MYSQL_RESTORE_USERNAME: ${MYSQL_RESTORE_USERNAME:-doan1_restore}
+      MYSQL_RESTORE_PASSWORD: ${MYSQL_RESTORE_PASSWORD:-}
       RECOVERY_MYSQL_HOST: mysql-recovery
       RECOVERY_MYSQL_PORT: "3306"
       RECOVERY_MYSQL_ROOT_PASSWORD: ${RECOVERY_MYSQL_ROOT_PASSWORD:?Cần đặt RECOVERY_MYSQL_ROOT_PASSWORD trong .env}
@@ -497,6 +503,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/actuator/health"]
       interval: 30s

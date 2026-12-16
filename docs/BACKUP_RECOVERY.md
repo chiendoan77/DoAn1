@@ -8,7 +8,8 @@
 - File gzip được tải lên Cloudflare R2 cùng SHA256.
 - Binlog chỉ được upload sau khi MySQL không còn ghi vào file đó.
 - Local binlog không bị xóa trước khi archive xác nhận đủ.
-- PITR mặc định restore vào `mysql-recovery`, một volume MySQL riêng, không ghi đè MySQL chính tự động.
+- PITR luôn dựng dữ liệu vào `mysql-recovery` trước; Admin có thể xem số dòng theo bảng rồi yêu cầu thay thế đúng một schema trên MySQL chính.
+- Khi thay schema chính, service tạo dump rollback trong `backup-worker-state` trước khi drop/create schema. Nếu rollback tự động thất bại, dump rollback được giữ lại trong volume để xử lý thủ công.
 
 ## Cấu hình R2
 
@@ -26,6 +27,8 @@ R2_REGION=auto
 RECOVERY_MYSQL_ROOT_PASSWORD=change_me_recovery_password
 MYSQL_BACKUP_USERNAME=doan1_backup
 MYSQL_BACKUP_PASSWORD=<strong-random-password>
+MYSQL_RESTORE_USERNAME=doan1_restore
+MYSQL_RESTORE_PASSWORD=<different-strong-random-password>
 ```
 
 Không commit `.env`. Bucket không public. Khóa R2 chính cần quyền list/read metadata và put object, không cần quyền delete. Hai khóa `R2_RESTORE_*` tùy chọn để cấp quyền read-only riêng cho luồng restore; nếu bỏ trống, service dùng khóa chính.
@@ -45,6 +48,15 @@ GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_review.* TO 'doan1_backup'@'%';
 ```
 
 Với user backup đã được tạo trước đó trên volume hiện có, thu hẹp quyền bằng `REVOKE SELECT, SHOW VIEW, TRIGGER, EVENT ON *.* FROM 'doan1_backup'@'%';` trước khi áp dụng các grant ở trên.
+
+`MYSQL_RESTORE_USERNAME` là tài khoản vận hành riêng, được cấp toàn quyền trên sáu schema ứng dụng để thay thế schema được chọn; không dùng tài khoản root cho `backup-service`. Script `004-create-restore-user.sh` tự chạy với datadir mới. Với volume MySQL đã tồn tại, sau khi thêm hai biến trên vào `.env`, chạy script một lần:
+
+```powershell
+docker compose up -d mysql backup-service
+docker compose exec -T mysql bash /docker-entrypoint-initdb.d/004-create-restore-user.sh
+```
+
+Giữ nguyên các volume hiện có. Nếu `MYSQL_RESTORE_PASSWORD` để trống thì script bỏ qua và thao tác restore vào MySQL chính bị từ chối.
 
 ## Cấu trúc object
 
@@ -90,6 +102,10 @@ docker compose exec mysql mysql -uroot -p"$env:MYSQL_ROOT_PASSWORD" -N -e "SHOW 
 4. Xác nhận restore.
 5. Worker tải backup, kiểm tra SHA256, import vào recovery instance rồi replay Binlog.
 6. Dữ liệu recovery được kiểm tra trước bất kỳ thao tác thay thế volume MySQL chính.
+7. Trong Admin, chọn schema, chọn đúng bản Full Backup/thời điểm đã PITR trên recovery và bấm **Xem trước số dòng**. Preview đếm chính xác từng bảng trên MySQL chính và recovery; schema phải khớp mốc PITR mới nhất.
+8. Dừng các ứng dụng đang ghi vào MySQL chính. Nhập lại chính xác tên schema, xác nhận rồi chạy **Ghi đè schema trên MySQL chính**. Service chạy lại PITR từ nguồn đã chọn, lưu dump schema hiện tại để rollback, rồi chỉ thay schema đó. Các schema khác không bị ghi đè.
+
+Ứng dụng không tự dừng traffic ghi; checkbox xác nhận là trách nhiệm của operator. Không chạy restore khi còn writer đang hoạt động. Mỗi preview chỉ dùng một lần và bị vô hiệu hóa khi có tác vụ khác hoặc khi dữ liệu đếm được thay đổi. Lưu ý row counts chỉ đối chiếu lượng dòng, không xác minh nội dung nghiệp vụ. Runtime cutover/restore thực tế vẫn cần diễn tập trên dữ liệu không production trước khi sử dụng.
 
 API:
 
@@ -108,7 +124,8 @@ API trả `202` và `jobId`; theo dõi `GET /api/admin/backups/status` đến kh
 ## Giới hạn
 
 - Cloudflare R2 đã được kiểm thử với bucket riêng và dữ liệu tổng hợp; trước khi production cần xác minh quyền trên bucket đích và diễn tập restore với cấu hình triển khai thực tế.
-- Service chưa thay thế MySQL chính tự động.
+- Restore schema chính là thao tác ghi đè có xác nhận, không phải tự động failover; cần dừng writer và xác minh dữ liệu recovery trước.
+- Dump rollback được giữ trong volume cục bộ `backup-worker-state`, không phải bản sao off-site. Sao lưu volume này và đảm bảo đủ dung lượng trước khi thao tác.
 - Chưa có Object Lock/R2 retention lock.
 - Service không tự xóa Full Backup hoặc Binlog trên R2; retention hiện giữ vô thời hạn để tránh xóa dữ liệu mà bản Full Backup còn phụ thuộc.
 - MySQL local Binlog hết hạn sau 7 ngày; dữ liệu R2 được giữ vô thời hạn.

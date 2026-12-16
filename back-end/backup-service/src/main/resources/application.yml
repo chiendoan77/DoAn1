@@ -22,6 +22,9 @@ backup:
     port: ${MYSQL_PORT:3306}
     username: ${MYSQL_BACKUP_USERNAME:doan1_backup}
     password: ${MYSQL_BACKUP_PASSWORD:}
+  mysql-restore:
+    username: ${MYSQL_RESTORE_USERNAME:}
+    password: ${MYSQL_RESTORE_PASSWORD:}
   recovery:
     mysql-host: ${RECOVERY_MYSQL_HOST:mysql-recovery}
     mysql-port: ${RECOVERY_MYSQL_PORT:3306}

@@ -65,10 +65,11 @@ Ngày đối chiếu source/configuration: 2026-12-16.
 - **Xác minh cấu hình (2026-12-15):** `mvn -q test` đạt 98 tests; frontend `npm ci`, lint, typecheck, Vitest 109/109 và production build thành công; `docker compose --env-file .env.example config -q` hợp lệ. Script tạo JWT sinh đúng hai dòng Base64. MySQL cô lập xác nhận user Identity tạo DDL trong schema của mình và bị từ chối DDL trên schema Profile; các user còn lại và nâng cấp volume hiện hữu chưa được kiểm thử runtime. `npm ci` báo 8 advisory (7 moderate, 1 critical), chưa chạy audit triage.
 - **Backend OpenAPI và coverage (2026-12-16):** toàn bộ 9 module gộp thành công vào reactor `common` và 8 service/gateway. JaCoCo line coverage và Surefire test suite pass 100%. Xem [chiến lược kiểm thử](./TESTING_STRATEGY.md) và [API docs](./API_DOCUMENTATION.md).
 - **Tài liệu (2026-12-16):** README gốc 74 dòng; kiểm tra target của link Markdown nội bộ trên 43 file không phát hiện link hỏng. Kiểm tra này không xác minh anchor hay link ngoài.
+- **PITR schema restore về MySQL chính (2026-12-16):** Có API preview row count theo bảng, xác nhận chọn schema, tài khoản restore riêng và tự rollback từ dump local khi lỗi; backend/frontend focused tests pass. Chưa xác minh cấu hình `MYSQL_RESTORE_*` hoặc diễn tập runtime; operator phải dừng writer thủ công.
 
 ## Chưa triển khai hoặc chưa xác minh
 
-- **Database Backup/PITR:** Java full backup và binlog archive đã được xác minh runtime. Luồng PITR của Python worker trước đó đã được kiểm thử trên MySQL 8 cô lập và R2 test bucket; PITR runtime bằng Java chưa được chạy.
+- **Database Backup/PITR:** Java full backup và binlog archive đã được xác minh runtime. PITR Java và restore schema về MySQL chính chưa được diễn tập runtime; restore primary yêu cầu `MYSQL_RESTORE_*`, dừng writer thủ công và giữ nguyên volume `backup-worker-state`.
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.

@@ -25,6 +25,18 @@ describe("Admin database backups", () => {
       };
       if (path === "admin/backups/status") return {};
       if (path === "admin/backups/binlogs") return { content: [] };
+      if (path === "admin/backups/restore/preview") return {
+        previewId: "preview-1",
+        backupId: "doan1-full-20261209T120000Z",
+        targetTime: "2026-12-09T12:30:00Z",
+        database: "doan1_booking",
+        createdAt: "2026-12-09T12:35:00Z",
+        primaryExists: true,
+        recoveryExists: true,
+        tables: [{ tableName: "bookings", primaryRows: 4, recoveryRows: 3 }],
+        primaryTotalRows: 4,
+        recoveryTotalRows: 3,
+      };
       return undefined;
     });
   });
@@ -48,5 +60,44 @@ describe("Admin database backups", () => {
       method: "POST",
       body: expect.stringContaining('"target":"recovery"'),
     })));
+  });
+
+  it("previews one schema and requires write-pause and exact-name confirmation before primary restore", async () => {
+    render(<AdminBackupsPage />);
+    await screen.findAllByText("doan1-full-20261209T120000Z");
+    fireEvent.change(screen.getByLabelText("Full Backup"), {
+      target: { value: "doan1-full-20261209T120000Z" },
+    });
+    fireEvent.change(screen.getByLabelText("Thời điểm khôi phục"), {
+      target: { value: "2026-12-09T12:30" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Xem trước số dòng" }));
+    expect(await screen.findByText("bookings")).toBeInTheDocument();
+    expect(screen.getByText("4")).toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledWith(
+      "admin/backups/restore/preview",
+      expect.objectContaining({ method: "POST" }),
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", {
+      name: /Tôi đã dừng các ứng dụng ghi vào MySQL chính/,
+    }));
+    fireEvent.change(screen.getByLabelText("Nhập lại tên schema để xác nhận ghi đè"), {
+      target: { value: "doan1_booking" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ghi đè schema trên MySQL chính" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Ghi đè doan1_booking" }));
+
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        "admin/backups/restore/primary",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining('"writesPaused":true'),
+        }),
+      );
+    });
   });
 });

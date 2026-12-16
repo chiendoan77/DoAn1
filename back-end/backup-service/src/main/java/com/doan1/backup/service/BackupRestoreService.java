@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 
@@ -142,6 +143,120 @@ final class BackupRestoreService {
       BackupService.deleteAfterFailure(sqlPath);
       BackupService.deleteAfterFailure(replayPath);
     }
+  }
+
+  Map<String, Object> promoteRecoverySchemaToPrimary(
+      String database, Map<?, ?> preview, String backupId, String targetTime) {
+    String suffix = UUID.randomUUID().toString();
+    Path replacementPath = stateStore.workDir().resolve("primary-restore-" + suffix + ".sql");
+    Path rollbackPath = stateStore.workDir().resolve("primary-rollback-" + suffix + ".sql");
+    boolean primarySchemaTouched = false;
+    boolean primarySchemaExisted = false;
+    boolean preserveRollback = false;
+    try {
+      MysqlClient.SchemaSnapshot primaryBefore = mysql.primarySchemaSnapshot(database);
+      MysqlClient.SchemaSnapshot recovery = mysql.recoverySchemaSnapshot(database);
+      verifyPreviewCounts(preview, primaryBefore, recovery);
+      if (!recovery.exists()) {
+        throw new IllegalStateException("Schema đích không tồn tại trên recovery instance.");
+      }
+
+      state.updateStatus(Map.of("operationPhase", "PREPARING_PRIMARY_SCHEMA"));
+      mysql.dumpRecoveryDatabase(database, replacementPath);
+      if (Files.size(replacementPath) == 0) {
+        throw new IllegalStateException("Dump schema recovery bị rỗng.");
+      }
+      primarySchemaExisted = primaryBefore.exists();
+      if (primarySchemaExisted) {
+        mysql.dumpPrimaryRestoreDatabase(database, rollbackPath);
+        if (Files.size(rollbackPath) == 0) {
+          throw new IllegalStateException("Dump rollback schema MySQL chính bị rỗng.");
+        }
+      }
+
+      state.updateStatus(Map.of("operationPhase", "RESTORING_PRIMARY_SCHEMA"));
+      primarySchemaTouched = true;
+      mysql.executePrimaryRestoreSql("DROP DATABASE IF EXISTS `" + database + "`");
+      mysql.executePrimaryRestoreSql(
+          "CREATE DATABASE `" + database + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+      mysql.replacePrimaryDatabase(database, replacementPath);
+
+      MysqlClient.SchemaSnapshot restored = mysql.primarySchemaSnapshot(database);
+      if (!recovery.tableRowCounts().equals(restored.tableRowCounts())) {
+        throw new IllegalStateException("Số dòng sau restore không khớp với recovery.");
+      }
+      primarySchemaTouched = false;
+
+      Map<String, Object> result = new LinkedHashMap<>();
+      result.put("database", database);
+      result.put("backupId", backupId);
+      result.put("targetTime", targetTime);
+      result.put("primaryHost", properties.mysql().host());
+      result.put("restoredTables", restored.tableRowCounts().size());
+      result.put(
+          "restoredRows",
+          restored.tableRowCounts().values().stream().mapToLong(Long::longValue).sum());
+      return result;
+    } catch (Exception exception) {
+      if (primarySchemaTouched) {
+        try {
+          mysql.executePrimaryRestoreSql("DROP DATABASE IF EXISTS `" + database + "`");
+          if (primarySchemaExisted) {
+            mysql.executePrimaryRestoreSql(
+                "CREATE DATABASE `"
+                    + database
+                    + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+            mysql.replacePrimaryDatabase(database, rollbackPath);
+          }
+        } catch (RuntimeException rollbackFailure) {
+          if (primarySchemaExisted) {
+            preserveRollback = true;
+          }
+          IllegalStateException unrecovered =
+              new IllegalStateException(
+                  primarySchemaExisted
+                      ? "Restore and automatic rollback failed. Local rollback dump retained as "
+                          + rollbackPath.getFileName()
+                          + "."
+                      : "Restore failed and the primary schema could not be removed.",
+                  exception);
+          unrecovered.addSuppressed(rollbackFailure);
+          throw unrecovered;
+        }
+      }
+      throw BackupService.propagate(
+          "Could not restore schema to the primary MySQL instance.", exception);
+    } finally {
+      BackupService.deleteAfterFailure(replacementPath);
+      if (!preserveRollback) {
+        BackupService.deleteAfterFailure(rollbackPath);
+      }
+    }
+  }
+
+  private void verifyPreviewCounts(
+      Map<?, ?> preview, MysqlClient.SchemaSnapshot primary, MysqlClient.SchemaSnapshot recovery) {
+    if (!primary.tableRowCounts().equals(previewRowCounts(preview, "primaryTableRowCounts"))
+        || !recovery.tableRowCounts().equals(previewRowCounts(preview, "recoveryTableRowCounts"))) {
+      throw new IllegalStateException(
+          "Dữ liệu đã thay đổi sau khi xem trước. Hãy tạo preview mới trước khi restore.");
+    }
+  }
+
+  private Map<String, Long> previewRowCounts(Map<?, ?> preview, String countField) {
+    Object countsValue = preview.get(countField);
+    if (!(countsValue instanceof Map<?, ?> counts)) {
+      throw new IllegalStateException("Preview restore không hợp lệ.");
+    }
+    Map<String, Long> rowCounts = new LinkedHashMap<>();
+    for (Map.Entry<?, ?> entry : counts.entrySet()) {
+      if (!(entry.getKey() instanceof String tableName)
+          || !(entry.getValue() instanceof Number rowCount)) {
+        throw new IllegalStateException("Preview restore không hợp lệ.");
+      }
+      rowCounts.put(tableName, rowCount.longValue());
+    }
+    return rowCounts;
   }
 
   private BackupDownload downloadFullBackup(String backupId) {

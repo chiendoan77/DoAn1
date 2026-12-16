@@ -149,9 +149,9 @@
 
 ## DEC-022 — Backup Service là operational service
 
-- **Trạng thái:** Đã triển khai; full backup/binlog archive đã xác minh runtime (2026-12-09). PITR runtime bằng Java chưa được xác minh.
+- **Trạng thái:** Đã triển khai; full backup/binlog archive đã xác minh runtime (2026-12-09). PITR Java và khôi phục schema về MySQL chính chưa xác minh runtime.
 - **Quyết định:** Thay Python backup worker bằng Java Spring Boot `backup-service`; giữ nguyên API Admin, định dạng status/audit và tên volume local để chuyển đổi không mất trạng thái. Gateway tiếp tục xác thực JWT/role ADMIN và service cũng xác minh role.
-- **Ranh giới:** Đây là hạ tầng vận hành, không phải domain service và không sở hữu schema nghiệp vụ. Service dùng tài khoản MySQL backup riêng để dump các schema được khai báo, archive binlog qua volume mount read-only, ghi object lên R2, và chỉ restore vào MySQL recovery riêng. Có thể flush binary log trên MySQL chính để đóng file cần archive, nhưng không sửa dữ liệu nghiệp vụ.
+- **Ranh giới:** Đây là hạ tầng vận hành, không phải domain service và không sở hữu schema nghiệp vụ. Service dùng tài khoản backup chỉ-đọc để dump/archive. PITR luôn dựng ở recovery trước; thao tác khôi phục schema chính riêng, có xác nhận và dùng credential vận hành khác theo DEC-027. Có thể flush binary log trên MySQL chính để đóng file cần archive.
 - **Rollback:** Khôi phục phiên bản triển khai trước đó hoặc build lại service từ Git; giữ nguyên volume `backup-worker-state` và R2 object format. Không xóa database/recovery volumes trong quá trình chuyển đổi.
 
 ## DEC-023 — Tách mã dùng chung backend theo trách nhiệm
@@ -182,3 +182,11 @@
 - **Quyết định:** Các endpoint nhận `X-Service-Api-Key` dùng `ServiceApiKeyValidator` trong `security-common`; so sánh dùng `MessageDigest.isEqual` trên byte UTF-8. Giữ nguyên status lỗi và ngưỡng tối thiểu sẵn có của từng endpoint.
 - **Giới hạn:** API key tĩnh không xác định danh tính/ủy quyền riêng theo service và chưa có rotation tự động. Khi xoay key, cập nhật `.env` ở cả phía gọi và nhận rồi recreate/restart các service liên quan. Hướng nâng cấp là JWT service riêng hoặc mTLS.
 - **Lý do:** Loại bỏ các bản so sánh lặp nhưng giữ nguyên contract lỗi và hành vi hiện tại của từng API nội bộ.
+
+## DEC-027 — Khôi phục schema PITR có xác nhận vào MySQL chính
+
+- **Trạng thái:** Đã triển khai ở code; chưa diễn tập runtime.
+- **Quyết định:** PITR trước tiên restore vào MySQL recovery. Admin có thể xem exact row count theo bảng giữa recovery và MySQL chính, rồi yêu cầu thay thế đúng một schema được allowlist. Yêu cầu cần preview ID còn hiệu lực, xác nhận bằng cách nhập lại tên schema, và xác nhận writer đã dừng. Service dựng lại PITR trước khi ghi primary, lưu dump rollback trong `backup-worker-state`, xác minh số dòng sau khi import và tự rollback khi thao tác thất bại.
+- **Quyền truy cập:** Credential `MYSQL_RESTORE_*` riêng chỉ được cấp trên sáu schema ứng dụng; không dùng root trong backup-service. Credential này vẫn có quyền ghi rộng trong các schema allowlist và phải được bảo vệ như secret đặc quyền.
+- **Giới hạn vận hành:** Service không tự dừng các ứng dụng ghi. Operator phải dừng writer. Row counts không chứng minh tính đúng nghiệp vụ; việc thay schema không atomic trên MySQL. Dump rollback chỉ ở local state volume; nếu rollback thất bại, giữ dump để xử lý thủ công. Không thực hiện trên production nếu chưa diễn tập và bảo vệ volume.
+- **Lý do:** Phục hồi có chọn lọc sau khi kiểm tra, nhưng vẫn giữ recovery làm vùng xác minh trước khi đụng dữ liệu chính.

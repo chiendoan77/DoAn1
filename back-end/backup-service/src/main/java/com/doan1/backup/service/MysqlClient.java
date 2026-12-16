@@ -7,7 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,6 +60,91 @@ public class MysqlClient {
     run(command, mysql.password(), null, output, Duration.ofHours(2));
   }
 
+  public void dumpRecoveryDatabase(String database, Path output) {
+    BackupProperties.Recovery recovery = properties.recovery();
+    run(
+        dumpCommand(recovery.mysqlHost(), recovery.mysqlPort(), "root", database),
+        recovery.mysqlRootPassword(),
+        null,
+        output,
+        Duration.ofHours(2));
+  }
+
+  public void dumpPrimaryRestoreDatabase(String database, Path output) {
+    BackupProperties.Mysql mysql = properties.mysql();
+    BackupProperties.MysqlRestore restore = properties.mysqlRestore();
+    requireRestoreCredentials(restore);
+    run(
+        dumpCommand(mysql.host(), mysql.port(), restore.username(), database),
+        restore.password(),
+        null,
+        output,
+        Duration.ofHours(2));
+  }
+
+  private List<String> dumpCommand(String host, int port, String username, String database) {
+    return new ArrayList<>(
+        List.of(
+            "mysqldump",
+            "-h",
+            host,
+            "-P",
+            Integer.toString(port),
+            "-u",
+            username,
+            "--single-transaction",
+            "--routines",
+            "--triggers",
+            "--events",
+            "--no-tablespaces",
+            "--set-gtid-purged=OFF",
+            database));
+  }
+
+  public void replacePrimaryDatabase(String database, Path input) {
+    BackupProperties.Mysql mysql = properties.mysql();
+    BackupProperties.MysqlRestore restore = properties.mysqlRestore();
+    requireRestoreCredentials(restore);
+    List<String> command =
+        new ArrayList<>(
+            List.of(
+                "mysql",
+                "-h",
+                mysql.host(),
+                "-P",
+                Integer.toString(mysql.port()),
+                "-u",
+                restore.username(),
+                "-N",
+                "-B",
+                "-D",
+                database));
+    run(command, restore.password(), input, null, Duration.ofHours(2));
+  }
+
+  public void executePrimaryRestoreSql(String sql) {
+    BackupProperties.Mysql mysql = properties.mysql();
+    BackupProperties.MysqlRestore restore = properties.mysqlRestore();
+    requireRestoreCredentials(restore);
+    run(
+        mysqlCommand(mysql.host(), mysql.port(), restore.username(), sql),
+        restore.password(),
+        null,
+        null,
+        Duration.ofSeconds(30));
+  }
+
+  private void requireRestoreCredentials(BackupProperties.MysqlRestore restore) {
+    if (restore == null
+        || restore.username() == null
+        || restore.username().isBlank()
+        || restore.password() == null
+        || restore.password().isBlank()) {
+      throw new IllegalStateException(
+          "MYSQL_RESTORE_USERNAME and MYSQL_RESTORE_PASSWORD must be configured.");
+    }
+  }
+
   public void executePrimarySql(String sql) {
     BackupProperties.Mysql mysql = properties.mysql();
     run(
@@ -66,6 +153,93 @@ public class MysqlClient {
         null,
         null,
         Duration.ofSeconds(30));
+  }
+
+  public SchemaSnapshot primarySchemaSnapshot(String database) {
+    BackupProperties.Mysql mysql = properties.mysql();
+    return schemaSnapshot(mysql.host(), mysql.port(), mysql.username(), mysql.password(), database);
+  }
+
+  public SchemaSnapshot recoverySchemaSnapshot(String database) {
+    BackupProperties.Recovery recovery = properties.recovery();
+    return schemaSnapshot(
+        recovery.mysqlHost(), recovery.mysqlPort(), "root", recovery.mysqlRootPassword(), database);
+  }
+
+  private SchemaSnapshot schemaSnapshot(
+      String host, int port, String username, String password, String database) {
+    String escapedDatabase = database.replace("'", "''");
+    boolean exists =
+        "1"
+            .equals(
+                run(
+                        mysqlCommand(
+                            host,
+                            port,
+                            username,
+                            "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='"
+                                + escapedDatabase
+                                + "'"),
+                        password,
+                        null,
+                        null,
+                        Duration.ofSeconds(30))
+                    .trim());
+    if (!exists) {
+      return new SchemaSnapshot(false, Map.of());
+    }
+
+    String tableQuery =
+        "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='"
+            + escapedDatabase
+            + "' AND TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME";
+    List<String> tables =
+        run(
+                mysqlCommand(host, port, username, tableQuery),
+                password,
+                null,
+                null,
+                Duration.ofSeconds(30))
+            .lines()
+            .filter(line -> !line.isBlank())
+            .toList();
+    if (tables.isEmpty()) {
+      return new SchemaSnapshot(true, Map.of());
+    }
+
+    String countQuery =
+        tables.stream()
+            .map(
+                table -> {
+                  String escapedTable = table.replace("`", "``");
+                  String escapedLabel = table.replace("'", "''");
+                  return "SELECT '"
+                      + escapedLabel
+                      + "', COUNT(*) FROM `"
+                      + database
+                      + "`.`"
+                      + escapedTable
+                      + "`";
+                })
+            .collect(java.util.stream.Collectors.joining(" UNION ALL "));
+    Map<String, Long> rowCounts = new LinkedHashMap<>();
+    run(
+            mysqlCommand(host, port, username, countQuery),
+            password,
+            null,
+            null,
+            Duration.ofMinutes(10))
+        .lines()
+        .filter(line -> !line.isBlank())
+        .forEach(
+            line -> {
+              String[] columns = line.split("\\t", 2);
+              if (columns.length != 2) {
+                throw new IllegalStateException("Could not parse MySQL table row counts.");
+              }
+              rowCounts.put(columns[0], Long.parseLong(columns[1]));
+            });
+    return new SchemaSnapshot(true, rowCounts);
   }
 
   public void resetRecoveryDatabases(String sql) {
@@ -181,4 +355,6 @@ public class MysqlClient {
           "Could not remove temporary MySQL command file {}", path.getFileName(), exception);
     }
   }
+
+  public record SchemaSnapshot(boolean exists, Map<String, Long> tableRowCounts) {}
 }

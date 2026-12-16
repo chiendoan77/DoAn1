@@ -32,6 +32,11 @@ Public route prefixes pass through Gateway to the service that owns the workflow
 | Notification | `/api/notifications/**` | Authenticated account. |
 | Backup | `/api/admin/backups/**` | ADMIN. |
 
+Backup recovery exposes additional ADMIN-only operations through the same prefix:
+
+- `POST /api/admin/backups/restore/preview` compares exact per-table row counts for one supported schema between primary MySQL and the recovery instance. The selected Full Backup and PITR timestamp must match the latest successful recovery.
+- `POST /api/admin/backups/restore/primary` starts an asynchronous restore of only the selected schema to primary MySQL. The request must include the preview ID, exact schema-name confirmation, and `writesPaused: true`; poll `/api/admin/backups/status` for completion. This operation overwrites that schema and requires the separate `MYSQL_RESTORE_*` database credentials.
+
 There is no Marketplace or Payment service/API in the current backend. Payment lifecycle and saga are deferred; `/api/payments/**` is not a supported contract.
 
 ## Internal service calls
