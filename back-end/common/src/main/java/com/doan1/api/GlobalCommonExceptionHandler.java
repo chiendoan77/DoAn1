@@ -10,10 +10,13 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -22,6 +25,41 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class GlobalCommonExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalCommonExceptionHandler.class);
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<Object> handleUnreadableBody(
+      HttpMessageNotReadableException ex, WebRequest request) {
+    return ResponseEntity.badRequest()
+        .body(
+            ProblemDetails.of(
+                HttpStatus.BAD_REQUEST,
+                "Nội dung JSON không hợp lệ.",
+                ErrorCode.VALIDATION_FAILED));
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<Object> handleMethodNotAllowed(
+      HttpRequestMethodNotSupportedException ex, WebRequest request) {
+    HttpStatus status = HttpStatus.METHOD_NOT_ALLOWED;
+    return ResponseEntity.status(status)
+        .header("Allow", ex.getMethod().toString())
+        .body(
+            ProblemDetails.of(
+                status,
+                "Phương thức HTTP không được hỗ trợ cho endpoint này.",
+                ErrorCode.VALIDATION_FAILED));
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<Object> handleUploadTooLarge(
+      MaxUploadSizeExceededException ex, WebRequest request) {
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+        .body(
+            ProblemDetails.of(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "Dung lượng tệp tải lên vượt quá giới hạn.",
+                ErrorCode.VALIDATION_FAILED));
+  }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<Object> handleValidation(
