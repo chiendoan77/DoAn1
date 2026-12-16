@@ -3,6 +3,8 @@ package com.doan1.api;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -17,11 +19,14 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class GlobalCommonExceptionHandler {
 
+  private static final Logger log = LoggerFactory.getLogger(GlobalCommonExceptionHandler.class);
+
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ProblemDetail handleValidation(
       MethodArgumentNotValidException ex, HttpServletRequest request) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed.");
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đã nhập.");
     problem.setProperty("code", ErrorCode.VALIDATION_FAILED.name());
     Map<String, String> errors =
         ex.getBindingResult().getFieldErrors().stream()
@@ -58,6 +63,7 @@ public class GlobalCommonExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   public ProblemDetail handleGeneric(Exception ex, HttpServletRequest request) {
+    log.error("Unhandled exception processing request: {}", request.getRequestURI(), ex);
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi nội bộ hệ thống.");

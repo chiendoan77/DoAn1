@@ -6,6 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
+@org.springframework.context.annotation.Import(com.doan1.api.GlobalCommonExceptionHandler.class)
 public class ReviewServiceApplication {
   public static void main(String[] args) {
     SpringApplication.run(ReviewServiceApplication.class, args);
