@@ -23,8 +23,8 @@
 
         <!-- Spring Web / Context (optional so gateway/backup don't inherit full web starter unless needed, but security/client use web) -->
         <dependency>
-            <groupId>org.springframework</groupId>
-            <artifactId>spring-web</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
