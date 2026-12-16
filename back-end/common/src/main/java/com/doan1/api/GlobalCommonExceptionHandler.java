@@ -9,9 +9,11 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -22,8 +24,7 @@ public class GlobalCommonExceptionHandler {
   private static final Logger log = LoggerFactory.getLogger(GlobalCommonExceptionHandler.class);
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ProblemDetail handleValidation(
-      MethodArgumentNotValidException ex, HttpServletRequest request) {
+  public ProblemDetail handleValidation(MethodArgumentNotValidException ex, WebRequest request) {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đã nhập.");
@@ -41,7 +42,7 @@ public class GlobalCommonExceptionHandler {
   }
 
   @ExceptionHandler(ResponseStatusException.class)
-  public ProblemDetail handleResponseStatus(
+  public ResponseEntity<Object> handleResponseStatus(
       ResponseStatusException ex, HttpServletRequest request) {
     HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
     ProblemDetail problem =
@@ -49,26 +50,26 @@ public class GlobalCommonExceptionHandler {
             status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase());
     ErrorCode code = mapStatusToCode(status);
     problem.setProperty("code", code.name());
-    return problem;
+    return ResponseEntity.status(status).body(problem);
   }
 
   @ExceptionHandler(NoResourceFoundException.class)
-  public ProblemDetail handleNoResourceFound(
+  public ResponseEntity<Object> handleNoResourceFound(
       NoResourceFoundException ex, HttpServletRequest request) {
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên.");
     problem.setProperty("code", ErrorCode.NOT_FOUND.name());
-    return problem;
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
   }
 
   @ExceptionHandler(Exception.class)
-  public ProblemDetail handleGeneric(Exception ex, HttpServletRequest request) {
+  public ResponseEntity<Object> handleGeneric(Exception ex, HttpServletRequest request) {
     log.error("Unhandled exception processing request: {}", request.getRequestURI(), ex);
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi nội bộ hệ thống.");
     problem.setProperty("code", ErrorCode.INTERNAL_ERROR.name());
-    return problem;
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
   }
 
   private ErrorCode mapStatusToCode(HttpStatus status) {
