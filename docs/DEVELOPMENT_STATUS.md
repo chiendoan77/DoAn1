@@ -4,11 +4,11 @@ Ngày đối chiếu source/configuration: 2026-12-16.
 
 ## Kiến trúc và inventory
 
-- Backend Maven reactor gồm 5 module dùng chung (`events-common`, `common-client`, `api-common`, `outbox-common`, `security-common`), API Gateway, 6 domain services và 1 operational service Backup (13 module). Marketplace và Payment không còn trong backend.
+- Backend Maven reactor gồm 1 module chung `common` (gộp từ 5 module cũ: `events-common`, `common-client`, `api-common`, `outbox-common`, `security-common` với các dependency tùy chọn `<optional>true</optional>`), API Gateway, 6 domain services và 1 operational service Backup (9 module). Marketplace và Payment không còn trong backend.
 - Frontend là Next.js App Router/React/TypeScript trong `front-end/`; browser đi qua BFF và API Gateway.
 - Mỗi domain service sở hữu schema riêng và có tài khoản MySQL riêng, chỉ được cấp quyền trên schema đó. `backup-service` cần quyền đọc nhiều schema để sao lưu; đây là ngoại lệ vận hành cần quyết định riêng nếu áp dụng quy tắc cấm tuyệt đối quyền chéo schema.
 - Admin là role/portal, không có `admin-service`; Review có service và database riêng.
-- Các module dùng chung sở hữu event DTO (`events-common`), Identity REST transport (`common-client`), pagination DTO (`api-common`), outbox/RabbitMQ publisher (`outbox-common`) và JWT helpers (`security-common`). Profile/Notification vẫn có wrapper Identity riêng vì semantics lỗi khác nhau; `RsaJwtKeyLoader` và `JwtPrincipalService` không còn bản copy cục bộ.
+- Các module dùng chung được gom thành `common` (chứa events, client, API utilities, outbox/RabbitMQ publisher và JWT helpers). Các service chỉ khai báo dependency cần thiết. `api-gateway`, `backup-service`, `identity-service` không có `spring-rabbit` trong classpath.
 - Cây source rút gọn nằm trong [README gốc](../README.md); ownership và ranh giới module nằm trong [ARCHITECTURE](./ARCHITECTURE.md).
 
 ## Đã triển khai

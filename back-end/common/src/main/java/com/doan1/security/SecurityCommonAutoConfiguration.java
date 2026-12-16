@@ -6,5 +6,9 @@ import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@Import(JwtPrincipalService.class)
+@Import({
+  JwtPrincipalService.class,
+  RequiresRoleInterceptor.class,
+  SecurityCommonWebMvcConfigurer.class
+})
 public class SecurityCommonAutoConfiguration {}
