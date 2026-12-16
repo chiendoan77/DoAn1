@@ -106,8 +106,7 @@ class BackupControllerTests {
 
   @Test
   void previewsOnlySupportedSchemas() throws Exception {
-    when(backups.previewPrimaryRestore(
-            any(), any(), any(), any()))
+    when(backups.previewPrimaryRestore(any(), any(), any(), any()))
         .thenReturn(Map.of("previewId", "preview-1", "database", "doan1_booking"));
 
     mockMvc

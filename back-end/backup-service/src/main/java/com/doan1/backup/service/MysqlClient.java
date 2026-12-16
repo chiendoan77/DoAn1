@@ -63,8 +63,7 @@ public class MysqlClient {
   public void dumpRecoveryDatabase(String database, Path output) {
     BackupProperties.Recovery recovery = properties.recovery();
     run(
-        dumpCommand(
-            recovery.mysqlHost(), recovery.mysqlPort(), "root", database),
+        dumpCommand(recovery.mysqlHost(), recovery.mysqlPort(), "root", database),
         recovery.mysqlRootPassword(),
         null,
         output,
@@ -158,38 +157,34 @@ public class MysqlClient {
 
   public SchemaSnapshot primarySchemaSnapshot(String database) {
     BackupProperties.Mysql mysql = properties.mysql();
-    return schemaSnapshot(
-        mysql.host(), mysql.port(), mysql.username(), mysql.password(), database);
+    return schemaSnapshot(mysql.host(), mysql.port(), mysql.username(), mysql.password(), database);
   }
 
   public SchemaSnapshot recoverySchemaSnapshot(String database) {
     BackupProperties.Recovery recovery = properties.recovery();
     return schemaSnapshot(
-        recovery.mysqlHost(),
-        recovery.mysqlPort(),
-        "root",
-        recovery.mysqlRootPassword(),
-        database);
+        recovery.mysqlHost(), recovery.mysqlPort(), "root", recovery.mysqlRootPassword(), database);
   }
 
   private SchemaSnapshot schemaSnapshot(
       String host, int port, String username, String password, String database) {
     String escapedDatabase = database.replace("'", "''");
     boolean exists =
-        "1".equals(
-            run(
-                    mysqlCommand(
-                        host,
-                        port,
-                        username,
-                        "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='"
-                            + escapedDatabase
-                            + "'"),
-                    password,
-                    null,
-                    null,
-                    Duration.ofSeconds(30))
-                .trim());
+        "1"
+            .equals(
+                run(
+                        mysqlCommand(
+                            host,
+                            port,
+                            username,
+                            "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='"
+                                + escapedDatabase
+                                + "'"),
+                        password,
+                        null,
+                        null,
+                        Duration.ofSeconds(30))
+                    .trim());
     if (!exists) {
       return new SchemaSnapshot(false, Map.of());
     }

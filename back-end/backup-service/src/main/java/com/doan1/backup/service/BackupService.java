@@ -178,7 +178,9 @@ public class BackupService {
     preview.put("primaryExists", primary.exists());
     preview.put("recoveryExists", recovery.exists());
     preview.put("tables", tableDifferences(primary.tableRowCounts(), recovery.tableRowCounts()));
-    preview.put("primaryTotalRows", primary.tableRowCounts().values().stream().mapToLong(Long::longValue).sum());
+    preview.put(
+        "primaryTotalRows",
+        primary.tableRowCounts().values().stream().mapToLong(Long::longValue).sum());
     preview.put(
         "recoveryTotalRows",
         recovery.tableRowCounts().values().stream().mapToLong(Long::longValue).sum());

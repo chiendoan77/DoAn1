@@ -117,17 +117,13 @@ class BackupRestoreServiceTests {
 
     assertEquals(DATABASE, result.get("database"));
     assertEquals(3L, result.get("restoredRows"));
-    verify(mysql)
-        .executePrimaryRestoreSql(
-            "DROP DATABASE IF EXISTS `" + DATABASE + "`");
-    verify(mysql)
-        .replacePrimaryDatabase(eq(DATABASE), any(Path.class));
+    verify(mysql).executePrimaryRestoreSql("DROP DATABASE IF EXISTS `" + DATABASE + "`");
+    verify(mysql).replacePrimaryDatabase(eq(DATABASE), any(Path.class));
   }
 
   private Map<String, Object> preview(Map<String, Long> primaryRows) {
     return Map.of(
-        "primaryTableRowCounts", primaryRows,
-        "recoveryTableRowCounts", Map.of("bookings", 3L));
+        "primaryTableRowCounts", primaryRows, "recoveryTableRowCounts", Map.of("bookings", 3L));
   }
 
   private void writeDumpOnCall(MysqlClient client, boolean recoveryDump) throws IOException {

@@ -178,9 +178,7 @@ final class BackupRestoreService {
       primarySchemaTouched = true;
       mysql.executePrimaryRestoreSql("DROP DATABASE IF EXISTS `" + database + "`");
       mysql.executePrimaryRestoreSql(
-          "CREATE DATABASE `"
-              + database
-              + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+          "CREATE DATABASE `" + database + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
       mysql.replacePrimaryDatabase(database, replacementPath);
 
       MysqlClient.SchemaSnapshot restored = mysql.primarySchemaSnapshot(database);
@@ -226,7 +224,8 @@ final class BackupRestoreService {
           throw unrecovered;
         }
       }
-      throw BackupService.propagate("Could not restore schema to the primary MySQL instance.", exception);
+      throw BackupService.propagate(
+          "Could not restore schema to the primary MySQL instance.", exception);
     } finally {
       BackupService.deleteAfterFailure(replacementPath);
       if (!preserveRollback) {
@@ -236,9 +235,7 @@ final class BackupRestoreService {
   }
 
   private void verifyPreviewCounts(
-      Map<?, ?> preview,
-      MysqlClient.SchemaSnapshot primary,
-      MysqlClient.SchemaSnapshot recovery) {
+      Map<?, ?> preview, MysqlClient.SchemaSnapshot primary, MysqlClient.SchemaSnapshot recovery) {
     if (!primary.tableRowCounts().equals(previewRowCounts(preview, "primaryTableRowCounts"))
         || !recovery.tableRowCounts().equals(previewRowCounts(preview, "recoveryTableRowCounts"))) {
       throw new IllegalStateException(
