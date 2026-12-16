@@ -14,14 +14,8 @@
     <dependencies>
         <dependency>
             <groupId>com.doan1</groupId>
-            <artifactId>security-common</artifactId>
+            <artifactId>common</artifactId>
             <version>${project.version}</version>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-web</artifactId>
-                </exclusion>
-            </exclusions>
         </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
