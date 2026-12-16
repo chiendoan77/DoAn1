@@ -1,6 +1,7 @@
 package com.doan1.profile.service;
 
 import com.doan1.api.PageResponse;
+import com.doan1.api.PaginationUtils;
 import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.dto.request.ProviderCategoryDecisionRequest;
@@ -100,7 +101,7 @@ public class ProviderCategoryService {
       ProviderCategoryStatus status, int page, int size) {
     Page<CategoryRequestResponse> result =
         providers.findCategoryRequests(
-            status, PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100))));
+            status, PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)));
     return new PageResponse<>(
         result.getContent(),
         result.getTotalElements(),

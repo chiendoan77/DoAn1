@@ -2,6 +2,7 @@ package com.doan1.notification.event;
 
 import com.doan1.events.BookingCancelledEvent;
 import com.doan1.notification.service.NotificationService;
+import com.doan1.security.Roles;
 import java.util.UUID;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
@@ -16,9 +17,9 @@ public class BookingCancelledConsumer {
 
   @RabbitListener(queues = "notifications.booking.cancelled")
   public void receive(BookingCancelledEvent event) {
-    boolean cancelledByCustomer = "CUSTOMER".equalsIgnoreCase(event.cancelledByRole());
+    boolean cancelledByCustomer = Roles.CUSTOMER.equalsIgnoreCase(event.cancelledByRole());
     UUID recipientId = cancelledByCustomer ? event.providerAccountId() : event.customerAccountId();
-    String recipientRole = cancelledByCustomer ? "PROVIDER" : "CUSTOMER";
+    String recipientRole = cancelledByCustomer ? Roles.PROVIDER : Roles.CUSTOMER;
     String who = cancelledByCustomer ? "Khách hàng" : "Nhà cung cấp";
     String reasonText =
         event.reason() != null && !event.reason().isBlank() ? " Lý do: " + event.reason() : "";

@@ -1,9 +1,11 @@
 package com.doan1.notification.service;
 
+import com.doan1.api.PaginationUtils;
 import com.doan1.notification.channel.NotificationChannel;
 import com.doan1.notification.dto.NotificationResponse;
 import com.doan1.notification.entity.Notification;
 import com.doan1.notification.repository.NotificationRepository;
+import com.doan1.security.Roles;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -33,7 +35,9 @@ public class NotificationService {
   @Transactional(readOnly = true)
   public List<NotificationResponse> forUser(UUID accountId, int page, int size) {
     return notifications
-        .findByRecipientIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size))
+        .findByRecipientIdOrderByCreatedAtDesc(
+            accountId,
+            PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)))
         .getContent()
         .stream()
         .map(NotificationService::toResponse)
@@ -48,7 +52,9 @@ public class NotificationService {
   @Transactional(readOnly = true)
   public List<NotificationResponse> forAdmin(int page, int size) {
     return notifications
-        .findByRecipientRoleOrderByCreatedAtDesc("ADMIN", PageRequest.of(page, size))
+        .findByRecipientRoleOrderByCreatedAtDesc(
+            Roles.ADMIN,
+            PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)))
         .getContent()
         .stream()
         .map(NotificationService::toResponse)

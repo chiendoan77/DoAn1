@@ -1,6 +1,7 @@
 package com.doan1.profile.service;
 
 import com.doan1.api.PageResponse;
+import com.doan1.api.PaginationUtils;
 import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
@@ -70,7 +71,8 @@ public class ProviderProfileService {
             ProviderCategoryStatus.APPROVED,
             ProviderStatus.APPROVED,
             PageRequest.of(
-                Math.max(0, page), Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE))));
+                PaginationUtils.safePage(page),
+                Math.min(PaginationUtils.safeSize(limit), MAX_PROVIDER_PAGE_SIZE)));
     return new PageResponse<>(
         result.getContent().stream().map(ProfileMapper::toResponse).toList(),
         result.getTotalElements(),
@@ -109,8 +111,8 @@ public class ProviderProfileService {
             minRating,
             ProviderStatus.APPROVED,
             PageRequest.of(
-                Math.max(0, page),
-                Math.max(1, Math.min(limit, MAX_PROVIDER_PAGE_SIZE)),
+                PaginationUtils.safePage(page),
+                Math.min(PaginationUtils.safeSize(limit), MAX_PROVIDER_PAGE_SIZE),
                 providerSort));
     return new PageResponse<>(
         result.getContent().stream().map(ProfileMapper::toResponse).toList(),
@@ -234,8 +236,8 @@ public class ProviderProfileService {
     Page<ProviderProfile> result =
         providers.findAll(
             PageRequest.of(
-                Math.max(0, page),
-                Math.max(1, Math.min(size, 100)),
+                PaginationUtils.safePage(page),
+                PaginationUtils.safeSize(size),
                 Sort.by("fullName").ascending()));
     List<AdminProviderResponse> content =
         result.getContent().stream()

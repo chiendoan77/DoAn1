@@ -21,21 +21,21 @@
             <scope>provided</scope>
         </dependency>
 
-        <!-- Spring Web / Context (optional so gateway/backup don't inherit full web starter unless needed, but security/client use web) -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-            <optional>true</optional>
-        </dependency>
+<!-- spring-web provides the interceptor/HTTP contracts; spring-boot-autoconfigure
+         provides @ConditionalOnWebApplication; spring-boot-starter-web is NOT inherited
+         (gateway/backup exclude it, domain services declare their own starters) -->
         <dependency>
             <groupId>org.springframework</groupId>
-            <artifactId>spring-context</artifactId>
-            <optional>true</optional>
+            <artifactId>spring-web</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
-            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <scope>provided</scope>
         </dependency>
 
         <!-- RabbitMQ / Outbox (optional) -->

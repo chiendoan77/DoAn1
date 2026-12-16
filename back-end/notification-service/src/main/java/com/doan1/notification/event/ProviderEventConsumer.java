@@ -2,6 +2,7 @@ package com.doan1.notification.event;
 
 import com.doan1.events.ProviderDecisionEvent;
 import com.doan1.notification.service.NotificationService;
+import com.doan1.security.Roles;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
@@ -34,7 +35,7 @@ public class ProviderEventConsumer {
     notificationService.saveBookingNotification(
         event.eventId(),
         event.identityAccountId(),
-        "PROVIDER",
+        Roles.PROVIDER,
         event.eventType(),
         event.providerProfileId(),
         event.categoryId() == null ? "PROFILE" : "PROVIDER_CATEGORY",

@@ -2,6 +2,7 @@ package com.doan1.notification.event;
 
 import com.doan1.events.BookingCompletedEvent;
 import com.doan1.notification.service.NotificationService;
+import com.doan1.security.Roles;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -21,12 +22,12 @@ public class BookingCompletedConsumer {
     saveFor(
         event,
         event.customerAccountId(),
-        "CUSTOMER",
+        Roles.CUSTOMER,
         "Lịch hẹn với " + event.providerName() + " đã hoàn tất.");
     saveFor(
         event,
         event.providerAccountId(),
-        "PROVIDER",
+        Roles.PROVIDER,
         "Lịch hẹn với " + event.customerName() + " đã hoàn tất.");
   }
 

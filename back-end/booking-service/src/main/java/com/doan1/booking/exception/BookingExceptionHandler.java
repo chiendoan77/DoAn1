@@ -1,5 +1,7 @@
 package com.doan1.booking.exception;
 
+import com.doan1.api.ErrorCode;
+import com.doan1.api.ProblemDetails;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -30,8 +32,10 @@ public class BookingExceptionHandler {
                     (first, second) -> first,
                     LinkedHashMap::new));
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đặt lịch.");
+        ProblemDetails.of(
+            HttpStatus.BAD_REQUEST,
+            "Vui lòng kiểm tra lại thông tin đặt lịch.",
+            ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }
@@ -42,7 +46,8 @@ public class BookingExceptionHandler {
         exception.getReason() == null
             ? "Yêu cầu đặt lịch không thành công."
             : exception.getReason();
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatusCode(), detail);
+    ProblemDetail problem =
+        ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 
@@ -50,16 +55,20 @@ public class BookingExceptionHandler {
   public ResponseEntity<ProblemDetail> concurrentUpdate(
       OptimisticLockingFailureException exception) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.CONFLICT, "Lịch hẹn đã được cập nhật bởi yêu cầu khác. Vui lòng tải lại.");
+        ProblemDetails.of(
+            HttpStatus.CONFLICT,
+            "Lịch hẹn đã được cập nhật bởi yêu cầu khác. Vui lòng tải lại.",
+            ErrorCode.CONFLICT);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 
   @ExceptionHandler(DataIntegrityViolationException.class)
   public ResponseEntity<ProblemDetail> duplicateBooking(DataIntegrityViolationException exception) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.CONFLICT, "Yêu cầu đặt lịch trùng hoặc dữ liệu không hợp lệ.");
+        ProblemDetails.of(
+            HttpStatus.CONFLICT,
+            "Yêu cầu đặt lịch trùng hoặc dữ liệu không hợp lệ.",
+            ErrorCode.BOOKING_SLOT_TAKEN);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 }

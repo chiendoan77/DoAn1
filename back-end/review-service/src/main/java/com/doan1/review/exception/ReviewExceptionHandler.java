@@ -1,5 +1,7 @@
 package com.doan1.review.exception;
 
+import com.doan1.api.ErrorCode;
+import com.doan1.api.ProblemDetails;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -16,9 +18,10 @@ public class ReviewExceptionHandler {
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<ProblemDetail> handleResponseStatus(ResponseStatusException exception) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
+        ProblemDetails.of(
             exception.getStatusCode(),
-            exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason());
+            exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason(),
+            ErrorCode.CONFLICT);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 
@@ -29,15 +32,17 @@ public class ReviewExceptionHandler {
             .map(e -> e.getField() + ": " + e.getDefaultMessage())
             .collect(Collectors.joining("; "));
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, detail);
+        ProblemDetails.of(HttpStatus.UNPROCESSABLE_ENTITY, detail, ErrorCode.VALIDATION_FAILED);
     return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(problem);
   }
 
   @ExceptionHandler(DataIntegrityViolationException.class)
   public ResponseEntity<ProblemDetail> handleDataIntegrity() {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.CONFLICT, "Đánh giá đã tồn tại hoặc vi phạm ràng buộc dữ liệu.");
+        ProblemDetails.of(
+            HttpStatus.CONFLICT,
+            "Đánh giá đã tồn tại hoặc vi phạm ràng buộc dữ liệu.",
+            ErrorCode.CONFLICT);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 }

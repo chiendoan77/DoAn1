@@ -1,5 +1,6 @@
 package com.doan1.review.service;
 
+import com.doan1.api.PaginationUtils;
 import com.doan1.events.ReviewSubmittedEvent;
 import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.ReviewEligibility;
@@ -10,6 +11,7 @@ import com.doan1.review.entity.ReviewOutboxEvent;
 import com.doan1.review.repository.ReviewAdminAuditLogRepository;
 import com.doan1.review.repository.ReviewOutboxEventRepository;
 import com.doan1.review.repository.ReviewRepository;
+import com.doan1.security.Roles;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -45,7 +47,7 @@ public class ReviewService {
   @Transactional
   public ReviewResponse add(
       UUID reviewerId, String reviewerRole, UUID bookingId, int rating, String comment) {
-    if (!"CUSTOMER".equals(reviewerRole) && !"PROVIDER".equals(reviewerRole)) {
+    if (!Roles.CUSTOMER.equals(reviewerRole) && !Roles.PROVIDER.equals(reviewerRole)) {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN, "Vai trò này không thể gửi đánh giá.");
     }
@@ -149,7 +151,9 @@ public class ReviewService {
   @Transactional(readOnly = true)
   public List<ReviewResponse> targetReviews(UUID targetId, int page, int size) {
     return reviews
-        .findByTargetIdAndHiddenFalseOrderByCreatedAtDesc(targetId, PageRequest.of(page, size))
+        .findByTargetIdAndHiddenFalseOrderByCreatedAtDesc(
+            targetId,
+            PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)))
         .getContent()
         .stream()
         .map(ReviewService::response)
@@ -158,7 +162,11 @@ public class ReviewService {
 
   @Transactional(readOnly = true)
   public List<ReviewResponse> adminReviews(int page, int size) {
-    return reviews.findAllByOrderByCreatedAtDesc(PageRequest.of(page, size)).getContent().stream()
+    return reviews
+        .findAllByOrderByCreatedAtDesc(
+            PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)))
+        .getContent()
+        .stream()
         .map(ReviewService::response)
         .toList();
   }
@@ -171,7 +179,9 @@ public class ReviewService {
   @Transactional(readOnly = true)
   public List<ReviewResponse> mine(UUID accountId, int page, int size) {
     return reviews
-        .findByReviewerAccountIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size))
+        .findByReviewerAccountIdOrderByCreatedAtDesc(
+            accountId,
+            PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)))
         .getContent()
         .stream()
         .map(ReviewService::response)

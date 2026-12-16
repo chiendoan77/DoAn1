@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Chuẩn hóa role constants và pagination backend
+
+- Thay role literals trong backend bằng `Roles.*`, áp dụng `PaginationUtils` cho page/size đầu vào và thêm reflection tests bảo vệ các endpoint `/admin/` bằng role ADMIN.
+- Cập nhật quy ước phân trang trong tài liệu API; Catalog tiếp tục trả HTTP 400 cho page/size ngoài giới hạn.
+
 ## 2026-12-16 — Chuẩn hóa báo cáo bảo mật và CI badges
 
 - Thêm chính sách báo cáo lỗ hổng ở root với phạm vi hỗ trợ rõ ràng; thêm badge Backend CI và Frontend/Docker CI vào README.
