@@ -32,8 +32,7 @@ public class ReviewExceptionHandler {
             .map(e -> e.getField() + ": " + e.getDefaultMessage())
             .collect(Collectors.joining("; "));
     ProblemDetail problem =
-        ProblemDetails.of(
-            HttpStatus.UNPROCESSABLE_ENTITY, detail, ErrorCode.VALIDATION_FAILED);
+        ProblemDetails.of(HttpStatus.UNPROCESSABLE_ENTITY, detail, ErrorCode.VALIDATION_FAILED);
     return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(problem);
   }
 

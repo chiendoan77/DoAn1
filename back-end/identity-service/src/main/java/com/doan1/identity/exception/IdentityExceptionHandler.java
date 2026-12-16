@@ -32,7 +32,9 @@ public class IdentityExceptionHandler {
                     LinkedHashMap::new));
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đã nhập.", ErrorCode.VALIDATION_FAILED);
+            HttpStatus.BAD_REQUEST,
+            "Vui lòng kiểm tra lại thông tin đã nhập.",
+            ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }
@@ -41,7 +43,8 @@ public class IdentityExceptionHandler {
   public ResponseEntity<ProblemDetail> requestFailure(ResponseStatusException exception) {
     String detail =
         exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason();
-    ProblemDetail problem = ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
+    ProblemDetail problem =
+        ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 

@@ -33,7 +33,9 @@ public class BookingExceptionHandler {
                     LinkedHashMap::new));
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đặt lịch.", ErrorCode.VALIDATION_FAILED);
+            HttpStatus.BAD_REQUEST,
+            "Vui lòng kiểm tra lại thông tin đặt lịch.",
+            ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }
@@ -44,7 +46,8 @@ public class BookingExceptionHandler {
         exception.getReason() == null
             ? "Yêu cầu đặt lịch không thành công."
             : exception.getReason();
-    ProblemDetail problem = ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
+    ProblemDetail problem =
+        ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 
@@ -53,7 +56,9 @@ public class BookingExceptionHandler {
       OptimisticLockingFailureException exception) {
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.CONFLICT, "Lịch hẹn đã được cập nhật bởi yêu cầu khác. Vui lòng tải lại.", ErrorCode.CONFLICT);
+            HttpStatus.CONFLICT,
+            "Lịch hẹn đã được cập nhật bởi yêu cầu khác. Vui lòng tải lại.",
+            ErrorCode.CONFLICT);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 
@@ -61,7 +66,9 @@ public class BookingExceptionHandler {
   public ResponseEntity<ProblemDetail> duplicateBooking(DataIntegrityViolationException exception) {
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.CONFLICT, "Yêu cầu đặt lịch trùng hoặc dữ liệu không hợp lệ.", ErrorCode.BOOKING_SLOT_TAKEN);
+            HttpStatus.CONFLICT,
+            "Yêu cầu đặt lịch trùng hoặc dữ liệu không hợp lệ.",
+            ErrorCode.BOOKING_SLOT_TAKEN);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 }

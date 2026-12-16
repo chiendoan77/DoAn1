@@ -20,7 +20,9 @@ public class ProfileExceptionHandler {
   public ResponseEntity<ProblemDetail> uploadTooLarge(MaxUploadSizeExceededException exception) {
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh không được vượt quá 5 MB.", ErrorCode.VALIDATION_FAILED);
+            HttpStatus.PAYLOAD_TOO_LARGE,
+            "Ảnh không được vượt quá 5 MB.",
+            ErrorCode.VALIDATION_FAILED);
     return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
   }
 
@@ -39,7 +41,9 @@ public class ProfileExceptionHandler {
                     LinkedHashMap::new));
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin.", ErrorCode.VALIDATION_FAILED);
+            HttpStatus.BAD_REQUEST,
+            "Vui lòng kiểm tra lại thông tin.",
+            ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }

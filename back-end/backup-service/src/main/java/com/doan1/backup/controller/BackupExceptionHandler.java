@@ -2,7 +2,6 @@ package com.doan1.backup.controller;
 
 import com.doan1.api.ErrorCode;
 import com.doan1.api.ProblemDetails;
-import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -30,13 +29,18 @@ public class BackupExceptionHandler {
   public ResponseEntity<ProblemDetail> invalidRequest(IllegalArgumentException exception) {
     String detail =
         exception.getMessage() == null ? "Yêu cầu không hợp lệ." : exception.getMessage();
-    return ResponseEntity.badRequest().body(ProblemDetails.of(HttpStatus.BAD_REQUEST, detail, ErrorCode.VALIDATION_FAILED));
+    return ResponseEntity.badRequest()
+        .body(ProblemDetails.of(HttpStatus.BAD_REQUEST, detail, ErrorCode.VALIDATION_FAILED));
   }
 
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ProblemDetail> failure(Exception exception) {
     LOGGER.error("Backup API request failed", exception);
     return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-        .body(ProblemDetails.of(HttpStatus.SERVICE_UNAVAILABLE, "Không thể hoàn tất thao tác backup lúc này.", ErrorCode.UPSTREAM_UNAVAILABLE));
+        .body(
+            ProblemDetails.of(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Không thể hoàn tất thao tác backup lúc này.",
+                ErrorCode.UPSTREAM_UNAVAILABLE));
   }
 }

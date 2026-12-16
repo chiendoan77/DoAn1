@@ -32,7 +32,9 @@ public class CatalogExceptionHandler {
                     LinkedHashMap::new));
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin gói dịch vụ.", ErrorCode.VALIDATION_FAILED);
+            HttpStatus.BAD_REQUEST,
+            "Vui lòng kiểm tra lại thông tin gói dịch vụ.",
+            ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }
@@ -44,7 +46,9 @@ public class CatalogExceptionHandler {
   public ResponseEntity<ProblemDetail> concurrentOrInvalidWrite() {
     ProblemDetail problem =
         ProblemDetails.of(
-            HttpStatus.CONFLICT, "The package changed concurrently or violates a data constraint.", ErrorCode.CONFLICT);
+            HttpStatus.CONFLICT,
+            "The package changed concurrently or violates a data constraint.",
+            ErrorCode.CONFLICT);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 }
