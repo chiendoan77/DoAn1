@@ -1,5 +1,6 @@
 package com.doan1.booking.controller;
 
+import com.doan1.api.PaginationUtils;
 import com.doan1.booking.dto.request.CreateBookingRequest;
 import com.doan1.booking.dto.request.UpdateBookingStatusRequest;
 import com.doan1.booking.dto.response.AdminBookingReviewContext;
@@ -46,8 +47,8 @@ public class BookingController {
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
     JwtPrincipalService.Principal principal = principals.authenticate(request);
-    int safeSize = Math.min(Math.max(size, 1), 100);
-    int safePage = Math.max(page, 0);
+    int safeSize = PaginationUtils.safeSize(size);
+    int safePage = PaginationUtils.safePage(page);
     return bookings.history(principal.accountId(), principal.role(), safePage, safeSize);
   }
 
@@ -79,8 +80,8 @@ public class BookingController {
       @RequestParam(required = false) com.doan1.booking.enums.BookingStatus status,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    int safeSize = Math.min(Math.max(size, 1), 100);
-    int safePage = Math.max(page, 0);
+    int safeSize = PaginationUtils.safeSize(size);
+    int safePage = PaginationUtils.safePage(page);
     return bookings.adminBookings(status, safePage, safeSize);
   }
 

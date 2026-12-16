@@ -2,6 +2,7 @@ package com.doan1.api;
 
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 
 public final class ProblemDetails {
@@ -16,8 +17,19 @@ public final class ProblemDetails {
     return problem;
   }
 
+  public static ProblemDetail of(HttpStatusCode status, String detail, ErrorCode code) {
+    return of(HttpStatus.valueOf(status.value()), detail, code);
+  }
+
   public static ProblemDetail of(HttpStatus status, ErrorCode code) {
     return of(status, defaultDetail(status), code);
+  }
+
+  public static ProblemDetail of(HttpStatusCode status, ErrorCode code) {
+    return of(
+        HttpStatus.valueOf(status.value()),
+        defaultDetail(HttpStatus.valueOf(status.value())),
+        code);
   }
 
   public static String defaultDetail(HttpStatus status) {

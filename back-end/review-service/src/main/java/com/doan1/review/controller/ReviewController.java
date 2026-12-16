@@ -1,5 +1,6 @@
 package com.doan1.review.controller;
 
+import com.doan1.api.PaginationUtils;
 import com.doan1.review.dto.ReviewRequest;
 import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.service.ReviewService;
@@ -61,8 +62,8 @@ public class ReviewController {
       @PathVariable java.util.UUID targetId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    int safeSize = Math.min(Math.max(size, 1), 100);
-    int safePage = Math.max(page, 0);
+    int safeSize = PaginationUtils.safeSize(size);
+    int safePage = PaginationUtils.safePage(page);
     return reviews.targetReviews(targetId, safePage, safeSize);
   }
 
@@ -72,8 +73,8 @@ public class ReviewController {
       HttpServletRequest request,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    int safeSize = Math.min(Math.max(size, 1), 100);
-    int safePage = Math.max(page, 0);
+    int safeSize = PaginationUtils.safeSize(size);
+    int safePage = PaginationUtils.safePage(page);
     return reviews.adminReviews(safePage, safeSize);
   }
 
@@ -82,8 +83,8 @@ public class ReviewController {
       HttpServletRequest request,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    int safeSize = Math.min(Math.max(size, 1), 100);
-    int safePage = Math.max(page, 0);
+    int safeSize = PaginationUtils.safeSize(size);
+    int safePage = PaginationUtils.safePage(page);
     return reviews.mine(principals.authenticate(request).accountId(), safePage, safeSize);
   }
 

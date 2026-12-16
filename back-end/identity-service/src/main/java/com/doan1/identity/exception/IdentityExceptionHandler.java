@@ -1,5 +1,7 @@
 package com.doan1.identity.exception;
 
+import com.doan1.api.ErrorCode;
+import com.doan1.api.ProblemDetails;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,8 +31,8 @@ public class IdentityExceptionHandler {
                     (first, second) -> first,
                     LinkedHashMap::new));
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đã nhập.");
+        ProblemDetails.of(
+            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đã nhập.", ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }
@@ -39,15 +41,17 @@ public class IdentityExceptionHandler {
   public ResponseEntity<ProblemDetail> requestFailure(ResponseStatusException exception) {
     String detail =
         exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason();
-    ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatusCode(), detail);
+    ProblemDetail problem = ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 
   @ExceptionHandler(DataIntegrityViolationException.class)
   public ResponseEntity<ProblemDetail> duplicateIdentity() {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.CONFLICT, "Email, số điện thoại hoặc tên đăng nhập đã được sử dụng.");
+        ProblemDetails.of(
+            HttpStatus.CONFLICT,
+            "Email, số điện thoại hoặc tên đăng nhập đã được sử dụng.",
+            ErrorCode.DUPLICATE_IDENTITY);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
   }
 }

@@ -1,5 +1,6 @@
 package com.doan1.booking.service;
 
+import com.doan1.api.PaginationUtils;
 import com.doan1.booking.client.CatalogClient;
 import com.doan1.booking.client.ProfileClient;
 import com.doan1.booking.dto.request.CreateBookingRequest;
@@ -17,6 +18,7 @@ import com.doan1.booking.repository.BookingOutboxEventRepository;
 import com.doan1.booking.repository.BookingRepository;
 import com.doan1.events.BookingCancelledEvent;
 import com.doan1.events.BookingCompletedEvent;
+import com.doan1.security.Roles;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -129,16 +131,20 @@ public class BookingServiceImpl implements BookingService {
   @Override
   @Transactional(readOnly = true)
   public List<BookingResponse> history(UUID accountId, String role, int page, int size) {
-    if ("CUSTOMER".equals(role)) {
+    int safePage = PaginationUtils.safePage(page);
+    int safeSize = PaginationUtils.safeSize(size);
+    if (Roles.CUSTOMER.equals(role)) {
       return BookingMapper.toResponses(
           bookings
-              .findByCustomerAccountIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size))
+              .findByCustomerAccountIdOrderByCreatedAtDesc(
+                  accountId, PageRequest.of(safePage, safeSize))
               .getContent());
     }
-    if ("PROVIDER".equals(role)) {
+    if (Roles.PROVIDER.equals(role)) {
       return BookingMapper.toResponses(
           bookings
-              .findByProviderAccountIdOrderByCreatedAtDesc(accountId, PageRequest.of(page, size))
+              .findByProviderAccountIdOrderByCreatedAtDesc(
+                  accountId, PageRequest.of(safePage, safeSize))
               .getContent());
     }
     throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xem lịch sử này.");
@@ -147,7 +153,8 @@ public class BookingServiceImpl implements BookingService {
   @Override
   @Transactional(readOnly = true)
   public List<BookingResponse> adminBookings(BookingStatus status, int page, int size) {
-    PageRequest pageRequest = PageRequest.of(page, size);
+    PageRequest pageRequest =
+        PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size));
     if (status != null) {
       return BookingMapper.toResponses(
           bookings.findByStatusOrderByCreatedAtDesc(status, pageRequest).getContent());
@@ -252,7 +259,7 @@ public class BookingServiceImpl implements BookingService {
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy lịch hẹn."));
     boolean isCustomer = booking.getCustomerAccountId().equals(callerAccountId);
     boolean isProvider = booking.getProviderAccountId().equals(callerAccountId);
-    boolean isAdmin = "ADMIN".equals(callerRole);
+    boolean isAdmin = Roles.ADMIN.equals(callerRole);
     if (!isCustomer && !isProvider && !isAdmin) {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN, "Bạn không có quyền hủy lịch hẹn này.");
@@ -267,7 +274,7 @@ public class BookingServiceImpl implements BookingService {
     booking.setStatus(BookingStatus.CANCELLED);
     booking.setCancelReason(reason != null && !reason.isBlank() ? reason.trim() : null);
 
-    String cancelledBy = isCustomer ? "CUSTOMER" : isProvider ? "PROVIDER" : "ADMIN";
+    String cancelledBy = isCustomer ? Roles.CUSTOMER : isProvider ? Roles.PROVIDER : Roles.ADMIN;
     writeCancelledEvent(booking, cancelledBy, booking.getCancelReason());
     return BookingMapper.toResponse(booking);
   }
@@ -326,13 +333,13 @@ public class BookingServiceImpl implements BookingService {
     if (booking.getStatus() != BookingStatus.COMPLETED) {
       return new ReviewEligibilityResponse(false, null, null);
     }
-    if ("CUSTOMER".equals(reviewerRole)
+    if (Roles.CUSTOMER.equals(reviewerRole)
         && booking.getCustomerAccountId().equals(reviewerAccountId)) {
-      return new ReviewEligibilityResponse(true, booking.getProviderProfileId(), "PROVIDER");
+      return new ReviewEligibilityResponse(true, booking.getProviderProfileId(), Roles.PROVIDER);
     }
-    if ("PROVIDER".equals(reviewerRole)
+    if (Roles.PROVIDER.equals(reviewerRole)
         && booking.getProviderAccountId().equals(reviewerAccountId)) {
-      return new ReviewEligibilityResponse(true, booking.getCustomerAccountId(), "CUSTOMER");
+      return new ReviewEligibilityResponse(true, booking.getCustomerAccountId(), Roles.CUSTOMER);
     }
     return new ReviewEligibilityResponse(false, null, null);
   }

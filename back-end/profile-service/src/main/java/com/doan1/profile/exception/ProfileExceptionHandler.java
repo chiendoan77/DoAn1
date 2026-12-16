@@ -1,5 +1,7 @@
 package com.doan1.profile.exception;
 
+import com.doan1.api.ErrorCode;
+import com.doan1.api.ProblemDetails;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -17,8 +19,8 @@ public class ProfileExceptionHandler {
   @ExceptionHandler(MaxUploadSizeExceededException.class)
   public ResponseEntity<ProblemDetail> uploadTooLarge(MaxUploadSizeExceededException exception) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh không được vượt quá 5 MB.");
+        ProblemDetails.of(
+            HttpStatus.PAYLOAD_TOO_LARGE, "Ảnh không được vượt quá 5 MB.", ErrorCode.VALIDATION_FAILED);
     return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
   }
 
@@ -36,8 +38,8 @@ public class ProfileExceptionHandler {
                     (first, second) -> first,
                     LinkedHashMap::new));
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin.");
+        ProblemDetails.of(
+            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin.", ErrorCode.VALIDATION_FAILED);
     problem.setProperty("errors", errors);
     return ResponseEntity.badRequest().body(problem);
   }
@@ -45,9 +47,10 @@ public class ProfileExceptionHandler {
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<ProblemDetail> failure(ResponseStatusException exception) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
+        ProblemDetails.of(
             exception.getStatusCode(),
-            exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason());
+            exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason(),
+            ErrorCode.CONFLICT);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 }

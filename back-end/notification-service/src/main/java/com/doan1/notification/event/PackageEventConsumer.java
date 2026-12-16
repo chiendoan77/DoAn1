@@ -2,6 +2,7 @@ package com.doan1.notification.event;
 
 import com.doan1.events.PackageEvent;
 import com.doan1.notification.service.NotificationService;
+import com.doan1.security.Roles;
 import java.util.UUID;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
@@ -20,7 +21,7 @@ public class PackageEventConsumer {
     boolean admin =
         "PackageSubmitted".equals(event.eventType())
             || "PackageResubmitted".equals(event.eventType());
-    String role = admin ? "ADMIN" : "PROVIDER";
+    String role = admin ? Roles.ADMIN : Roles.PROVIDER;
     String message =
         switch (event.eventType()) {
           case "PackageSubmitted" -> "Có gói dịch vụ mới cần kiểm duyệt.";
