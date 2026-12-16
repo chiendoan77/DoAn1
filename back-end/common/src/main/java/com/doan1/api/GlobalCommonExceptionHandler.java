@@ -11,6 +11,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
@@ -43,6 +44,15 @@ public class GlobalCommonExceptionHandler {
             status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase());
     ErrorCode code = mapStatusToCode(status);
     problem.setProperty("code", code.name());
+    return problem;
+  }
+
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ProblemDetail handleNoResourceFound(
+      NoResourceFoundException ex, HttpServletRequest request) {
+    ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên.");
+    problem.setProperty("code", ErrorCode.NOT_FOUND.name());
     return problem;
   }
 
