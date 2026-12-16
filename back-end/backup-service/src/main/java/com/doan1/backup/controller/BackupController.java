@@ -2,6 +2,8 @@ package com.doan1.backup.controller;
 
 import com.doan1.backup.service.BackupService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@RequiresRole(Roles.ADMIN)
 public class BackupController {
   private final BackupService backups;
   private final JwtPrincipalService principals;
@@ -29,32 +32,29 @@ public class BackupController {
 
   @GetMapping({"/api/admin/backups/status", "/status"})
   public Map<String, Object> status(HttpServletRequest request) {
-    requireAdmin(request);
     return backups.status();
   }
 
   @GetMapping({"/api/admin/backups", "/backups"})
   public Map<String, Object> backups(HttpServletRequest request) {
-    requireAdmin(request);
     return Map.of("content", backups.listBackups());
   }
 
   @GetMapping({"/api/admin/backups/binlogs", "/binlogs"})
   public Map<String, Object> binlogs(HttpServletRequest request) {
-    requireAdmin(request);
     return Map.of("content", backups.listBinlogs());
   }
 
   @PostMapping({"/api/admin/backups", "/backups"})
   public ResponseEntity<Map<String, Object>> createBackup(HttpServletRequest request) {
-    String actor = requireAdmin(request);
+    String actor = principals.current(request).accountId().toString();
     return ResponseEntity.accepted().body(backups.startFullBackup(actor));
   }
 
   @PostMapping({"/api/admin/backups/restore", "/restore"})
   public ResponseEntity<Map<String, Object>> restore(
       HttpServletRequest request, @RequestBody RestoreRequest input) {
-    String actor = requireAdmin(request);
+    String actor = principals.current(request).accountId().toString();
     if (!Boolean.TRUE.equals(input.confirmed())
         || !("recovery".equalsIgnoreCase(input.target() == null ? "recovery" : input.target()))) {
       throw new ResponseStatusException(
@@ -68,10 +68,6 @@ public class BackupController {
     }
     return ResponseEntity.accepted()
         .body(backups.startRestore(actor, input.backupId().trim(), input.targetTime().trim()));
-  }
-
-  private String requireAdmin(HttpServletRequest request) {
-    return principals.requireRole(request, "ADMIN").accountId().toString();
   }
 
   public record RestoreRequest(

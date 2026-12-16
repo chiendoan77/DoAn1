@@ -4,6 +4,8 @@ import com.doan1.review.dto.ReviewRequest;
 import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.service.ReviewService;
 import com.doan1.security.JwtPrincipalService;
+import com.doan1.security.RequiresRole;
+import com.doan1.security.Roles;
 import com.doan1.security.ServiceApiKeyValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -45,11 +47,12 @@ public class ReviewController {
   }
 
   @PatchMapping("/api/admin/reviews/{reviewId}/moderation")
+  @RequiresRole(Roles.ADMIN)
   public ReviewResponse moderate(
       HttpServletRequest request,
       @PathVariable java.util.UUID reviewId,
       @Valid @RequestBody com.doan1.review.dto.ModerateReviewRequest input) {
-    var admin = principals.requireRole(request, "ADMIN");
+    var admin = principals.current(request);
     return reviews.moderate(admin.accountId(), reviewId, input.hidden(), input.reason());
   }
 
@@ -64,11 +67,11 @@ public class ReviewController {
   }
 
   @GetMapping("/api/admin/reviews")
+  @RequiresRole(Roles.ADMIN)
   public List<ReviewResponse> adminReviews(
       HttpServletRequest request,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    principals.requireRole(request, "ADMIN");
     int safeSize = Math.min(Math.max(size, 1), 100);
     int safePage = Math.max(page, 0);
     return reviews.adminReviews(safePage, safeSize);

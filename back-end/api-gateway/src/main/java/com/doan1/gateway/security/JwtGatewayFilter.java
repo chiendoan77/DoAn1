@@ -1,5 +1,6 @@
 package com.doan1.gateway.security;
 
+import com.doan1.security.Roles;
 import com.doan1.security.RsaJwtKeyLoader;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -72,9 +73,9 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
 
   private static boolean hasRequiredRole(String path, String role) {
     if (role == null) return false;
-    if (path.startsWith("/api/admin/")) return "ADMIN".equals(role);
-    if (path.startsWith("/api/provider/")) return "PROVIDER".equals(role);
-    if (path.startsWith("/api/customer/")) return "CUSTOMER".equals(role);
+    if (path.startsWith("/api/admin/")) return Roles.ADMIN.equals(role);
+    if (path.startsWith("/api/provider/")) return Roles.PROVIDER.equals(role);
+    if (path.startsWith("/api/customer/")) return Roles.CUSTOMER.equals(role);
     return true;
   }
 
