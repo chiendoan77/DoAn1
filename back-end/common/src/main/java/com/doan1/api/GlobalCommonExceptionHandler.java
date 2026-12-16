@@ -24,11 +24,13 @@ public class GlobalCommonExceptionHandler {
   private static final Logger log = LoggerFactory.getLogger(GlobalCommonExceptionHandler.class);
 
   @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ProblemDetail handleValidation(MethodArgumentNotValidException ex, WebRequest request) {
+  public ResponseEntity<Object> handleValidation(
+      MethodArgumentNotValidException ex, WebRequest request) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.BAD_REQUEST, "Vui lòng kiểm tra lại thông tin đã nhập.");
-    problem.setProperty("code", ErrorCode.VALIDATION_FAILED.name());
+        ProblemDetails.of(
+            HttpStatus.BAD_REQUEST,
+            "Vui lòng kiểm tra lại thông tin đã nhập.",
+            ErrorCode.VALIDATION_FAILED);
     Map<String, String> errors =
         ex.getBindingResult().getFieldErrors().stream()
             .collect(
@@ -38,7 +40,7 @@ public class GlobalCommonExceptionHandler {
                         err.getDefaultMessage() != null ? err.getDefaultMessage() : "Invalid value",
                     (existing, replacement) -> existing));
     problem.setProperty("errors", errors);
-    return problem;
+    return ResponseEntity.badRequest().body(problem);
   }
 
   @ExceptionHandler(ResponseStatusException.class)
@@ -57,8 +59,7 @@ public class GlobalCommonExceptionHandler {
   public ResponseEntity<Object> handleNoResourceFound(
       NoResourceFoundException ex, HttpServletRequest request) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên.");
-    problem.setProperty("code", ErrorCode.NOT_FOUND.name());
+        ProblemDetails.of(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên.", ErrorCode.NOT_FOUND);
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
   }
 
@@ -66,9 +67,10 @@ public class GlobalCommonExceptionHandler {
   public ResponseEntity<Object> handleGeneric(Exception ex, HttpServletRequest request) {
     log.error("Unhandled exception processing request: {}", request.getRequestURI(), ex);
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi nội bộ hệ thống.");
-    problem.setProperty("code", ErrorCode.INTERNAL_ERROR.name());
+        ProblemDetails.of(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "Đã xảy ra lỗi nội bộ hệ thống.",
+            ErrorCode.INTERNAL_ERROR);
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
   }
 
