@@ -472,6 +472,7 @@ services:
     environment:
       SERVER_PORT: "8090"
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BACKUP_STATE_DIR: /var/lib/backup-worker
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
@@ -497,6 +498,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/actuator/health"]
       interval: 30s
