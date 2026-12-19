@@ -12,102 +12,102 @@
   @apply border border-border bg-surface text-text-secondary;
 }
 
-.style1 {
+.pageRoot {
   @apply min-h-screen bg-bg;
 }
 
-.style2 {
+.sectionBlock {
   @apply mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14;
 }
 
-.style3 {
+.supportingText {
   @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-500;
 }
 
-.style4 {
+.pageTitle {
   @apply mt-2 text-3xl font-semibold text-brand-700;
 }
 
-.style5 {
+.supportingTextPrimary {
   @apply mt-2 text-sm text-muted;
 }
 
-.style6 {
+.container {
   @apply mt-5 flex gap-2;
 }
 
-.style7 {
+.supportingTextSecondary {
   @apply mt-5 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
 }
 
-.style8 {
+.supportingTextTertiary {
   @apply mt-8 text-sm text-muted;
 }
 
-.style9 {
+.supportingTextCompact {
   @apply mt-8 rounded-3xl border border-dashed border-border-strong bg-surface p-8 text-center text-sm text-muted;
 }
 
-.style10 {
+.containerPrimary {
   @apply mt-8 space-y-4;
 }
 
-.style11 {
+.card {
   @apply rounded-3xl border border-border bg-surface p-5 sm:p-6;
 }
 
-.style12 {
+.containerSecondary {
   @apply flex flex-col justify-between gap-3 sm:flex-row;
 }
 
-.style13 {
+.supportingTextMuted {
   @apply text-xs font-semibold uppercase tracking-wide text-brand-500;
 }
 
-.style14 {
+.sectionTitle {
   @apply mt-1 text-xl font-semibold text-brand-700;
 }
 
-.style15 {
+.inlineLabel {
   @apply h-fit rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-text-secondary;
 }
 
-.style16 {
+.supportingTextWide {
   @apply mt-3 text-sm leading-6 text-muted;
 }
 
-.style17 {
+.supportingTextNarrow {
   @apply mt-2 text-sm font-semibold text-brand-600;
 }
 
-.style18 {
+.containerTertiary {
   @apply mt-4 flex flex-wrap gap-2;
 }
 
-.style19 {
+.actionButton {
   @apply rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white;
 }
 
-.style20 {
+.containerCompact {
   @apply min-w-52 rounded-full border border-border px-4 py-2 text-sm;
 }
 
-.style21 {
+.actionButtonPrimary {
   @apply rounded-full border border-danger bg-danger px-4 py-2 text-sm font-semibold text-white hover:border-danger-700 hover:bg-danger-700;
 }
 
-.style22 {
+.actionButtonSecondary {
   @apply rounded-full border border-border px-4 py-2 text-sm font-semibold text-text-secondary;
 }
 
-.style23 {
+.orderedList {
   @apply mt-4 space-y-2 border-l-2 border-border pl-4;
 }
 
-.style24 {
+.listItem {
   @apply text-xs leading-5 text-muted;
 }
 
-.style25 {
+.inlineLabelPrimary {
   @apply font-semibold text-text-secondary;
 }

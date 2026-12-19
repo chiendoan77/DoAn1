@@ -1,34 +1,34 @@
 @reference "../../app/globals.css";
 
-.style1 {
+.pageRoot {
   @apply min-h-screen bg-bg;
 }
 
-.style2 {
+.sectionBlock {
   @apply mx-auto max-w-[1600px] px-4 py-8 sm:px-6 sm:py-10;
 }
 
-.style3 {
+.actionLink {
   @apply text-sm font-semibold text-brand-600 hover:underline;
 }
 
-.style4 {
+.supportingText {
   @apply mt-6 text-xs font-bold uppercase tracking-[0.18em] text-brand-500;
 }
 
-.style5 {
+.pageTitle {
   @apply mt-2 text-3xl font-semibold text-brand-700;
 }
 
-.style6 {
+.supportingTextPrimary {
   @apply mt-2 text-sm text-muted;
 }
 
-.style7 {
+.supportingTextSecondary {
   @apply mt-6 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
 }
 
-.style8 {
+.sectionBlockPrimary {
   @apply min-w-0 rounded-3xl border border-border bg-surface p-5 sm:p-7;
 }
 
@@ -36,102 +36,102 @@
   @apply mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)];
 }
 
-.style9 {
+.sectionTitle {
   @apply text-lg font-semibold text-brand-700;
 }
 
-.style10 {
+.form {
   @apply mt-5 grid gap-4 sm:grid-cols-2;
 }
 
-.style11 {
+.fieldLabel {
   @apply text-sm font-medium text-text-secondary;
 }
 
-.style12 {
+.selectInput {
   @apply mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3;
 }
 
-.style13 {
+.fieldLabelPrimary {
   @apply text-sm font-medium text-text-secondary sm:col-span-2;
 }
 
-.style14 {
+.textArea {
   @apply mt-2 w-full resize-y rounded-xl border border-border bg-surface px-4 py-3;
 }
 
-.style15 {
+.container {
   @apply flex flex-wrap gap-3 sm:col-span-2;
 }
 
-.style16 {
+.actionButton {
   @apply rounded-full bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60;
 }
 
-.style17 {
+.actionButtonPrimary {
   @apply rounded-full border border-border px-6 py-3 text-sm font-semibold text-muted transition-colors hover:bg-bg;
 }
 
-.style18 {
+.sectionBlockSecondary {
   @apply min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto;
 }
 
-.style19 {
+.sectionTitlePrimary {
   @apply text-xl font-semibold text-brand-700;
 }
 
-.style20 {
+.supportingTextTertiary {
   @apply mt-5 text-sm text-muted;
 }
 
-.style21 {
+.supportingTextCompact {
   @apply mt-5 rounded-2xl border border-dashed border-border-strong bg-surface p-7 text-center text-sm text-muted;
 }
 
-.style22 {
+.containerPrimary {
   @apply mt-5 space-y-4;
 }
 
-.style23 {
+.card {
   @apply rounded-3xl border border-border bg-surface p-5 sm:p-6;
 }
 
-.style24 {
+.containerSecondary {
   @apply flex flex-col justify-between gap-3 sm:flex-row;
 }
 
-.style25 {
+.supportingTextMuted {
   @apply text-xs font-semibold uppercase tracking-wide text-brand-500;
 }
 
-.style26 {
+.cardTitle {
   @apply mt-1 text-lg font-semibold text-brand-700;
 }
 
-.style27 {
+.inlineLabel {
   @apply h-fit rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-text-secondary;
 }
 
-.style28 {
+.supportingTextWide {
   @apply mt-2 text-sm font-semibold text-brand-600;
 }
 
-.style29 {
+.supportingTextNarrow {
   @apply mt-3 rounded-xl bg-danger-bg p-3 text-sm text-danger;
 }
 
-.style30 {
+.containerTertiary {
   @apply mt-4 flex flex-wrap gap-2;
 }
 
-.style31 {
+.actionButtonSecondary {
   @apply rounded-full border border-border px-4 py-2 text-sm font-semibold text-text-secondary;
 }
 
-.style32 {
+.actionButtonTertiary {
   @apply rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white;
 }
 
-.style33 {
+.actionButtonCompact {
   @apply rounded-full border border-danger bg-danger px-4 py-2 text-sm font-semibold text-white hover:border-danger-700 hover:bg-danger-700;
 }

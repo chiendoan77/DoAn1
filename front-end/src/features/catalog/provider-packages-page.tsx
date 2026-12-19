@@ -168,16 +168,16 @@ export function ProviderPackagesPage() {
   }
 
   return (
-    <main id="main-content" className={styles.style1}>
+    <main id="main-content" className={styles.pageRoot}>
       <SiteHeader />
-      <section id="content-start" tabIndex={-1} className={styles.style2}>
-        <Link className={styles.style3} href="/history"><ArrowLeft className="mr-1 inline h-4 w-4" /> Quay lại tài khoản</Link>
-        <p className={styles.style4}>Catalog</p>
-        <h1 className={styles.style5}>Gói dịch vụ của tôi</h1>
-        <p className={styles.style6}>Gói mới và mọi thay đổi nội dung cần được Admin duyệt trước khi công khai.</p>
-        {error && <p role="alert" className={styles.style7}>{error}</p>}
+      <section id="content-start" tabIndex={-1} className={styles.sectionBlock}>
+        <Link className={styles.actionLink} href="/history"><ArrowLeft className="mr-1 inline h-4 w-4" /> Quay lại tài khoản</Link>
+        <p className={styles.supportingText}>Catalog</p>
+        <h1 className={styles.pageTitle}>Gói dịch vụ của tôi</h1>
+        <p className={styles.supportingTextPrimary}>Gói mới và mọi thay đổi nội dung cần được Admin duyệt trước khi công khai.</p>
+        {error && <p role="alert" className={styles.supportingTextSecondary}>{error}</p>}
         {!loading && (!providerProfile || providerProfile.status !== "APPROVED") && (
-          <p role="status" className={styles.style7}>
+          <p role="status" className={styles.supportingTextSecondary}>
             {providerProfile
               ? "Hồ sơ nhà cung cấp đang chờ Admin duyệt. Số điện thoại hiển thị trên gói sẽ lấy từ hồ sơ đã được duyệt."
               : "Bạn chưa có hồ sơ nhà cung cấp hoặc hồ sơ chưa có số điện thoại. Hãy hoàn tất hồ sơ trước khi tạo gói."}{" "}
@@ -186,28 +186,28 @@ export function ProviderPackagesPage() {
         )}
 
         <div className={styles.workspace}>
-          <section className={styles.style8}>
-            <h2 className={styles.style9}>{editing ? "Cập nhật gói" : "Tạo gói mới"}</h2>
-            <form className={styles.style10} onSubmit={(event) => void save(event)}>
-            <label className={styles.style11}>
+          <section className={styles.sectionBlockPrimary}>
+            <h2 className={styles.sectionTitle}>{editing ? "Cập nhật gói" : "Tạo gói mới"}</h2>
+            <form className={styles.form} onSubmit={(event) => void save(event)}>
+            <label className={styles.fieldLabel}>
               Danh mục
-              <select required value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })} className={styles.style12}>
+              <select required value={form.categoryId} onChange={(event) => setForm({ ...form, categoryId: event.target.value })} className={styles.selectInput}>
                 {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
               </select>
             </label>
-            <label className={styles.style11}>
+            <label className={styles.fieldLabel}>
               Tên gói
-              <input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={styles.style12} />
+              <input required maxLength={120} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} className={styles.selectInput} />
             </label>
-            <label className={styles.style11}>
+            <label className={styles.fieldLabel}>
               Giá cố định (VND)
-              <input required min="1" max={9999999999} step="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className={styles.style12} />
+              <input required min="1" max={9999999999} step="1" type="number" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} className={styles.selectInput} />
             </label>
-            <label className={styles.style11}>
+            <label className={styles.fieldLabel}>
               Thời lượng (phút)
-              <input required min="1" max={1440} step="1" type="number" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} className={styles.style12} />
+              <input required min="1" max={1440} step="1" type="number" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} className={styles.selectInput} />
             </label>
-            <label className={styles.style13}>
+            <label className={styles.fieldLabelPrimary}>
               Số điện thoại hiển thị trên gói
               <input
                 type="tel"
@@ -215,18 +215,18 @@ export function ProviderPackagesPage() {
                 aria-label="Số điện thoại hiển thị trên gói"
                 aria-describedby="provider-phone-hint"
                 value={providerPhone}
-                className={styles.style12}
+                className={styles.selectInput}
               />
-              <span id="provider-phone-hint" className={styles.style6}>
+              <span id="provider-phone-hint" className={styles.supportingTextPrimary}>
                 Ưu tiên số trong hồ sơ; nếu hồ sơ chưa có thì dùng số điện thoại đã đăng ký. Muốn đổi số liên hệ, cập nhật tại{" "}
                 <Link href="/provider-dashboard/profile">hồ sơ nhà cung cấp</Link>.
               </span>
             </label>
-            <label className={styles.style13}>
+            <label className={styles.fieldLabelPrimary}>
               Mô tả
-              <textarea required maxLength={1000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className={styles.style14} />
+              <textarea required maxLength={1000} rows={4} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className={styles.textArea} />
             </label>
-            <div className={styles.style15}>
+            <div className={styles.container}>
               <button
                 disabled={
                   saving ||
@@ -235,42 +235,42 @@ export function ProviderPackagesPage() {
                   !providerPhone ||
                   ((!editing || editing.status === "APPROVED") && providerProfile.status !== "APPROVED")
                 }
-                className={styles.style16}
+                className={styles.actionButton}
               >
                 {saving ? "Đang lưu…" : editing ? "Lưu thay đổi" : "Tạo bản nháp"}
               </button>
-              {editing && <button type="button" onClick={resetForm} className={styles.style17}>Hủy sửa</button>}
+              {editing && <button type="button" onClick={resetForm} className={styles.actionButtonPrimary}>Hủy sửa</button>}
             </div>
             </form>
           </section>
 
-          <section className={styles.style18} aria-labelledby="provider-package-list-title">
-            <h2 id="provider-package-list-title" className={styles.style19}>Danh sách gói</h2>
-            {loading ? <p className={styles.style20}>Đang tải…</p> : packages.length === 0 ? (
-              <p className={styles.style21}>Bạn chưa tạo gói dịch vụ nào.</p>
+          <section className={styles.sectionBlockSecondary} aria-labelledby="provider-package-list-title">
+            <h2 id="provider-package-list-title" className={styles.sectionTitlePrimary}>Danh sách gói</h2>
+            {loading ? <p className={styles.supportingTextTertiary}>Đang tải…</p> : packages.length === 0 ? (
+              <p className={styles.supportingTextCompact}>Bạn chưa tạo gói dịch vụ nào.</p>
             ) : (
-              <div className={styles.style22}>
+              <div className={styles.containerPrimary}>
                 {packages.map((servicePackage) => (
-                  <article key={servicePackage.id} className={styles.style23}>
-                    <div className={styles.style24}>
+                  <article key={servicePackage.id} className={styles.card}>
+                    <div className={styles.containerSecondary}>
                       <div>
-                        <p className={styles.style25}>{categories.find((category) => category.id === servicePackage.categoryId)?.name ?? servicePackage.categoryId}</p>
-                        <h3 className={styles.style26}>{servicePackage.name}</h3>
+                        <p className={styles.supportingTextMuted}>{categories.find((category) => category.id === servicePackage.categoryId)?.name ?? servicePackage.categoryId}</p>
+                        <h3 className={styles.cardTitle}>{servicePackage.name}</h3>
                       </div>
-                      <span className={styles.style27}>{statusLabels[servicePackage.status]}</span>
+                      <span className={styles.inlineLabel}>{statusLabels[servicePackage.status]}</span>
                     </div>
-                    <p className={styles.style6}>{servicePackage.description}</p>
-                    <p className={styles.style28}>{new Intl.NumberFormat("vi-VN").format(servicePackage.price)} ₫ · {servicePackage.durationMinutes} phút</p>
-                    {servicePackage.status === "REJECTED" && servicePackage.rejectionReason && <p className={styles.style29}>Lý do từ chối: {servicePackage.rejectionReason}</p>}
-                    <div className={styles.style30}>
+                    <p className={styles.supportingTextPrimary}>{servicePackage.description}</p>
+                    <p className={styles.supportingTextWide}>{new Intl.NumberFormat("vi-VN").format(servicePackage.price)} ₫ · {servicePackage.durationMinutes} phút</p>
+                    {servicePackage.status === "REJECTED" && servicePackage.rejectionReason && <p className={styles.supportingTextNarrow}>Lý do từ chối: {servicePackage.rejectionReason}</p>}
+                    <div className={styles.containerTertiary}>
                       {servicePackage.status !== "PENDING_APPROVAL" && servicePackage.status !== "INACTIVE" && (
-                        <button type="button" onClick={() => startEdit(servicePackage)} className={styles.style31}>Chỉnh sửa</button>
+                        <button type="button" onClick={() => startEdit(servicePackage)} className={styles.actionButtonSecondary}>Chỉnh sửa</button>
                       )}
                       {(servicePackage.status === "DRAFT" || servicePackage.status === "REJECTED") && (
-                        <button type="button" onClick={() => void submitForApproval(servicePackage)} className={styles.style32}>Gửi duyệt</button>
+                        <button type="button" onClick={() => void submitForApproval(servicePackage)} className={styles.actionButtonTertiary}>Gửi duyệt</button>
                       )}
                       {servicePackage.status !== "INACTIVE" && (
-                        <button type="button" onClick={() => setArchivePackage(servicePackage)} className={styles.style33}>Ngừng hoạt động</button>
+                        <button type="button" onClick={() => setArchivePackage(servicePackage)} className={styles.actionButtonCompact}>Ngừng hoạt động</button>
                       )}
                     </div>
                   </article>

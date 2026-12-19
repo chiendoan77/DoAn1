@@ -1,9 +1,9 @@
 @reference "./globals.css";
 
-.style1 {
+.documentRoot {
   @apply h-full antialiased;
 }
 
-.style2 {
+.pageBody {
   @apply flex min-h-full flex-col;
 }

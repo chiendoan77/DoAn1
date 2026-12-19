@@ -149,50 +149,50 @@ export function AdminPackagesPage() {
   }
 
   return (
-    <main id="main-content" className={styles.style1}>
+    <main id="main-content" className={styles.pageRoot}>
       <SiteHeader />
-      <section id="content-start" tabIndex={-1} className={styles.style2}>
-        <p className={styles.style3}>Catalog · Admin</p>
-        <h1 className={styles.style4}>Kiểm duyệt gói dịch vụ</h1>
-        <p className={styles.style5}>Chỉ gói được duyệt mới hiển thị công khai cho khách hàng.</p>
-        <div className={styles.style6}>
+      <section id="content-start" tabIndex={-1} className={styles.sectionBlock}>
+        <p className={styles.supportingText}>Catalog · Admin</p>
+        <h1 className={styles.pageTitle}>Kiểm duyệt gói dịch vụ</h1>
+        <p className={styles.supportingTextPrimary}>Chỉ gói được duyệt mới hiển thị công khai cho khách hàng.</p>
+        <div className={styles.container}>
           <button onClick={() => setAllPackages(false)} aria-pressed={!allPackages} className={`${styles.filterButton} ${!allPackages ? styles.filterButtonActive : styles.filterButtonInactive}`}>Chờ duyệt</button>
           <button onClick={() => setAllPackages(true)} aria-pressed={allPackages} className={`${styles.filterButton} ${allPackages ? styles.filterButtonActive : styles.filterButtonInactive}`}>Tất cả</button>
         </div>
         <div className="mt-4">
           <AdminSearch id="admin-package-search" label="Tìm gói dịch vụ trong danh sách" value={search} onChange={setSearch} />
         </div>
-        {error && <p role="alert" className={styles.style7}>{error}</p>}
-        {loading ? <p className={styles.style8}>Đang tải…</p> : filteredPackages.length === 0 ? (
-          <p className={styles.style9}>{packages.length ? "Không tìm thấy gói phù hợp với từ khóa." : "Không có gói dịch vụ cần hiển thị."}</p>
+        {error && <p role="alert" className={styles.supportingTextSecondary}>{error}</p>}
+        {loading ? <p className={styles.supportingTextTertiary}>Đang tải…</p> : filteredPackages.length === 0 ? (
+          <p className={styles.supportingTextCompact}>{packages.length ? "Không tìm thấy gói phù hợp với từ khóa." : "Không có gói dịch vụ cần hiển thị."}</p>
         ) : (
-          <div className={styles.style10}>
+          <div className={styles.containerPrimary}>
             {filteredPackages.map((servicePackage) => (
-              <article key={servicePackage.id} className={styles.style11}>
-                <div className={styles.style12}>
+              <article key={servicePackage.id} className={styles.card}>
+                <div className={styles.containerSecondary}>
                   <div>
-                    <p className={styles.style13}>Gói dịch vụ đã đăng ký</p>
-                    <h2 className={styles.style14}>{servicePackage.name}</h2>
+                    <p className={styles.supportingTextMuted}>Gói dịch vụ đã đăng ký</p>
+                    <h2 className={styles.sectionTitle}>{servicePackage.name}</h2>
                   </div>
-                  <span className={styles.style15}>{statusLabels[servicePackage.status]}</span>
+                  <span className={styles.inlineLabel}>{statusLabels[servicePackage.status]}</span>
                 </div>
-                <p className={styles.style16}>{servicePackage.description}</p>
-                <p className={styles.style17}>{new Intl.NumberFormat("vi-VN").format(servicePackage.price)} ₫ · {servicePackage.durationMinutes} phút · {servicePackage.providerPhone}</p>
-                <div className={styles.style18}>
+                <p className={styles.supportingTextWide}>{servicePackage.description}</p>
+                <p className={styles.supportingTextNarrow}>{new Intl.NumberFormat("vi-VN").format(servicePackage.price)} ₫ · {servicePackage.durationMinutes} phút · {servicePackage.providerPhone}</p>
+                <div className={styles.containerTertiary}>
                   {servicePackage.status === "PENDING_APPROVAL" && (
                     <>
-                      <button onClick={() => setApprovePackage(servicePackage)} className={styles.style19}>Duyệt</button>
-                      <button onClick={() => setRejectPackage(servicePackage)} className={styles.style21}>Từ chối</button>
+                      <button onClick={() => setApprovePackage(servicePackage)} className={styles.actionButton}>Duyệt</button>
+                      <button onClick={() => setRejectPackage(servicePackage)} className={styles.actionButtonPrimary}>Từ chối</button>
                     </>
                   )}
-                  {servicePackage.status === "APPROVED" && <button onClick={() => setDeactivatePackage(servicePackage)} className={styles.style21}>Ngừng hoạt động</button>}
-                  <button onClick={() => void showHistory(servicePackage)} className={styles.style22}>Lịch sử duyệt</button>
+                  {servicePackage.status === "APPROVED" && <button onClick={() => setDeactivatePackage(servicePackage)} className={styles.actionButtonPrimary}>Ngừng hoạt động</button>}
+                  <button onClick={() => void showHistory(servicePackage)} className={styles.actionButtonSecondary}>Lịch sử duyệt</button>
                 </div>
                 {history[servicePackage.id] && (
-                  <ol className={styles.style23}>
+                  <ol className={styles.orderedList}>
                     {history[servicePackage.id].map((item, index) => (
-                      <li key={item.id ?? `${item.createdAt}-${index}`} className={styles.style24}>
-                        <span className={styles.style25}>{actionLabels[item.action] ?? "Cập nhật"}</span> · {formatDateTime(item.createdAt)}{item.reason ? ` · ${item.reason}` : ""}
+                      <li key={item.id ?? `${item.createdAt}-${index}`} className={styles.listItem}>
+                        <span className={styles.inlineLabelPrimary}>{actionLabels[item.action] ?? "Cập nhật"}</span> · {formatDateTime(item.createdAt)}{item.reason ? ` · ${item.reason}` : ""}
                       </li>
                     ))}
                   </ol>

@@ -1,121 +1,121 @@
 @reference "../../app/globals.css";
 
-.style1 {
+.container {
   @apply relative z-30 border-b border-[#e6e9e2] bg-[#fbfcfa];
 }
 
-.style2 {
+.containerPrimary {
   @apply mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 lg:px-10;
 }
 
-.style3 {
+.containerSecondary {
   @apply flex shrink-0 items-center gap-3;
 }
 
-.style4 {
+.containerTertiary {
   @apply grid size-10 place-items-center rounded-2xl bg-[#1f594a] text-xl text-white;
 }
 
-.style5 {
+.containerCompact {
   @apply text-lg font-bold tracking-tight text-[#173c33];
 }
 
-.style6 {
+.containerMuted {
   @apply flex items-center gap-3 text-sm font-medium text-[#52645e] sm:gap-6;
 }
 
-.style7 {
+.containerWide {
   @apply hidden transition hover:text-[#1f594a] sm:inline;
 }
 
-.style8 {
+.containerNarrow {
   @apply transition hover:text-[#1f594a];
 }
 
-.style9 {
+.containerAlt {
   @apply grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-[#d6ded7] bg-[#e9f1e7] text-base font-bold text-[#214d40] hover:border-[#719071];
 }
 
-.style10 {
+.containerEmphasis {
   @apply size-full object-cover;
 }
 
-.style11 {
+.containerBalanced {
   @apply rounded-full border border-[#d6ded7] px-4 py-2 text-sm font-semibold text-[#214d40] hover:bg-white;
 }
 
-.style12 {
+.containerQuiet {
   @apply absolute right-4 top-full z-40 mt-2 w-[min(94vw,25rem)] rounded-2xl border border-[#dce5dc] bg-[#fffefa] p-5 shadow-xl sm:right-8;
 }
 
-.style13 {
+.containerDense {
   @apply border-b border-dashed border-[#b8c5b7] pb-4 text-center;
 }
 
-.style14 {
+.containerSoft {
   @apply text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
 }
 
-.style15 {
+.containerStrong {
   @apply mt-2 text-xl font-semibold text-[#173c33];
 }
 
-.style16 {
+.containerBalanced {
   @apply mt-1 text-xs text-[#718078];
 }
 
-.style17 {
+.containerQuiet {
   @apply mt-4 space-y-3;
 }
 
-.style18 {
+.containerDense {
   @apply block text-xs font-semibold text-[#52645e];
 }
 
-.style19 {
+.containerSoft {
   @apply mt-1.5 w-full rounded-lg border border-[#dce5dc] bg-white px-3 py-2.5 text-sm text-[#173c33] outline-none focus:border-[#4b7c58];
 }
 
-.style20 {
+.containerStrong {
   @apply text-xs text-[#718078];
 }
 
-.style21 {
+.containerBalanced {
   @apply text-xs text-[#86651f];
 }
 
-.style22 {
+.containerQuiet {
   @apply text-xs text-[#9b3d28];
 }
 
-.style23 {
+.containerDense {
   @apply text-xs text-[#28583d];
 }
 
-.style24 {
+.containerSoft {
   @apply flex items-center justify-between border-t border-dashed border-[#b8c5b7] pt-3;
 }
 
-.style25 {
+.containerStrong {
   @apply text-[11px] text-[#87938c];
 }
 
-.style26 {
+.containerBalanced {
   @apply rounded-full bg-[#1f594a] px-4 py-2 text-xs font-semibold text-white hover:bg-[#18483b] disabled:opacity-60;
 }
 
-.style27 {
+.containerQuiet {
   @apply mt-4 space-y-2 text-sm text-[#52645e];
 }
 
-.style28 {
+.containerDense {
   @apply font-semibold;
 }
 
-.style29 {
+.containerSoft {
   @apply text-xs leading-5 text-[#718078];
 }
 
-.style30 {
+.containerStrong {
   @apply mt-3 w-full rounded-full border border-[#d6ded7] px-4 py-2.5 text-sm font-semibold text-[#214d40] hover:bg-white;
 }
