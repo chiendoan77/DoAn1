@@ -40,6 +40,8 @@ Test tạo provider và package được duyệt qua API sở hữu tương ứn
 
 ## Coverage
 
+Bản chạy clean backend ngày 2026-12-19 đạt 155 tests, `BUILD SUCCESS` trên reactor. Frontend Vitest đạt 110 tests, lint và typecheck pass sau khi gỡ UI restore primary và đổi tên CSS module.
+
 JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; CI lưu báo cáo cùng Surefire reports dưới dạng artifact. Reactor hiện tại gồm module `common` và 8 service/gateway. Gate yêu cầu kiểm thử đầy đủ qua `mvn clean test`.
 
 ## Coverage cần có

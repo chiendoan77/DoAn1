@@ -27,8 +27,6 @@ R2_REGION=auto
 RECOVERY_MYSQL_ROOT_PASSWORD=change_me_recovery_password
 MYSQL_BACKUP_USERNAME=doan1_backup
 MYSQL_BACKUP_PASSWORD=<strong-random-password>
-MYSQL_RESTORE_USERNAME=doan1_restore
-MYSQL_RESTORE_PASSWORD=<different-strong-random-password>
 ```
 
 Không commit `.env`. Bucket không public. Khóa R2 chính cần quyền list/read metadata và put object, không cần quyền delete. Hai khóa `R2_RESTORE_*` tùy chọn để cấp quyền read-only riêng cho luồng restore; nếu bỏ trống, service dùng khóa chính.
@@ -49,14 +47,7 @@ GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_review.* TO 'doan1_backup'@'%';
 
 Với user backup đã được tạo trước đó trên volume hiện có, thu hẹp quyền bằng `REVOKE SELECT, SHOW VIEW, TRIGGER, EVENT ON *.* FROM 'doan1_backup'@'%';` trước khi áp dụng các grant ở trên.
 
-`MYSQL_RESTORE_USERNAME` là tài khoản vận hành riêng, được cấp toàn quyền trên sáu schema ứng dụng để thay thế schema được chọn; không dùng tài khoản root cho `backup-service`. Script `004-create-restore-user.sh` tự chạy với datadir mới. Với volume MySQL đã tồn tại, sau khi thêm hai biến trên vào `.env`, chạy script một lần:
-
-```powershell
-docker compose up -d mysql backup-service
-docker compose exec -T mysql bash /docker-entrypoint-initdb.d/004-create-restore-user.sh
-```
-
-Giữ nguyên các volume hiện có. Nếu `MYSQL_RESTORE_PASSWORD` để trống thì script bỏ qua và thao tác restore vào MySQL chính bị từ chối.
+Backup và PITR không cấu hình tài khoản restore riêng. `backup-service` chỉ phục hồi dữ liệu đã chọn sang MySQL recovery độc lập; restore trực tiếp schema sang MySQL chính không được hỗ trợ.
 
 ## Cấu trúc object
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-19 — Chất lượng API và gỡ restore MySQL chính
+
+- Chuẩn hóa error response với RFC 7807: giữ `status`, `detail`, `errors` và bổ sung `code`; thêm mã cho 405/413/415/406 và gắn mã nghiệp vụ vào các tình huống thực tế.
+- Gỡ toàn bộ restore schema trực tiếp sang MySQL chính khỏi backend, UI, Compose và tài liệu. PITR sang recovery instance được giữ nguyên.
+- Dọn số test trước/sau sẽ được cập nhật từ output Maven/Vitest cuối lần chạy.
+- Thay 6 test authorization cố định bằng test quét `RequestMappingHandlerMapping`; thêm notification; test nội bộ kiểm `/internal/**`.
+- Đổi 294 CSS module declarations khỏi tên `styleN` sang tên camelCase mô tả vai trò, giữ nguyên tập thuộc tính CSS.
+
 ## 2026-12-16 — PITR schema restore về MySQL chính
 
 - Thêm preview so sánh row count theo bảng giữa recovery và MySQL chính, sau đó cho Admin phục hồi riêng một schema với xác nhận dừng ghi dữ liệu.

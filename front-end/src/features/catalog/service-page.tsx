@@ -138,31 +138,31 @@ export function ServicePage({ category }: Props) {
   }
 
   return (
-    <main id="main-content" className={styles.style1}>
+    <main id="main-content" className={styles.pageRoot}>
       <SiteHeader />
-      <section id="content-start" tabIndex={-1} className={styles.style2}>
-        <div className={styles.style3}>
-          <Link href="/" className={styles.style4}><ArrowLeft className="mr-1 inline h-4 w-4" /> Trang chủ</Link>
-          <div className={styles.style5}>
+      <section id="content-start" tabIndex={-1} className={styles.sectionBlock}>
+        <div className={styles.container}>
+          <Link href="/" className={styles.actionLink}><ArrowLeft className="mr-1 inline h-4 w-4" /> Trang chủ</Link>
+          <div className={styles.containerPrimary}>
             <div>
-              <p className={styles.style6}>Dịch vụ Nhà Tốt</p>
-              <h1 className={styles.style7}>{category.name}</h1>
-              <p className={styles.style8}>{category.description} Chọn nhà cung cấp hoặc gói dịch vụ, rồi chọn thời gian hẹn.</p>
+              <p className={styles.supportingText}>Dịch vụ Nhà Tốt</p>
+              <h1 className={styles.pageTitle}>{category.name}</h1>
+              <p className={styles.supportingTextPrimary}>{category.description} Chọn nhà cung cấp hoặc gói dịch vụ, rồi chọn thời gian hẹn.</p>
             </div>
-            <span className={styles.style9} aria-hidden="true">
+            <span className={styles.inlineLabel} aria-hidden="true">
               <CategoryIcon icon={category.icon} />
             </span>
           </div>
         </div>
       </section>
 
-      <section className={styles.style10}>
-        <div className={styles.style11}>
+      <section className={styles.sectionBlockPrimary}>
+        <div className={styles.containerSecondary}>
           <div>
-            <p className={styles.style6}>Nhà cung cấp</p>
-            <h2 className={styles.style12}>{category.name} gần bạn</h2>
+            <p className={styles.supportingText}>Nhà cung cấp</p>
+            <h2 className={styles.sectionTitle}>{category.name} gần bạn</h2>
           </div>
-          <p className={styles.style13}>Hồ sơ đã duyệt, ưu tiên đánh giá cao.</p>
+          <p className={styles.supportingTextSecondary}>Hồ sơ đã duyệt, ưu tiên đánh giá cao.</p>
         </div>
 
         <div className={styles.toolbar}>
@@ -190,27 +190,27 @@ export function ServicePage({ category }: Props) {
         </div>
 
         {loadingProviders ? (
-          <p className={styles.style14}>Đang tìm nhà cung cấp…</p>
+          <p className={styles.supportingTextTertiary}>Đang tìm nhà cung cấp…</p>
         ) : providerError ? (
-          <p role="alert" className={styles.style15}>{providerError}</p>
+          <p role="alert" className={styles.supportingTextCompact}>{providerError}</p>
         ) : providers.length === 0 ? (
-          <p className={styles.style16}>Chưa có nhà cung cấp được duyệt trong danh mục này.</p>
+          <p className={styles.supportingTextMuted}>Chưa có nhà cung cấp được duyệt trong danh mục này.</p>
         ) : (
-          <div className={styles.style17}>
+          <div className={styles.containerTertiary}>
             {providers.map((provider) => (
-              <article key={provider.id} className={styles.style18}>
+              <article key={provider.id} className={styles.card}>
                 <div className={styles.thumbnail}>
-                  <img className={styles.style19} src={provider.imageUrl} alt={`Hình ảnh ${provider.fullName}`} loading="lazy" />
+                  <img className={styles.image} src={provider.imageUrl} alt={`Hình ảnh ${provider.fullName}`} loading="lazy" />
                 </div>
-                <div className={styles.style20}>
+                <div className={styles.containerCompact}>
                   <div className={styles.cardHeader}>
-                    <h3 className={styles.style22}>{provider.fullName}</h3>
+                    <h3 className={styles.cardTitle}>{provider.fullName}</h3>
                     <span className={styles.ratingPill} aria-label={`Đánh giá ${provider.rating} trên 5 sao`}>★ {provider.rating.toFixed(1)}</span>
                   </div>
-                  <p className={styles.style24}>{provider.reviewCount} đánh giá{provider.demoData ? " · hồ sơ mẫu" : ""}</p>
-                  <p className={styles.style25}><span className={styles.pinIcon} aria-hidden="true"><MapPin /></span> {provider.address}</p>
-                  <p className={styles.style26}>{provider.description}</p>
-                  <button type="button" className={styles.style27} onClick={async () => {
+                  <p className={styles.supportingTextWide}>{provider.reviewCount} đánh giá{provider.demoData ? " · hồ sơ mẫu" : ""}</p>
+                  <p className={styles.supportingTextNarrow}><span className={styles.pinIcon} aria-hidden="true"><MapPin /></span> {provider.address}</p>
+                  <p className={styles.supportingTextAlt}>{provider.description}</p>
+                  <button type="button" className={styles.actionButton} onClick={async () => {
                     setSelectedProvider(provider);
                     setSelectedPackage(null);
                     setBookingError("");
@@ -228,10 +228,10 @@ export function ServicePage({ category }: Props) {
           </div>
         )}
         {providerTotalPages > 1 && (
-          <nav className={styles.style54} aria-label="Phân trang nhà cung cấp">
+          <nav className={styles.navigation} aria-label="Phân trang nhà cung cấp">
             <button
               type="button"
-              className={styles.style55}
+              className={styles.actionButtonTertiary}
               disabled={loadingProviders || providerPage === 0}
               onClick={() => setProviderPage((current) => current - 1)}
             >
@@ -240,7 +240,7 @@ export function ServicePage({ category }: Props) {
             <span>Trang {providerPage + 1} / {providerTotalPages}</span>
             <button
               type="button"
-              className={styles.style55}
+              className={styles.actionButtonTertiary}
               disabled={loadingProviders || providerPage + 1 >= providerTotalPages}
               onClick={() => setProviderPage((current) => current + 1)}
             >
@@ -249,76 +249,76 @@ export function ServicePage({ category }: Props) {
           </nav>
         )}
 
-        <div className={styles.style28}>
+        <div className={styles.containerNarrow}>
           <div>
-            <p className={styles.style6}>Gói dịch vụ đã duyệt</p>
-            <h2 className={styles.style12}>{category.name} theo gói</h2>
+            <p className={styles.supportingText}>Gói dịch vụ đã duyệt</p>
+            <h2 className={styles.sectionTitle}>{category.name} theo gói</h2>
           </div>
           {loadingPackages ? (
-            <p className={styles.style14}>Đang tải gói dịch vụ…</p>
+            <p className={styles.supportingTextTertiary}>Đang tải gói dịch vụ…</p>
           ) : packageError ? (
-            <p role="alert" className={styles.style15}>{packageError}</p>
+            <p role="alert" className={styles.supportingTextCompact}>{packageError}</p>
           ) : packages.length === 0 ? (
-            <p className={styles.style16}>Chưa có gói dịch vụ được duyệt trong danh mục này.</p>
+            <p className={styles.supportingTextMuted}>Chưa có gói dịch vụ được duyệt trong danh mục này.</p>
           ) : (
-            <div className={styles.style29}>
+            <div className={styles.containerAlt}>
               {packages.map((servicePackage) => (
-                <article key={servicePackage.id} className={styles.style30}>
-                  <p className={styles.style31}>{category.name}</p>
-                  <h3 className={styles.style32}>{servicePackage.name}</h3>
-                  <p className={styles.style33}>{servicePackage.description}</p>
-                  <p className={styles.style34}>{new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(servicePackage.price)}</p>
-                  <p className={styles.style24}>Thời lượng dự kiến: {servicePackage.durationMinutes} phút</p>
-                  <p className={styles.style35}>Nhà cung cấp: {servicePackage.providerPhone}</p>
-                  <button type="button" onClick={() => void choosePackage(servicePackage)} className={styles.style27}>Đặt gói này</button>
+                <article key={servicePackage.id} className={styles.cardPrimary}>
+                  <p className={styles.supportingTextEmphasis}>{category.name}</p>
+                  <h3 className={styles.cardTitlePrimary}>{servicePackage.name}</h3>
+                  <p className={styles.supportingTextBalanced}>{servicePackage.description}</p>
+                  <p className={styles.supportingTextQuiet}>{new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(servicePackage.price)}</p>
+                  <p className={styles.supportingTextWide}>Thời lượng dự kiến: {servicePackage.durationMinutes} phút</p>
+                  <p className={styles.supportingTextDense}>Nhà cung cấp: {servicePackage.providerPhone}</p>
+                  <button type="button" onClick={() => void choosePackage(servicePackage)} className={styles.actionButton}>Đặt gói này</button>
                 </article>
               ))}
             </div>
           )}
         </div>
-        {bookingMessage && <p role="status" className={styles.style36}>{bookingMessage} <Link className={styles.style37} href="/history">Xem lịch sử</Link></p>}
+        {bookingMessage && <p role="status" className={styles.supportingTextSoft}>{bookingMessage} <Link className={styles.actionLinkPrimary} href="/history">Xem lịch sử</Link></p>}
       </section>
 
       {selectedProvider && (
-        <div className={styles.style38} role="presentation" onMouseDown={(event) => {
+        <div className={styles.containerEmphasis} role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) closeBooking();
         }}>
-          <section aria-labelledby="booking-title" aria-modal="true" role="dialog" className={styles.style39}>
-            <div className={styles.style40}>
+          <section aria-labelledby="booking-title" aria-modal="true" role="dialog" className={styles.sectionBlockSecondary}>
+            <div className={styles.containerBalanced}>
               <div>
-                <p className={styles.style41}>Gửi yêu cầu</p>
-                <h2 id="booking-title" className={styles.style12}>Đặt lịch dịch vụ</h2>
+                <p className={styles.supportingTextStrong}>Gửi yêu cầu</p>
+                <h2 id="booking-title" className={styles.sectionTitle}>Đặt lịch dịch vụ</h2>
               </div>
-              <button autoFocus type="button" className={styles.style42} onClick={closeBooking} aria-label="Đóng"><X /></button>
+              <button autoFocus type="button" className={styles.actionButtonPrimary} onClick={closeBooking} aria-label="Đóng"><X /></button>
             </div>
-            <form className={styles.style44} onSubmit={(event) => void prepareBooking(event)}>
-              <div className={styles.style58}>
+            <form className={styles.form} onSubmit={(event) => void prepareBooking(event)}>
+              <div className={styles.containerSoft}>
                 <img
-                  className={styles.style59}
+                  className={styles.imagePrimary}
                   src={selectedProvider.imageUrl}
                   alt={`Ảnh ${selectedProvider.fullName}`}
                 />
-                <div className={styles.style60}>
-                  <div className={styles.style57}>
-                    <p className={styles.style41}>Nhà cung cấp · {category.name}</p>
-                    <p className={styles.style22}>{selectedProvider.fullName}</p>
-                    <p className={styles.style48}>{selectedProvider.address}</p>
+                <div className={styles.containerStrong}>
+                  <div className={styles.containerDense}>
+                    <p className={styles.supportingTextStrong}>Nhà cung cấp · {category.name}</p>
+                    <p className={styles.cardTitle}>{selectedProvider.fullName}</p>
+                    <p className={styles.supportingTextBalanced}>{selectedProvider.address}</p>
                   </div>
                   {!selectedPackage ? (
-                    <label className={styles.style45}>
+                    <label className={styles.fieldLabel}>
                       Gói dịch vụ
-                      <select required value="" onChange={(event) => setSelectedPackage(packages.find((item) => item.id === event.target.value) ?? null)} className={styles.style46}>
+                      <select required value="" onChange={(event) => setSelectedPackage(packages.find((item) => item.id === event.target.value) ?? null)} className={styles.selectInput}>
                         <option value="">Chọn gói đã được duyệt</option>
                         {packages.filter((item) => item.providerId === selectedProvider.id).map((item) => <option key={item.id} value={item.id}>{item.name} · {new Intl.NumberFormat("vi-VN").format(item.price)} ₫</option>)}
                       </select>
                     </label>
                   ) : (
-                    <div className={styles.style47}>
-                      <p className={styles.style31}>Gói dịch vụ</p>
-                      <p className={styles.style22}>{selectedPackage.name}</p>
-                      <p className={styles.style48}>{selectedPackage.description}</p>
-                      <p className={styles.style34}>{new Intl.NumberFormat("vi-VN").format(selectedPackage.price)} ₫</p>
-                      <p className={styles.style48}>Thời lượng dự kiến: {selectedPackage.durationMinutes} phút</p>
+                    <div className={styles.containerDense}>
+                      <p className={styles.supportingTextEmphasis}>Gói dịch vụ</p>
+                      <p className={styles.cardTitle}>{selectedPackage.name}</p>
+                      <p className={styles.supportingTextBalanced}>{selectedPackage.description}</p>
+                      <p className={styles.supportingTextQuiet}>{new Intl.NumberFormat("vi-VN").format(selectedPackage.price)} ₫</p>
+                      <p className={styles.supportingTextBalanced}>Thời lượng dự kiến: {selectedPackage.durationMinutes} phút</p>
                     </div>
                   )}
                   {selectedProvider && selectedPackage && (
@@ -340,29 +340,29 @@ export function ServicePage({ category }: Props) {
                       </dl>
                     </ConfirmDialog>
                   )}
-                  <div className={styles.style56}>
-                    <label className={styles.style45}>
+                  <div className={styles.containerQuiet}>
+                    <label className={styles.fieldLabel}>
                       Thời gian hẹn
-                      <input required min={localDateTimeMinimum()} type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className={styles.style49} />
+                      <input required min={localDateTimeMinimum()} type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className={styles.textInput} />
                     </label>
                   </div>
-                  <label className={styles.style45}>
+                  <label className={styles.fieldLabel}>
                     Địa chỉ thực hiện
-                    <input required maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} className={styles.style49} />
+                    <input required maxLength={500} value={address} onChange={(event) => setAddress(event.target.value)} className={styles.textInput} />
                   </label>
-                  <label className={styles.style45}>
+                  <label className={styles.fieldLabel}>
                     Mô tả công việc
-                    <textarea required maxLength={1000} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className={styles.style49} placeholder="Ví dụ: Dọn phòng khách, lau cửa sổ..." />
+                    <textarea required maxLength={1000} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className={styles.textInput} placeholder="Ví dụ: Dọn phòng khách, lau cửa sổ..." />
                   </label>
-                  <button disabled={bookingSubmitting || !selectedPackage} className={styles.style61}>
+                  <button disabled={bookingSubmitting || !selectedPackage} className={styles.actionButtonCompact}>
                     {bookingSubmitting ? "Đang gửi…" : "Tiếp tục"}
                   </button>
                   {bookingError && (
-                    <div role="alert" className={styles.style51}>
+                    <div role="alert" className={styles.containerStrong}>
                       <p>{bookingError}</p>
-                      <button type="button" onClick={closeBooking} className={styles.style52}>Đóng để cập nhật hồ sơ ở avatar trên thanh menu</button>
+                      <button type="button" onClick={closeBooking} className={styles.actionButtonSecondary}>Đóng để cập nhật hồ sơ ở avatar trên thanh menu</button>
                       {" · "}
-                      <Link className={styles.style37} href="/login">Đăng nhập</Link>
+                      <Link className={styles.actionLinkPrimary} href="/login">Đăng nhập</Link>
                     </div>
                   )}
                 </div>

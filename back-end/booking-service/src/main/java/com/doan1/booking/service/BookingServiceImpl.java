@@ -1,5 +1,7 @@
 package com.doan1.booking.service;
 
+import com.doan1.api.CodedResponseStatusException;
+import com.doan1.api.ErrorCode;
 import com.doan1.api.PaginationUtils;
 import com.doan1.booking.client.CatalogClient;
 import com.doan1.booking.client.ProfileClient;
@@ -83,9 +85,10 @@ public class BookingServiceImpl implements BookingService {
     long openBookingCount =
         bookings.countOpenBookingsByCategory(customerAccountId, servicePackage.categoryId());
     if (openBookingCount >= 2) {
-      throw new ResponseStatusException(
+      throw new CodedResponseStatusException(
           HttpStatus.CONFLICT,
-          "Bạn đã có 2 lịch hẹn đang mở trong danh mục này. Vui lòng hoàn thành hoặc hủy bớt trước khi đặt lịch mới.");
+          "Bạn đã có 2 lịch hẹn đang mở trong danh mục này. Vui lòng hoàn thành hoặc hủy bớt trước khi đặt lịch mới.",
+          ErrorCode.BOOKING_QUOTA_EXCEEDED);
     }
 
     // FR-BK-04: Check slot overlap for provider [scheduledAt, endAt)
@@ -175,7 +178,8 @@ public class BookingServiceImpl implements BookingService {
                     new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
     if (booking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.");
+      throw new CodedResponseStatusException(
+          HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.", ErrorCode.INVALID_STATE);
     }
     booking.setStatus(
         switch (decision) {
@@ -197,7 +201,8 @@ public class BookingServiceImpl implements BookingService {
                     new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
     if (pendingBooking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.");
+      throw new CodedResponseStatusException(
+          HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.", ErrorCode.INVALID_STATE);
     }
     Booking previousBooking =
         bookings

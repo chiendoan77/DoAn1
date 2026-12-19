@@ -61,7 +61,6 @@ class BackupStateStoreTests {
     return new BackupProperties(
         directory,
         new BackupProperties.Mysql("mysql", 3306, "backup", "password"),
-        new BackupProperties.MysqlRestore("restore", "restore-password"),
         new BackupProperties.Recovery("mysql-recovery", 3306, "recovery-password"),
         new BackupProperties.R2("", "", "", "", "", "", "", "auto"),
         new BackupProperties.Schedule(86400, 60));

@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={styles.style1}>
-      <body className={styles.style2}>
+    <html lang="vi" className={styles.documentRoot}>
+      <body className={styles.pageBody}>
         <a className="skip-link" href="#content-start">Bỏ qua tới nội dung</a>
         <SessionProvider>
           <ToastProvider>{children}</ToastProvider>

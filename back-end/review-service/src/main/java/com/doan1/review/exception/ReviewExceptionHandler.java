@@ -1,8 +1,11 @@
 package com.doan1.review.exception;
 
+import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
 import com.doan1.api.ProblemDetails;
 import java.util.stream.Collectors;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -13,15 +16,27 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE + 100)
 public class ReviewExceptionHandler {
 
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<ProblemDetail> handleResponseStatus(ResponseStatusException exception) {
+    ErrorCode code =
+        CodedResponseStatusException.errorCodeOf(
+            exception,
+            switch (exception.getStatusCode().value()) {
+              case 400 -> ErrorCode.VALIDATION_FAILED;
+              case 401 -> ErrorCode.UNAUTHORIZED;
+              case 403 -> ErrorCode.FORBIDDEN;
+              case 404 -> ErrorCode.NOT_FOUND;
+              case 409 -> ErrorCode.CONFLICT;
+              default -> ErrorCode.INTERNAL_ERROR;
+            });
     ProblemDetail problem =
         ProblemDetails.of(
             exception.getStatusCode(),
             exception.getReason() == null ? "Yêu cầu không thành công." : exception.getReason(),
-            ErrorCode.CONFLICT);
+            code);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 

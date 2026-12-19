@@ -1,73 +1,73 @@
 @reference "../../app/globals.css";
 
-.style1 {
+.container {
   @apply min-h-screen bg-[#f7f8f4];
 }
 
-.style2 {
+.containerPrimary {
   @apply mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14;
 }
 
-.style3 {
+.containerSecondary {
   @apply text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
 }
 
-.style4 {
+.containerTertiary {
   @apply mt-2 text-3xl font-semibold text-[#173c33];
 }
 
-.style5 {
+.containerCompact {
   @apply mt-2 text-sm text-[#6c7971];
 }
 
-.style6 {
+.containerMuted {
   @apply mt-6 rounded-2xl bg-[#fff1ec] p-4 text-sm text-[#9b3d28];
 }
 
-.style7 {
+.containerWide {
   @apply mt-8 text-sm text-[#6c7971];
 }
 
-.style8 {
+.containerNarrow {
   @apply mt-8 rounded-3xl border border-dashed border-[#cfdacf] bg-white p-8 text-center text-sm text-[#6c7971];
 }
 
-.style9 {
+.containerAlt {
   @apply mt-8 space-y-4;
 }
 
-.style10 {
+.containerEmphasis {
   @apply flex flex-col gap-5 rounded-3xl border border-[#e5eae3] bg-white p-5 sm:flex-row;
 }
 
-.style11 {
+.containerBalanced {
   @apply h-48 w-full rounded-2xl object-cover sm:w-56;
 }
 
-.style12 {
+.containerQuiet {
   @apply flex-1;
 }
 
-.style13 {
+.containerDense {
   @apply text-xs font-semibold uppercase tracking-wide text-[#719071];
 }
 
-.style14 {
+.containerSoft {
   @apply mt-1 text-xl font-semibold text-[#23483a];
 }
 
-.style15 {
+.containerStrong {
   @apply mt-3 text-sm leading-6 text-[#6c7971];
 }
 
-.style16 {
+.containerBalanced {
   @apply mt-5 flex gap-2;
 }
 
-.style17 {
+.containerQuiet {
   @apply rounded-full bg-[#1f594a] px-5 py-2.5 text-sm font-semibold text-white;
 }
 
-.style18 {
+.containerDense {
   @apply rounded-full border border-[#dce5dc] px-5 py-2.5 text-sm font-semibold text-[#52645e];
 }

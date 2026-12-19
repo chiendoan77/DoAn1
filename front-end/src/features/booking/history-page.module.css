@@ -1,173 +1,173 @@
 @reference "../../app/globals.css";
 
-.style1 {
+.pageRoot {
   @apply min-h-screen bg-bg;
 }
 
-.style2 {
+.sectionBlock {
   @apply mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14;
 }
 
-.style3 {
+.supportingText {
   @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-500;
 }
 
-.style4 {
+.pageTitle {
   @apply mt-2 text-3xl font-semibold text-brand-700;
 }
 
-.style5 {
+.supportingTextPrimary {
   @apply mt-2 text-sm text-muted;
 }
 
-.style6 {
+.container {
   @apply mt-6 rounded-2xl border border-border bg-surface p-5;
 }
 
-.style7 {
+.containerPrimary {
   @apply text-sm font-semibold text-text-secondary;
 }
 
-.style8 {
+.containerSecondary {
   @apply mt-1 text-sm text-muted;
 }
 
-.style9 {
+.containerTertiary {
   @apply mt-2 text-sm font-medium text-brand-600;
 }
 
-.style10 {
+.containerCompact {
   @apply mt-6 grid gap-4 rounded-2xl border border-border bg-surface p-5;
 }
 
-.style11 {
+.containerMuted {
   @apply text-sm font-medium text-text-secondary;
 }
 
-.style12 {
+.containerWide {
   @apply mt-2 w-full rounded-xl border border-border bg-surface px-4 py-3;
 }
 
-.style13 {
+.containerNarrow {
   @apply w-fit rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white;
 }
 
-.style14 {
+.containerAlt {
   @apply mt-6 rounded-3xl border border-border bg-surface p-5 sm:p-6;
 }
 
-.style15 {
+.containerEmphasis {
   @apply text-lg font-semibold text-brand-700;
 }
 
-.style16 {
+.containerBalanced {
   @apply mt-4 grid gap-4;
 }
 
-.style17 {
+.containerQuiet {
   @apply mb-2 text-sm font-medium text-text-secondary;
 }
 
-.style18 {
+.containerDense {
   @apply flex flex-wrap gap-3;
 }
 
-.style19 {
+.containerSoft {
   @apply flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm;
 }
 
-.style20 {
+.containerStrong {
   @apply w-fit rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white;
 }
 
-.style21 {
+.supportingTextSecondary {
   @apply mt-6 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
 }
 
-.style22 {
+.supportingTextTertiary {
   @apply mt-8 text-sm text-muted;
 }
 
-.style23 {
+.containerBalanced {
   @apply mt-8 rounded-3xl border border-dashed border-border-strong bg-surface p-8 text-center;
 }
 
-.style24 {
+.supportingTextCompact {
   @apply font-semibold text-text-secondary;
 }
 
-.style25 {
+.actionLink {
   @apply mt-5 inline-flex rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white;
 }
 
-.style26 {
+.containerQuiet {
   @apply mt-8 space-y-4;
 }
 
-.style27 {
+.card {
   @apply rounded-3xl border border-border bg-surface p-5 sm:p-6;
 }
 
-.style28 {
+.containerDense {
   @apply flex flex-col justify-between gap-4 sm:flex-row sm:items-start;
 }
 
-.style29 {
+.supportingTextMuted {
   @apply text-xs font-semibold uppercase tracking-wide text-brand-500;
 }
 
-.style30 {
+.sectionTitle {
   @apply mt-1 text-lg font-semibold text-brand-700;
 }
 
-.style31 {
+.supportingTextWide {
   @apply mt-2 text-sm leading-6 text-muted;
 }
 
-.style32 {
+.inlineLabel {
   @apply w-fit rounded-full bg-brand-50 px-3 py-1.5 text-xs font-semibold text-success;
 }
 
-.style33 {
+.containerSoft {
   @apply mt-4 flex flex-wrap gap-2 border-t border-border pt-4;
 }
 
-.style34 {
+.actionButton {
   @apply rounded-full bg-brand-600 px-4 py-2 text-xs font-semibold text-white;
 }
 
-.style35 {
+.actionButtonPrimary {
   @apply rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted;
 }
 
-.style36 {
+.containerStrong {
   @apply mt-4 border-t border-border pt-4;
 }
 
-.style37 {
+.containerBalanced {
   @apply grid gap-3 sm:grid-cols-[120px_1fr_auto];
 }
 
-.style38 {
+.fieldLabel {
   @apply text-xs font-medium text-muted;
 }
 
-.style39 {
+.selectInput {
   @apply mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm;
 }
 
-.style40 {
+.textInput {
   @apply mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm;
 }
 
-.style41 {
+.actionButtonSecondary {
   @apply self-end rounded-full bg-brand-600 px-4 py-2 text-xs font-semibold text-white;
 }
 
-.style42 {
+.actionButtonTertiary {
   @apply rounded-full border border-border px-4 py-2 text-xs font-semibold text-success;
 }
 
-.style43 {
+.supportingTextNarrow {
   @apply mt-4 border-t border-border pt-4 text-xs font-medium text-brand-600;
 }

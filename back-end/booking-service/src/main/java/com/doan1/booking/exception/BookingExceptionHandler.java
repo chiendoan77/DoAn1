@@ -1,10 +1,13 @@
 package com.doan1.booking.exception;
 
+import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
 import com.doan1.api.ProblemDetails;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE + 100)
 public class BookingExceptionHandler {
   @ExceptionHandler(MethodArgumentNotValidException.class)
   public ResponseEntity<ProblemDetail> invalidRequest(MethodArgumentNotValidException exception) {
@@ -46,8 +50,18 @@ public class BookingExceptionHandler {
         exception.getReason() == null
             ? "Yêu cầu đặt lịch không thành công."
             : exception.getReason();
-    ProblemDetail problem =
-        ProblemDetails.of(exception.getStatusCode(), detail, ErrorCode.CONFLICT);
+    ErrorCode code =
+        CodedResponseStatusException.errorCodeOf(
+            exception,
+            switch (exception.getStatusCode().value()) {
+              case 400 -> ErrorCode.VALIDATION_FAILED;
+              case 401 -> ErrorCode.UNAUTHORIZED;
+              case 403 -> ErrorCode.FORBIDDEN;
+              case 404 -> ErrorCode.NOT_FOUND;
+              case 409 -> ErrorCode.CONFLICT;
+              default -> ErrorCode.INTERNAL_ERROR;
+            });
+    ProblemDetail problem = ProblemDetails.of(exception.getStatusCode(), detail, code);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 

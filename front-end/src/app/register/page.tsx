@@ -8,7 +8,7 @@ type Props = {
 
 export default function RegisterPage({ searchParams }: Props) {
   return (
-    <Suspense fallback={<p className={styles.style1}>Đang tải biểu mẫu đăng ký…</p>}>
+    <Suspense fallback={<p className={styles.supportingText}>Đang tải biểu mẫu đăng ký…</p>}>
       <RegisterForm searchParams={searchParams} />
     </Suspense>
   );

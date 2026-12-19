@@ -32,10 +32,9 @@ Public route prefixes pass through Gateway to the service that owns the workflow
 | Notification | `/api/notifications/**` | Authenticated account. |
 | Backup | `/api/admin/backups/**` | ADMIN. |
 
-Backup recovery exposes additional ADMIN-only operations through the same prefix:
+Backup recovery exposes PITR restore to the recovery instance through `POST /api/admin/backups/restore`. Restore directly to the primary MySQL instance is not supported.
 
-- `POST /api/admin/backups/restore/preview` compares exact per-table row counts for one supported schema between primary MySQL and the recovery instance. The selected Full Backup and PITR timestamp must match the latest successful recovery.
-- `POST /api/admin/backups/restore/primary` starts an asynchronous restore of only the selected schema to primary MySQL. The request must include the preview ID, exact schema-name confirmation, and `writesPaused: true`; poll `/api/admin/backups/status` for completion. This operation overwrites that schema and requires the separate `MYSQL_RESTORE_*` database credentials.
+API lỗi dùng RFC 7807: phản hồi giữ `status` và `detail`, có `code`, và có `errors` kiểu map field → message khi validation thất bại. Các mã gồm `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `CONFLICT`, `DUPLICATE_IDENTITY`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `INTERNAL_ERROR`, `BOOKING_SLOT_TAKEN`, `BOOKING_QUOTA_EXCEEDED`, `INVALID_STATE`, `ACCOUNT_LOCKED`, `EMAIL_NOT_VERIFIED` nếu mã có tình huống code thật sự.
 
 There is no Marketplace or Payment service/API in the current backend. Payment lifecycle and saga are deferred; `/api/payments/**` is not a supported contract.
 

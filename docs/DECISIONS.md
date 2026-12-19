@@ -183,10 +183,9 @@
 - **Giới hạn:** API key tĩnh không xác định danh tính/ủy quyền riêng theo service và chưa có rotation tự động. Khi xoay key, cập nhật `.env` ở cả phía gọi và nhận rồi recreate/restart các service liên quan. Hướng nâng cấp là JWT service riêng hoặc mTLS.
 - **Lý do:** Loại bỏ các bản so sánh lặp nhưng giữ nguyên contract lỗi và hành vi hiện tại của từng API nội bộ.
 
-## DEC-027 — Khôi phục schema PITR có xác nhận vào MySQL chính
+## DEC-027 — Không restore trực tiếp vào MySQL chính
 
-- **Trạng thái:** Đã triển khai ở code; chưa diễn tập runtime.
-- **Quyết định:** PITR trước tiên restore vào MySQL recovery. Admin có thể xem exact row count theo bảng giữa recovery và MySQL chính, rồi yêu cầu thay thế đúng một schema được allowlist. Yêu cầu cần preview ID còn hiệu lực, xác nhận bằng cách nhập lại tên schema, và xác nhận writer đã dừng. Service dựng lại PITR trước khi ghi primary, lưu dump rollback trong `backup-worker-state`, xác minh số dòng sau khi import và tự rollback khi thao tác thất bại.
-- **Quyền truy cập:** Credential `MYSQL_RESTORE_*` riêng chỉ được cấp trên sáu schema ứng dụng; không dùng root trong backup-service. Credential này vẫn có quyền ghi rộng trong các schema allowlist và phải được bảo vệ như secret đặc quyền.
-- **Giới hạn vận hành:** Service không tự dừng các ứng dụng ghi. Operator phải dừng writer. Row counts không chứng minh tính đúng nghiệp vụ; việc thay schema không atomic trên MySQL. Dump rollback chỉ ở local state volume; nếu rollback thất bại, giữ dump để xử lý thủ công. Không thực hiện trên production nếu chưa diễn tập và bảo vệ volume.
-- **Lý do:** Phục hồi có chọn lọc sau khi kiểm tra, nhưng vẫn giữ recovery làm vùng xác minh trước khi đụng dữ liệu chính.
+- **Trạng thái:** Quyết định đã gỡ implementation.
+- **Quyết định:** Hệ thống chỉ hỗ trợ Full Backup/Binlog archive và PITR restore sang MySQL recovery độc lập. Không cung cấp API, tài khoản, UI hoặc cấu hình thay schema trực tiếp trên MySQL chính.
+- **Lý do:** `DROP DATABASE` và thay toàn bộ schema trên primary yêu cầu cơ chế dừng ghi thật, rollback bền vững và diễn tập vận hành chưa được hệ thống bảo đảm. Giữ recovery instance làm vùng phục hồi an toàn tách khỏi primary.
+- **Hệ quả:** Operator có thể xác minh dữ liệu trên recovery, nhưng cần quy trình riêng có xác nhận và sao lưu thay thế nếu sau này muốn gắn dữ liệu vào primary.

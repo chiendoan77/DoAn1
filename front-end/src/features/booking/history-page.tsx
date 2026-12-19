@@ -122,60 +122,60 @@ export function HistoryPage() {
   }
 
   return (
-    <main id="main-content" className={styles.style1}>
+    <main id="main-content" className={styles.pageRoot}>
       <SiteHeader />
-      <section id="content-start" tabIndex={-1} className={styles.style2}>
-        <p className={styles.style3}>Tài khoản</p>
-        <h1 className={styles.style4}>Lịch sử hoạt động</h1>
-        {account && <p className={styles.style5}>Xin chào {account.fullName} · {account.role === "CUSTOMER" ? "Khách hàng" : "Nhà cung cấp"}</p>}
+      <section id="content-start" tabIndex={-1} className={styles.sectionBlock}>
+        <p className={styles.supportingText}>Tài khoản</p>
+        <h1 className={styles.pageTitle}>Lịch sử hoạt động</h1>
+        {account && <p className={styles.supportingTextPrimary}>Xin chào {account.fullName} · {account.role === "CUSTOMER" ? "Khách hàng" : "Nhà cung cấp"}</p>}
 
-        {error && <p role="alert" className={styles.style21}>{error}</p>}
+        {error && <p role="alert" className={styles.supportingTextSecondary}>{error}</p>}
         {loading ? (
-          <p className={styles.style22}>Đang tải lịch sử…</p>
+          <p className={styles.supportingTextTertiary}>Đang tải lịch sử…</p>
         ) : bookings.length === 0 ? (
-          <div className={styles.style23}>
-            <p className={styles.style24}>Chưa có lịch sử đặt dịch vụ</p>
-            <p className={styles.style5}>{account?.role === "PROVIDER" ? "Yêu cầu của khách hàng sẽ xuất hiện tại đây." : "Chọn một dịch vụ để gửi yêu cầu đầu tiên."}</p>
-            {account?.role === "CUSTOMER" && <Link className={styles.style25} href="/#services">Khám phá dịch vụ</Link>}
+          <div className={styles.containerBalanced}>
+            <p className={styles.supportingTextCompact}>Chưa có lịch sử đặt dịch vụ</p>
+            <p className={styles.supportingTextPrimary}>{account?.role === "PROVIDER" ? "Yêu cầu của khách hàng sẽ xuất hiện tại đây." : "Chọn một dịch vụ để gửi yêu cầu đầu tiên."}</p>
+            {account?.role === "CUSTOMER" && <Link className={styles.actionLink} href="/#services">Khám phá dịch vụ</Link>}
           </div>
         ) : (
-          <div className={styles.style26}>
+          <div className={styles.containerQuiet}>
             {bookings.map((booking) => (
-              <article key={booking.id} className={styles.style27}>
-                <div className={styles.style28}>
+              <article key={booking.id} className={styles.card}>
+                <div className={styles.containerDense}>
                   <div>
-                    <p className={styles.style29}>{booking.categoryName}</p>
-                    <h2 className={styles.style30}>
+                    <p className={styles.supportingTextMuted}>{booking.categoryName}</p>
+                    <h2 className={styles.sectionTitle}>
                       {account?.role === "CUSTOMER" ? booking.providerName : `Khách hàng: ${booking.customerName}`}
                     </h2>
-                    <p className={styles.style5}>{formatDate(booking.scheduledAt)} · {booking.address}</p>
-                    <p className={styles.style31}>{booking.description}</p>
+                    <p className={styles.supportingTextPrimary}>{formatDate(booking.scheduledAt)} · {booking.address}</p>
+                    <p className={styles.supportingTextWide}>{booking.description}</p>
                     {booking.status === "CANCELLED" && booking.cancelReason && (
                       <p className="mt-2 text-xs font-medium text-red-600">Lý do hủy: {booking.cancelReason}</p>
                     )}
                   </div>
-                  <span className={styles.style32}>{statusLabels[booking.status]}</span>
+                  <span className={styles.inlineLabel}>{statusLabels[booking.status]}</span>
                 </div>
                 {account?.role === "PROVIDER" && (
-                  <div className={styles.style33}>
+                  <div className={styles.containerSoft}>
                     {booking.status === "REQUESTED" && (
                       <>
-                        <button className={styles.style34} onClick={() => setBookingAction({ bookingId: booking.id, status: "ACCEPTED", title: "Xác nhận nhận lịch?", description: `Lịch hẹn của khách ${booking.customerName} sẽ chuyển sang trạng thái đã xác nhận.` })}>Nhận lịch</button>
-                        <button className={styles.style35} onClick={() => setBookingAction({ bookingId: booking.id, status: "REJECTED", title: "Từ chối lịch hẹn?", description: `Lịch hẹn của khách ${booking.customerName} sẽ kết thúc với trạng thái đã từ chối.` })}>Từ chối</button>
+                        <button className={styles.actionButton} onClick={() => setBookingAction({ bookingId: booking.id, status: "ACCEPTED", title: "Xác nhận nhận lịch?", description: `Lịch hẹn của khách ${booking.customerName} sẽ chuyển sang trạng thái đã xác nhận.` })}>Nhận lịch</button>
+                        <button className={styles.actionButtonPrimary} onClick={() => setBookingAction({ bookingId: booking.id, status: "REJECTED", title: "Từ chối lịch hẹn?", description: `Lịch hẹn của khách ${booking.customerName} sẽ kết thúc với trạng thái đã từ chối.` })}>Từ chối</button>
                       </>
                     )}
                     {booking.status === "ACCEPTED" && (
                       <>
-                        <button className={styles.style34} onClick={() => setBookingAction({ bookingId: booking.id, status: "COMPLETED", title: "Xác nhận đã hoàn thành?", description: "Thao tác này không hoàn tác được; hai bên có thể gửi đánh giá sau khi hoàn thành." })}>Đánh dấu hoàn thành</button>
-                        <button className={styles.style35} onClick={() => setCancelAction({ bookingId: booking.id, title: "Hủy lịch hẹn đã nhận?", description: `Lịch hẹn với khách ${booking.customerName} sẽ bị hủy. Thông báo hủy kèm lý do sẽ được gửi cho khách hàng.` })}>Hủy lịch</button>
+                        <button className={styles.actionButton} onClick={() => setBookingAction({ bookingId: booking.id, status: "COMPLETED", title: "Xác nhận đã hoàn thành?", description: "Thao tác này không hoàn tác được; hai bên có thể gửi đánh giá sau khi hoàn thành." })}>Đánh dấu hoàn thành</button>
+                        <button className={styles.actionButtonPrimary} onClick={() => setCancelAction({ bookingId: booking.id, title: "Hủy lịch hẹn đã nhận?", description: `Lịch hẹn với khách ${booking.customerName} sẽ bị hủy. Thông báo hủy kèm lý do sẽ được gửi cho khách hàng.` })}>Hủy lịch</button>
                       </>
                     )}
                   </div>
                 )}
                 {account?.role === "CUSTOMER" && (booking.status === "REQUESTED" || booking.status === "PENDING_ADMIN_REVIEW" || booking.status === "ACCEPTED") && (
-                  <div className={styles.style33}>
+                  <div className={styles.containerSoft}>
                     <button
-                      className={styles.style35}
+                      className={styles.actionButtonPrimary}
                       onClick={() => setCancelAction({
                         bookingId: booking.id,
                         title: "Hủy yêu cầu đặt lịch?",
@@ -187,30 +187,30 @@ export function HistoryPage() {
                   </div>
                 )}
                 {booking.status === "COMPLETED" && !reviews.some((review) => review.bookingId === booking.id) && (
-                  <div className={styles.style36}>
+                  <div className={styles.containerStrong}>
                     {reviewingBookingId === booking.id ? (
-                      <div className={styles.style37}>
-                        <label className={styles.style38}>
+                      <div className={styles.containerBalanced}>
+                        <label className={styles.fieldLabel}>
                           Số sao
-                          <select value={reviewRating} onChange={(event) => setReviewRating(event.target.value)} className={styles.style39}>
+                          <select value={reviewRating} onChange={(event) => setReviewRating(event.target.value)} className={styles.selectInput}>
                             {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating} sao</option>)}
                           </select>
                         </label>
-                        <label className={styles.style38}>
+                        <label className={styles.fieldLabel}>
                           Nhận xét
-                          <input maxLength={1000} value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} className={styles.style40} placeholder="Chia sẻ trải nghiệm (không bắt buộc)" />
+                          <input maxLength={1000} value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} className={styles.textInput} placeholder="Chia sẻ trải nghiệm (không bắt buộc)" />
                         </label>
-                        <button type="button" className={styles.style41} onClick={() => setReviewBookingId(booking.id)}>Xem lại đánh giá</button>
+                        <button type="button" className={styles.actionButtonSecondary} onClick={() => setReviewBookingId(booking.id)}>Xem lại đánh giá</button>
                       </div>
                     ) : (
-                      <button className={styles.style42} onClick={() => setReviewingBookingId(booking.id)}>
+                      <button className={styles.actionButtonTertiary} onClick={() => setReviewingBookingId(booking.id)}>
                         Đánh giá {account?.role === "CUSTOMER" ? "nhà cung cấp" : "khách hàng"}
                       </button>
                     )}
                   </div>
                 )}
                 {booking.status === "COMPLETED" && reviews.some((review) => review.bookingId === booking.id) && (
-                  <p className={styles.style43}>Bạn đã gửi đánh giá cho lịch hẹn này.</p>
+                  <p className={styles.supportingTextNarrow}>Bạn đã gửi đánh giá cho lịch hẹn này.</p>
                 )}
               </article>
             ))}

@@ -12,12 +12,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -48,6 +53,38 @@ class GlobalCommonExceptionHandlerTests {
     @GetMapping("/test/notfound")
     String notFoundExc() throws Exception {
       throw new NoResourceFoundException(HttpMethod.GET, "/test/missing");
+    }
+
+    @GetMapping("/test/required")
+    String required(@RequestParam("q") String q) {
+      return q;
+    }
+
+    @GetMapping("/test/page")
+    String page(@RequestParam("page") int page) {
+      return String.valueOf(page);
+    }
+
+    @PostMapping("/test/upload")
+    String upload() {
+      throw new MaxUploadSizeExceededException(1024);
+    }
+
+    @GetMapping("/test/status/{code}")
+    String status(@PathVariable("code") int code) {
+      HttpStatus status =
+          switch (code) {
+            case 401 -> HttpStatus.UNAUTHORIZED;
+            case 403 -> HttpStatus.FORBIDDEN;
+            case 404 -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.CONFLICT;
+          };
+      throw new ResponseStatusException(status, "status-" + code);
+    }
+
+    @GetMapping("/test/notacceptable")
+    String notAcceptable() throws HttpMediaTypeNotAcceptableException {
+      throw new HttpMediaTypeNotAcceptableException(java.util.List.of(MediaType.APPLICATION_JSON));
     }
   }
 
@@ -101,5 +138,88 @@ class GlobalCommonExceptionHandlerTests {
         .andExpect(status().isInternalServerError())
         .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
         .andExpect(jsonPath("$.detail").value("Đã xảy ra lỗi nội bộ hệ thống."));
+  }
+
+  @Test
+  void handlesMalformedJsonAsValidationFailure() throws Exception {
+    mockMvc
+        .perform(post("/test/valid").contentType("application/json").content("{"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
+  void handlesMethodNotAllowedWithSupportedMethodsInAllowHeader() throws Exception {
+    mockMvc
+        .perform(post("/test/success"))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .exists("Allow"));
+  }
+
+  @Test
+  void handlesUnsupportedMediaType() throws Exception {
+    mockMvc
+        .perform(post("/test/valid").contentType("text/plain").content("{\"name\":\"ok\"}"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
+  }
+
+  @Test
+  void handlesMissingRequiredParameter() throws Exception {
+    mockMvc
+        .perform(get("/test/required"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
+  void handlesParameterTypeMismatch() throws Exception {
+    mockMvc
+        .perform(get("/test/page").param("page", "abc"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  @Test
+  void handlesUploadTooLarge() throws Exception {
+    mockMvc
+        .perform(post("/test/upload").content("{}").contentType("application/json"))
+        .andExpect(status().isPayloadTooLarge())
+        .andExpect(jsonPath("$.code").value("PAYLOAD_TOO_LARGE"));
+  }
+
+  @Test
+  void handlesNotAcceptable() throws Exception {
+    mockMvc
+        .perform(get("/test/notacceptable").accept("application/xml"))
+        .andExpect(status().isNotAcceptable())
+        .andExpect(jsonPath("$.code").value("NOT_ACCEPTABLE"));
+  }
+
+  @Test
+  void keepsResponseStatusContracts() throws Exception {
+    mockMvc
+        .perform(get("/test/status/401"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value("status-401"))
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    mockMvc
+        .perform(get("/test/status/403"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.detail").value("status-403"))
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    mockMvc
+        .perform(get("/test/status/404"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.detail").value("status-404"))
+        .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    mockMvc
+        .perform(get("/test/status/409"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("status-409"))
+        .andExpect(jsonPath("$.code").value("CONFLICT"));
   }
 }
