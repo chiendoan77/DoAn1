@@ -19,7 +19,7 @@ import { Tabs } from "@/shared/ui/tabs";
 import { formatDateTime } from "@/shared/lib/format";
 import styles from "./backups-page.module.css";
 
-type TabId = "overview" | "backups" | "drill" | "compare";
+type TabId = "overview" | "backups" | "drill" | "restore" | "compare";
 type LogLevel = "INFO" | "OK" | "WARN" | "FAIL";
 type LogEntry = {
   seq: number;
@@ -52,6 +52,28 @@ type CompareTable = {
   skippedReason?: string;
 };
 
+function dateTimeLocalValue(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+  return date.toISOString().slice(0, 19);
+}
+
+function formatRestoreTime(value: string | Date) {
+  const date = typeof value === "string" ? new Date(value) : value;
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    timeZoneName: "short",
+  }).format(date);
+}
+
 export function AdminBackupsPage() {
   const router = useRouter();
   const toast = useToast();
@@ -69,6 +91,9 @@ export function AdminBackupsPage() {
   const [logConnected, setLogConnected] = useState(true);
   const [drill, setDrill] = useState<DrillState>({ status: "NONE" });
   const [confirmDrill, setConfirmDrill] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
+  const [restoreBackupId, setRestoreBackupId] = useState("");
+  const [restoreTargetTime, setRestoreTargetTime] = useState("");
   const [schema, setSchema] = useState("doan1_identity");
   const [tables, setTables] = useState("");
   const [compareResult, setCompareResult] = useState<{ tables: CompareTable[] } | null>(null);
@@ -156,6 +181,31 @@ export function AdminBackupsPage() {
     }
   }
 
+  async function startRestore() {
+    if (!selectedRestoreBackup || !restoreTimeValid) return;
+    setBusy(true);
+    setError("");
+    try {
+      await apiRequest<{ jobId: string; status: string }>("admin/backups/restore", {
+        method: "POST",
+        body: JSON.stringify({
+          backupId: selectedRestoreBackup.backupId,
+          targetTime: new Date(restoreTargetTime).toISOString(),
+          target: "recovery",
+          confirmed: true,
+        }),
+      });
+      setConfirmRestore(false);
+      toast.success("Đã bắt đầu khôi phục PITR vào recovery instance.");
+      await load();
+    } catch (cause) {
+      setConfirmRestore(false);
+      setError(cause instanceof Error ? cause.message : "Không thể bắt đầu khôi phục PITR.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function startDrill() {
     setBusy(true);
     setError("");
@@ -196,6 +246,25 @@ export function AdminBackupsPage() {
 
   const selected =
     compareResult?.tables.find((table) => table.name === selectedTable) ?? null;
+  const selectedRestoreBackup =
+    backups.find((backup) => backup.backupId === restoreBackupId) ?? null;
+  const latestBinlog = binlogs.reduce<BackupBinlog | null>((latest, item) => {
+    if (!latest || new Date(item.lastModified).getTime() > new Date(latest.lastModified).getTime()) {
+      return item;
+    }
+    return latest;
+  }, null);
+  const restoreTime = new Date(restoreTargetTime).getTime();
+  const restoreTimeValid =
+    Number.isFinite(restoreTime) &&
+    Boolean(selectedRestoreBackup) &&
+    Boolean(latestBinlog) &&
+    restoreTime >= new Date(selectedRestoreBackup?.createdAt ?? "").getTime() &&
+    restoreTime <= new Date(latestBinlog?.lastModified ?? "").getTime();
+  const restoreBackupHasBinlog = Boolean(
+    selectedRestoreBackup &&
+      binlogs.some((item) => item.file === selectedRestoreBackup.binlogStartFile),
+  );
 
   return (
     <main id="main-content" className="min-h-screen bg-bg">
@@ -225,6 +294,7 @@ export function AdminBackupsPage() {
                 { id: "overview", label: "Tổng quan" },
                 { id: "backups", label: "Bản sao lưu" },
                 { id: "drill", label: "Diễn tập" },
+                { id: "restore", label: "Khôi phục PITR" },
                 { id: "compare", label: "So sánh dữ liệu" },
               ]}
             />
@@ -292,6 +362,87 @@ export function AdminBackupsPage() {
             </div>
           )}
 
+          {tab === "restore" && (
+            <div className={styles.tabPanel} role="tabpanel">
+              <section className={styles.detailCard}>
+                <h2>Khôi phục tới một thời điểm (PITR)</h2>
+                <p>
+                  Chọn Full Backup và thời điểm đích. Thao tác sẽ làm mới dữ liệu trong
+                  mysql-recovery; MySQL chính không bị ghi đè.
+                </p>
+                <div className={styles.compareToolbar}>
+                  <label htmlFor="pitr-backup">
+                    Full Backup
+                    <select
+                      id="pitr-backup"
+                      required
+                      value={restoreBackupId}
+                      onChange={(event) => {
+                        setRestoreBackupId(event.target.value);
+                        setRestoreTargetTime("");
+                      }}
+                    >
+                      <option value="">Chọn Full Backup</option>
+                      {backups.map((backup) => (
+                        <option key={backup.backupId} value={backup.backupId}>
+                          {backup.backupId} · {formatDateTime(backup.createdAt)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label htmlFor="pitr-target-time">
+                    Thời điểm cần khôi phục
+                    <input
+                      id="pitr-target-time"
+                      type="datetime-local"
+                      step={1}
+                      required
+                      min={dateTimeLocalValue(selectedRestoreBackup?.createdAt)}
+                      max={dateTimeLocalValue(latestBinlog?.lastModified)}
+                      value={restoreTargetTime}
+                      onChange={(event) => setRestoreTargetTime(event.target.value)}
+                    />
+                  </label>
+                </div>
+                {selectedRestoreBackup && latestBinlog && (
+                  <p>
+                    Khoảng thời gian khả dụng: {formatRestoreTime(selectedRestoreBackup.createdAt)}
+                    {" – "}
+                    {formatRestoreTime(latestBinlog.lastModified)}.
+                  </p>
+                )}
+                {!backups.length && <p>Chưa có Full Backup để khôi phục.</p>}
+                {selectedRestoreBackup && !restoreBackupHasBinlog && (
+                  <p role="alert" className={styles.errorMessage}>
+                    Chưa có Binlog bắt đầu của bản backup này. Hãy archive Binlog trước khi PITR.
+                  </p>
+                )}
+                {status?.operation === "restore_recovery" && status.operationStatus === "RUNNING" && (
+                  <p role="status">Đang khôi phục vào recovery instance: {status.operationPhase ?? "đang xử lý"}.</p>
+                )}
+                {status?.lastRestore && (
+                  <p>
+                    PITR gần nhất: {formatRestoreTime(status.lastRestore.targetTime)} ·{" "}
+                    {status.lastRestore.backupId}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  disabled={
+                    busy ||
+                    !selectedRestoreBackup ||
+                    !restoreBackupHasBinlog ||
+                    !restoreTimeValid
+                  }
+                  onClick={() => setConfirmRestore(true)}
+                  className={styles.primaryAction}
+                >
+                  Khôi phục tới thời điểm đã chọn
+                </button>
+              </section>
+            </div>
+          )}
+
           {tab === "compare" && (
             <div className={styles.tabPanel} role="tabpanel">
               <div className={styles.compareToolbar}>
@@ -346,6 +497,22 @@ export function AdminBackupsPage() {
         </aside>
       </section>
       <ConfirmDialog open={confirmDrill} title="Bắt đầu diễn tập restore?" description="Diễn tập tải Full Backup và nạp vào mysql-recovery. MySQL chính không bị ghi đè." confirmLabel="Bắt đầu diễn tập" loading={busy} onCancel={() => setConfirmDrill(false)} onConfirm={() => void startDrill()} />
+      <ConfirmDialog
+        open={confirmRestore}
+        title="Xác nhận khôi phục PITR?"
+        description="Thao tác sẽ xóa và dựng lại dữ liệu trên mysql-recovery theo thời điểm đã chọn. MySQL chính không bị ghi đè."
+        confirmLabel="Khôi phục vào recovery"
+        requireText="KHOI PHUC"
+        loading={busy}
+        onCancel={() => setConfirmRestore(false)}
+        onConfirm={() => void startRestore()}
+      >
+        <p>
+          Backup: {selectedRestoreBackup?.backupId ?? "—"}
+          <br />
+          Thời điểm: {restoreTargetTime ? formatRestoreTime(new Date(restoreTargetTime)) : "—"}
+        </p>
+      </ConfirmDialog>
     </main>
   );
 }

@@ -6,12 +6,14 @@
 - Thay điều hướng Admin kéo thả/localStorage bằng sidebar cố định và menu mobile.
 - Chuẩn hóa trang Backup sang PageHeader và Tabs dùng chung.
 - Tăng độ rõ các hộp thoại: nền che tối hơn, blur nhẹ, viền đậm, bóng lớn và nền hộp trắng đục.
+- Hộp thoại đặt lịch vừa chiều cao viewport và cuộn nội dung; trạng thái thiếu ảnh và URL tải lỗi được phân biệt rõ.
 
 ## 2026-12-19 — Nhật ký, diễn tập và so sánh backup
 
 - Thêm khung nhật ký in-memory, diễn tập restore thủ công vào `mysql-recovery` và API so sánh dữ liệu primary/recovery.
 - Hỗ trợ khóa R2 restore tùy chọn; Compose không còn yêu cầu cặp `R2_RESTORE_*` bắt buộc.
 - Cập nhật trang Admin Backup thành bố cục tab và terminal poll 5 giây; không thêm restore ghi đè MySQL chính.
+- Cho Admin chọn Full Backup và thời điểm PITR để khôi phục vào `mysql-recovery`, có giới hạn thời gian và xác nhận riêng.
 - Ghi rõ giới hạn so sánh, che cột nhạy cảm theo tên và runbook dừng hẳn trước restore thủ công.
 - Sửa đọc output MySQL có byte nhị phân để so sánh không trả 503; runtime xác minh diễn tập PASS và so sánh `doan1_identity` trả 200.
 

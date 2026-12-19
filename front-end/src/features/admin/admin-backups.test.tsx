@@ -17,14 +17,24 @@ describe("Admin database backups", () => {
       if (path === "me") return { role: "ADMIN" };
       if (path === "admin/backups") return {
         content: [{
+          schemaVersion: 1,
           backupId: "doan1-full-20261209T120000Z",
           createdAt: "2026-12-09T12:00:00Z",
           sha256: "abc",
           sizeBytes: 1024,
+          databases: ["doan1_identity"],
+          binlogStartFile: "doan1-bin.000001",
+          binlogStartPosition: 4,
         }],
       };
       if (path === "admin/backups/status") return {};
-      if (path === "admin/backups/binlogs") return { content: [] };
+      if (path === "admin/backups/binlogs") return {
+        content: [{
+          file: "doan1-bin.000001",
+          sizeBytes: 1024,
+          lastModified: "2026-12-09T13:00:00Z",
+        }],
+      };
       if (path === "admin/backups/drill/latest") return { status: "NONE", steps: [] };
       if (path?.startsWith("admin/backups/logs?after=")) {
         return {
@@ -58,13 +68,49 @@ describe("Admin database backups", () => {
     });
   });
 
-  it("renders four backup tabs and the terminal log", async () => {
+  it("renders backup tabs and the terminal log", async () => {
     render(<AdminBackupsPage />);
     expect(await screen.findByRole("tab", { name: "Tổng quan" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Bản sao lưu" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Diễn tập" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Khôi phục PITR" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "So sánh dữ liệu" })).toBeInTheDocument();
     expect(await screen.findByRole("log")).toBeInTheDocument();
+  });
+
+  it("submits the selected backup and local restore time to the recovery instance", async () => {
+    render(<AdminBackupsPage />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Khôi phục PITR" }));
+    fireEvent.change(screen.getByLabelText("Full Backup"), {
+      target: { value: "doan1-full-20261209T120000Z" },
+    });
+
+    const targetTime = new Date("2026-12-09T12:30:00Z");
+    targetTime.setMinutes(targetTime.getMinutes() - targetTime.getTimezoneOffset());
+    const localDateTime = targetTime.toISOString().slice(0, 19);
+    fireEvent.change(screen.getByLabelText("Thời điểm cần khôi phục"), {
+      target: { value: localDateTime },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Khôi phục tới thời điểm đã chọn" }));
+
+    fireEvent.change(screen.getByLabelText(/Gõ lại KHOI PHUC/), {
+      target: { value: "KHOI PHUC" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Khôi phục vào recovery" }));
+    await waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        "admin/backups/restore",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({
+            backupId: "doan1-full-20261209T120000Z",
+            targetTime: new Date(localDateTime).toISOString(),
+            target: "recovery",
+            confirmed: true,
+          }),
+        }),
+      );
+    });
   });
 
   it("sends backup and drill actions and masks compare values", async () => {
