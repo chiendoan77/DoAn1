@@ -1,11 +1,13 @@
 package com.doan1.booking.exception;
 
+import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
 import com.doan1.api.ProblemDetails;
-import com.doan1.api.CodedResponseStatusException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -16,8 +18,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE + 100)
@@ -61,8 +61,7 @@ public class BookingExceptionHandler {
               case 409 -> ErrorCode.CONFLICT;
               default -> ErrorCode.INTERNAL_ERROR;
             });
-    ProblemDetail problem =
-        ProblemDetails.of(exception.getStatusCode(), detail, code);
+    ProblemDetail problem = ProblemDetails.of(exception.getStatusCode(), detail, code);
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 

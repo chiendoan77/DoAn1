@@ -1,8 +1,8 @@
 package com.doan1.booking.service;
 
-import com.doan1.api.PaginationUtils;
 import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
+import com.doan1.api.PaginationUtils;
 import com.doan1.booking.client.CatalogClient;
 import com.doan1.booking.client.ProfileClient;
 import com.doan1.booking.dto.request.CreateBookingRequest;
@@ -179,9 +179,7 @@ public class BookingServiceImpl implements BookingService {
                         HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
     if (booking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW) {
       throw new CodedResponseStatusException(
-          HttpStatus.CONFLICT,
-          "Lịch hẹn này không chờ Admin duyệt.",
-          ErrorCode.INVALID_STATE);
+          HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.", ErrorCode.INVALID_STATE);
     }
     booking.setStatus(
         switch (decision) {
@@ -204,9 +202,7 @@ public class BookingServiceImpl implements BookingService {
                         HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu đặt lịch."));
     if (pendingBooking.getStatus() != BookingStatus.PENDING_ADMIN_REVIEW) {
       throw new CodedResponseStatusException(
-          HttpStatus.CONFLICT,
-          "Lịch hẹn này không chờ Admin duyệt.",
-          ErrorCode.INVALID_STATE);
+          HttpStatus.CONFLICT, "Lịch hẹn này không chờ Admin duyệt.", ErrorCode.INVALID_STATE);
     }
     Booking previousBooking =
         bookings

@@ -13,8 +13,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -23,8 +23,8 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
@@ -113,8 +113,7 @@ public class GlobalCommonExceptionHandler extends ResponseEntityExceptionHandler
       HttpStatusCode statusCode,
       WebRequest request) {
     HttpStatus status = HttpStatus.valueOf(statusCode.value());
-    ProblemDetail problem =
-        ProblemDetails.of(status, ex.getMessage(), mapStatusToCode(status));
+    ProblemDetail problem = ProblemDetails.of(status, ex.getMessage(), mapStatusToCode(status));
     return ResponseEntity.status(status).headers(headers).body(problem);
   }
 
@@ -164,9 +163,7 @@ public class GlobalCommonExceptionHandler extends ResponseEntityExceptionHandler
     return ResponseEntity.badRequest()
         .body(
             ProblemDetails.of(
-                HttpStatus.BAD_REQUEST,
-                "Thiếu tham số bắt buộc.",
-                ErrorCode.VALIDATION_FAILED));
+                HttpStatus.BAD_REQUEST, "Thiếu tham số bắt buộc.", ErrorCode.VALIDATION_FAILED));
   }
 
   @ExceptionHandler(MethodArgumentTypeMismatchException.class)

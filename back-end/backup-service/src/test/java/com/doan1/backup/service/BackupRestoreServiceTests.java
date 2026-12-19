@@ -56,8 +56,7 @@ class BackupRestoreServiceTests {
     when(r2.openClient(anyBoolean())).thenReturn(client);
 
     Path archive = tempDir.resolve("archive.sql.gz");
-    try (GZIPOutputStream output =
-        new GZIPOutputStream(Files.newOutputStream(archive))) {
+    try (GZIPOutputStream output = new GZIPOutputStream(Files.newOutputStream(archive))) {
       output.write("SELECT 1;\n".getBytes(StandardCharsets.UTF_8));
     }
     String sha256 = BackupService.sha256(archive);
@@ -81,10 +80,7 @@ class BackupRestoreServiceTests {
               String key = invocation.getArgument(1);
               Path destination = invocation.getArgument(2);
               Files.writeString(
-                  destination,
-                  key.startsWith("metadata/")
-                      ? metadata
-                      : "SELECT 1;\n");
+                  destination, key.startsWith("metadata/") ? metadata : "SELECT 1;\n");
               if (key.startsWith("full/")) {
                 Files.copy(archive, destination);
               }
@@ -94,7 +90,6 @@ class BackupRestoreServiceTests {
         .download(eq(client), any(), any(Path.class));
 
     assertThrows(
-        RuntimeException.class,
-        () -> restores.performRestore(BACKUP_ID, "2026-12-09T11:59:00Z"));
+        RuntimeException.class, () -> restores.performRestore(BACKUP_ID, "2026-12-09T11:59:00Z"));
   }
 }

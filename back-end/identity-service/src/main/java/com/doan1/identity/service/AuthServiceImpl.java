@@ -1,5 +1,7 @@
 package com.doan1.identity.service;
 
+import com.doan1.api.CodedResponseStatusException;
+import com.doan1.api.ErrorCode;
 import com.doan1.identity.dto.request.LoginRequest;
 import com.doan1.identity.dto.request.RegisterRequest;
 import com.doan1.identity.dto.request.ResendEmailVerificationRequest;
@@ -12,8 +14,6 @@ import com.doan1.identity.enums.AccountStatus;
 import com.doan1.identity.enums.Role;
 import com.doan1.identity.mapper.AccountMapper;
 import com.doan1.identity.repository.AccountRepository;
-import com.doan1.api.CodedResponseStatusException;
-import com.doan1.api.ErrorCode;
 import com.doan1.identity.security.JwtTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;

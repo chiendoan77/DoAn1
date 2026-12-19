@@ -8,7 +8,6 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -211,5 +210,4 @@ public class MysqlClient {
           "Could not remove temporary MySQL command file {}", path.getFileName(), exception);
     }
   }
-
 }

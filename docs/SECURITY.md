@@ -14,6 +14,8 @@
 - Identity ký JWT bằng RS256; Gateway và services xác minh bằng public key và kiểm tra issuer/audience. Role/ownership vẫn phải được xác minh tại service sở hữu API.
 - RabbitMQ integration hiện dùng API credentials qua environment; mTLS/service tokens và rotation chưa triển khai.
 - Admin Portal xác thực bằng JWT với role `ADMIN`. API key dành riêng cho server-to-server, có scope/rotation/revocation; tuyệt đối không nhúng key trong browser.
+- Luồng restore trực tiếp schema MySQL chính đã bị gỡ; chỉ giữ PITR sang recovery instance. Không còn tài khoản restore riêng trong Compose hoặc environment mẫu.
+- `@RequiresRole` có thể đặt ở class hoặc method; Gateway kiểm tra route trước, service là lớp authorization thứ hai. Test tự phát hiện phải quét endpoint thực tế thay vì danh sách controller cố định.
 - Payment callbacks phải xác minh provider signature, có idempotency và không tin client redirect là bằng chứng thanh toán.
 - Thiết kế CORS, CSRF/cookie-token, rate limiting, TLS và quản lý session sau khi chọn cách triển khai/xác thực.
 

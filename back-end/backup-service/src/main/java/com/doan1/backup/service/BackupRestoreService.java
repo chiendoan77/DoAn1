@@ -144,7 +144,6 @@ final class BackupRestoreService {
     }
   }
 
-
   private BackupDownload downloadFullBackup(String backupId) {
     if (!BackupService.BACKUP_ID.matcher(backupId).matches()) {
       throw new IllegalArgumentException("Mã backup không hợp lệ.");

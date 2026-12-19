@@ -6,8 +6,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class CodedResponseStatusException extends ResponseStatusException {
   private final ErrorCode errorCode;
 
-  public CodedResponseStatusException(
-      HttpStatusCode status, String reason, ErrorCode errorCode) {
+  public CodedResponseStatusException(HttpStatusCode status, String reason, ErrorCode errorCode) {
     super(status, reason);
     this.errorCode = errorCode;
   }
@@ -16,10 +15,7 @@ public class CodedResponseStatusException extends ResponseStatusException {
     return errorCode;
   }
 
-  public static ErrorCode errorCodeOf(
-      ResponseStatusException exception, ErrorCode fallback) {
-    return exception instanceof CodedResponseStatusException coded
-        ? coded.errorCode()
-        : fallback;
+  public static ErrorCode errorCodeOf(ResponseStatusException exception, ErrorCode fallback) {
+    return exception instanceof CodedResponseStatusException coded ? coded.errorCode() : fallback;
   }
 }

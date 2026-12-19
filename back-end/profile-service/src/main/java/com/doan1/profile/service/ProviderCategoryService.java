@@ -1,9 +1,9 @@
 package com.doan1.profile.service;
 
-import com.doan1.api.PageResponse;
-import com.doan1.api.PaginationUtils;
 import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
+import com.doan1.api.PageResponse;
+import com.doan1.api.PaginationUtils;
 import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.dto.request.ProviderCategoryDecisionRequest;
@@ -94,9 +94,7 @@ public class ProviderCategoryService {
     if (status != ProviderCategoryStatus.PENDING
         || !profile.withdrawCategory(normalizedCategoryId)) {
       throw new CodedResponseStatusException(
-          HttpStatus.CONFLICT,
-          "Chỉ có thể rút yêu cầu đang chờ duyệt.",
-          ErrorCode.INVALID_STATE);
+          HttpStatus.CONFLICT, "Chỉ có thể rút yêu cầu đang chờ duyệt.", ErrorCode.INVALID_STATE);
     }
   }
 
@@ -134,9 +132,7 @@ public class ProviderCategoryService {
     }
     if (!profile.reviewCategory(normalizedCategoryId, adminId, approved, reason)) {
       throw new CodedResponseStatusException(
-          HttpStatus.CONFLICT,
-          "Yêu cầu danh mục đã được xử lý.",
-          ErrorCode.INVALID_STATE);
+          HttpStatus.CONFLICT, "Yêu cầu danh mục đã được xử lý.", ErrorCode.INVALID_STATE);
     }
 
     String eventType = approved ? "ProviderCategoryApproved" : "ProviderCategoryRejected";

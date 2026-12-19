@@ -150,7 +150,6 @@ public class BackupService {
     return startJob(actor, "restore_recovery", () -> restoreToRecovery(backupId, targetTime));
   }
 
-
   private boolean sameInstant(String first, String second) {
     try {
       return parseOffsetDateTime(first).isEqual(parseOffsetDateTime(second));
@@ -324,7 +323,6 @@ public class BackupService {
       throw exception;
     }
   }
-
 
   static String sha256(Path path) {
     try {

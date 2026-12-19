@@ -1,6 +1,12 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration: 2026-12-16.
+Ngày đối chiếu source/configuration: 2026-12-19.
+
+## Cập nhật chất lượng 2026-12-19
+
+- Backend reactor clean test đạt 154 tests, `BUILD SUCCESS` sau khi chuẩn hóa handler lỗi chung và thêm mã nghiệp vụ thực tế.
+- Frontend sau khi gỡ UI restore primary đạt 110 Vitest tests, lint và typecheck pass.
+- Restore trực tiếp schema sang MySQL chính đã bị gỡ khỏi backend, Compose, UI và tài liệu; PITR sang recovery instance được giữ.
 
 ## Kiến trúc và inventory
 
@@ -65,11 +71,11 @@ Ngày đối chiếu source/configuration: 2026-12-16.
 - **Xác minh cấu hình (2026-12-15):** `mvn -q test` đạt 98 tests; frontend `npm ci`, lint, typecheck, Vitest 109/109 và production build thành công; `docker compose --env-file .env.example config -q` hợp lệ. Script tạo JWT sinh đúng hai dòng Base64. MySQL cô lập xác nhận user Identity tạo DDL trong schema của mình và bị từ chối DDL trên schema Profile; các user còn lại và nâng cấp volume hiện hữu chưa được kiểm thử runtime. `npm ci` báo 8 advisory (7 moderate, 1 critical), chưa chạy audit triage.
 - **Backend OpenAPI và coverage (2026-12-16):** toàn bộ 9 module gộp thành công vào reactor `common` và 8 service/gateway. JaCoCo line coverage và Surefire test suite pass 100%. Xem [chiến lược kiểm thử](./TESTING_STRATEGY.md) và [API docs](./API_DOCUMENTATION.md).
 - **Tài liệu (2026-12-16):** README gốc 74 dòng; kiểm tra target của link Markdown nội bộ trên 43 file không phát hiện link hỏng. Kiểm tra này không xác minh anchor hay link ngoài.
-- **PITR schema restore về MySQL chính (2026-12-16):** Có API preview row count theo bảng, xác nhận chọn schema, tài khoản restore riêng và tự rollback từ dump local khi lỗi; backend/frontend focused tests pass. Chưa xác minh cấu hình `MYSQL_RESTORE_*` hoặc diễn tập runtime; operator phải dừng writer thủ công.
+- **Restore MySQL chính:** Đã gỡ API, tài khoản restore riêng, UI và cấu hình. Chỉ giữ PITR sang recovery instance.
 
 ## Chưa triển khai hoặc chưa xác minh
 
-- **Database Backup/PITR:** Java full backup và binlog archive đã được xác minh runtime. PITR Java và restore schema về MySQL chính chưa được diễn tập runtime; restore primary yêu cầu `MYSQL_RESTORE_*`, dừng writer thủ công và giữ nguyên volume `backup-worker-state`.
+- **Database Backup/PITR:** Java full backup và binlog archive đã được xác minh runtime. PITR Java sang recovery instance chưa được diễn tập runtime; restore trực tiếp MySQL chính không được hỗ trợ.
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.

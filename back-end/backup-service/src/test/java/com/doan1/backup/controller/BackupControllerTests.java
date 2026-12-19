@@ -104,8 +104,7 @@ class BackupControllerTests {
 
   @Test
   void doesNotRegisterRemovedRestoreRoutes() throws Exception {
-    MockMvc unadvised =
-        standaloneSetup(new BackupController(backups, principals)).build();
+    MockMvc unadvised = standaloneSetup(new BackupController(backups, principals)).build();
     unadvised
         .perform(
             post("/api/admin/backups/restore/" + "preview")
@@ -122,7 +121,6 @@ class BackupControllerTests {
                 .content("{}"))
         .andExpect(status().isNotFound());
   }
-
 
   @Test
   void propagatesAdminAuthorizationFailures() throws Exception {
