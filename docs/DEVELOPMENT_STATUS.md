@@ -4,9 +4,10 @@ Ngày đối chiếu source/configuration: 2026-12-19.
 
 ## Cập nhật chất lượng 2026-12-19
 
-- Backend reactor clean test đạt 154 tests, `BUILD SUCCESS` sau khi chuẩn hóa handler lỗi chung và thêm mã nghiệp vụ thực tế.
+- Backend reactor clean test đạt 155 tests, `BUILD SUCCESS` sau khi chuẩn hóa handler lỗi chung, thêm mã nghiệp vụ thực tế và test ánh xạ endpoint theo role.
 - Frontend sau khi gỡ UI restore primary đạt 110 Vitest tests, lint và typecheck pass.
 - Restore trực tiếp schema sang MySQL chính đã bị gỡ khỏi backend, Compose, UI và tài liệu; PITR sang recovery instance được giữ.
+- 294 CSS module class declarations numeric đã được đổi sang tên semantic theo vai trò; tập thuộc tính CSS giữ nguyên so với `main`.
 
 ## Kiến trúc và inventory
 
