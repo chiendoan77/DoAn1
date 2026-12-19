@@ -21,7 +21,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
       "spring.datasource.url=jdbc:h2:mem:backup-admin-auth;DB_CLOSE_DELAY=-1",
       "spring.datasource.driver-class-name=org.h2.Driver",
       "spring.flyway.enabled=false",
-      "spring.jpa.hibernate.ddl-auto=create-drop"
+      "spring.jpa.hibernate.ddl-auto=create-drop",
+      "backup.state-dir=target/backup-test-state"
     })
 class BackupAdminEndpointAuthorizationTests {
   @Autowired
