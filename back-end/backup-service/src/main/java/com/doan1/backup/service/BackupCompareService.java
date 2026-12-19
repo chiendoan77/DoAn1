@@ -36,9 +36,7 @@ public class BackupCompareService {
   private final BackupLogBuffer logs;
 
   public BackupCompareService(
-      BackupProperties properties,
-      MysqlClient mysql,
-      BackupLogBuffer logs) {
+      BackupProperties properties, MysqlClient mysql, BackupLogBuffer logs) {
     this.mysql = mysql;
     this.logs = logs;
   }
@@ -87,19 +85,16 @@ public class BackupCompareService {
   }
 
   private Map<String, Object> compareTable(String schema, String table) {
-    long primaryRows = parseCount(mysql.query("SELECT COUNT(*) FROM `" + schema + "`.`" + table + "`"));
+    long primaryRows =
+        parseCount(mysql.query("SELECT COUNT(*) FROM `" + schema + "`.`" + table + "`"));
     long recoveryRows =
-        parseCount(
-            mysql.queryRecovery(
-                "SELECT COUNT(*) FROM `" + schema + "`.`" + table + "`"));
+        parseCount(mysql.queryRecovery("SELECT COUNT(*) FROM `" + schema + "`.`" + table + "`"));
 
     List<String> columns = listColumns(schema, table);
     List<String> primaryKeys = listPrimaryKeys(schema, table);
 
-    String checksumPrimary =
-        checksum(schema, table, columns, primaryKeys, false);
-    String checksumRecovery =
-        checksum(schema, table, columns, primaryKeys, true);
+    String checksumPrimary = checksum(schema, table, columns, primaryKeys, false);
+    String checksumRecovery = checksum(schema, table, columns, primaryKeys, true);
     boolean checksumEqual =
         checksumPrimary != null
             && checksumRecovery != null
@@ -119,7 +114,9 @@ public class BackupCompareService {
       result.put("truncated", false);
       result.put(
           "skippedReason",
-          "Vượt giới hạn " + MAX_ROWS_PER_TABLE + " dòng/bảng; mới chỉ so sánh số dòng và checksum.");
+          "Vượt giới hạn "
+              + MAX_ROWS_PER_TABLE
+              + " dòng/bảng; mới chỉ so sánh số dòng và checksum.");
       logs.append(
           BackupLogBuffer.Source.COMPARE,
           BackupLogBuffer.Level.WARN,
@@ -138,9 +135,7 @@ public class BackupCompareService {
       result.put("addedInPrimary", added);
       result.put("changed", changed);
       result.put("truncated", false);
-      result.put(
-          "skippedReason",
-          "Bảng không có khóa chính; chỉ so số dòng và checksum.");
+      result.put("skippedReason", "Bảng không có khóa chính; chỉ so số dòng và checksum.");
       return result;
     }
 
@@ -187,7 +182,13 @@ public class BackupCompareService {
       logs.append(
           BackupLogBuffer.Source.COMPARE,
           BackupLogBuffer.Level.WARN,
-          "COMPARE " + schema + "." + table + ": thiếu " + missing.size() + " dòng so với recovery");
+          "COMPARE "
+              + schema
+              + "."
+              + table
+              + ": thiếu "
+              + missing.size()
+              + " dòng so với recovery");
     }
     return result;
   }
@@ -196,7 +197,9 @@ public class BackupCompareService {
     String count =
         mysql.query(
             "SELECT COUNT(*) FROM information_schema.schemata "
-                + "WHERE schema_name='" + escapeSql(schema) + "'");
+                + "WHERE schema_name='"
+                + escapeSql(schema)
+                + "'");
     return parseCount(count) > 0;
   }
 
@@ -204,7 +207,9 @@ public class BackupCompareService {
     String result =
         mysql.query(
             "SELECT table_name FROM information_schema.tables "
-                + "WHERE table_schema='" + escapeSql(schema) + "' "
+                + "WHERE table_schema='"
+                + escapeSql(schema)
+                + "' "
                 + "AND table_type='BASE TABLE' ORDER BY table_name");
     return parseLines(result);
   }
@@ -213,8 +218,12 @@ public class BackupCompareService {
     String result =
         mysql.query(
             "SELECT column_name FROM information_schema.columns "
-                + "WHERE table_schema='" + escapeSql(schema) + "' "
-                + "AND table_name='" + escapeSql(table) + "' ORDER BY ordinal_position");
+                + "WHERE table_schema='"
+                + escapeSql(schema)
+                + "' "
+                + "AND table_name='"
+                + escapeSql(table)
+                + "' ORDER BY ordinal_position");
     return parseLines(result);
   }
 
@@ -222,18 +231,18 @@ public class BackupCompareService {
     String result =
         mysql.query(
             "SELECT column_name FROM information_schema.key_column_usage "
-                + "WHERE table_schema='" + escapeSql(schema) + "' "
-                + "AND table_name='" + escapeSql(table) + "' "
+                + "WHERE table_schema='"
+                + escapeSql(schema)
+                + "' "
+                + "AND table_name='"
+                + escapeSql(table)
+                + "' "
                 + "AND constraint_name='PRIMARY' ORDER BY ordinal_position");
     return parseLines(result);
   }
 
   private String checksum(
-      String schema,
-      String table,
-      List<String> columns,
-      List<String> keys,
-      boolean recovery) {
+      String schema, String table, List<String> columns, List<String> keys, boolean recovery) {
     if (columns.isEmpty()) {
       return null;
     }
@@ -245,29 +254,43 @@ public class BackupCompareService {
         keys.isEmpty()
             ? ""
             : " ORDER BY "
-                + keys.stream().map(key -> "`" + key + "`").collect(java.util.stream.Collectors.joining(", "));
+                + keys.stream()
+                    .map(key -> "`" + key + "`")
+                    .collect(java.util.stream.Collectors.joining(", "));
     String sql =
-        "SELECT MD5(GROUP_CONCAT(CONCAT_WS(CHAR(31), " + concat + ")" + order + ")) "
-            + "FROM `" + schema + "`.`" + table + "`";
+        "SELECT MD5(GROUP_CONCAT(CONCAT_WS(CHAR(31), "
+            + concat
+            + ")"
+            + order
+            + ")) "
+            + "FROM `"
+            + schema
+            + "`.`"
+            + table
+            + "`";
     return recovery ? mysql.queryRecovery(sql).trim() : mysql.query(sql).trim();
   }
 
   private Map<String, String[]> loadRowsByKey(
-      String schema,
-      String table,
-      List<String> columns,
-      List<String> keys,
-      boolean recovery) {
+      String schema, String table, List<String> columns, List<String> keys, boolean recovery) {
     String select =
-        (keys.isEmpty() ? "" : keys.stream().map(key -> "`" + key + "`").collect(java.util.stream.Collectors.joining(", ")) + ", ")
-            + columns.stream().map(column -> "`" + column + "`").collect(java.util.stream.Collectors.joining(", "));
+        (keys.isEmpty()
+                ? ""
+                : keys.stream()
+                        .map(key -> "`" + key + "`")
+                        .collect(java.util.stream.Collectors.joining(", "))
+                    + ", ")
+            + columns.stream()
+                .map(column -> "`" + column + "`")
+                .collect(java.util.stream.Collectors.joining(", "));
     String order =
         keys.isEmpty()
             ? ""
             : " ORDER BY "
-                + keys.stream().map(key -> "`" + key + "`").collect(java.util.stream.Collectors.joining(", "));
-    String sql =
-        "SELECT " + select + " FROM `" + schema + "`.`" + table + "`" + order;
+                + keys.stream()
+                    .map(key -> "`" + key + "`")
+                    .collect(java.util.stream.Collectors.joining(", "));
+    String sql = "SELECT " + select + " FROM `" + schema + "`.`" + table + "`" + order;
     String output = recovery ? mysql.queryRecovery(sql) : mysql.query(sql);
     Map<String, String[]> result = new LinkedHashMap<>();
     for (String line : output.split("\\R")) {
@@ -311,10 +334,11 @@ public class BackupCompareService {
     return SENSITIVE_COLUMN_PARTS.stream().anyMatch(lower::contains);
   }
 
-  private List<String> changedColumns(
-      List<String> columns, String[] recovery, String[] primary) {
+  private List<String> changedColumns(List<String> columns, String[] recovery, String[] primary) {
     List<String> changed = new ArrayList<>();
-    for (int index = 0; index < columns.size() && index < recovery.length && index < primary.length; index++) {
+    for (int index = 0;
+        index < columns.size() && index < recovery.length && index < primary.length;
+        index++) {
       if (!java.util.Objects.equals(recovery[index], primary[index])) {
         changed.add(columns.get(index));
       }
@@ -325,9 +349,7 @@ public class BackupCompareService {
   private void validateIdentifier(String label, String value) {
     if (value == null || !IDENTIFIER.matcher(value).matches()) {
       throw new CodedResponseStatusException(
-          HttpStatus.BAD_REQUEST,
-          label + " chứa ký tự không hợp lệ.",
-          ErrorCode.VALIDATION_FAILED);
+          HttpStatus.BAD_REQUEST, label + " chứa ký tự không hợp lệ.", ErrorCode.VALIDATION_FAILED);
     }
   }
 

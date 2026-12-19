@@ -1,8 +1,8 @@
 package com.doan1.backup.service;
 
-import com.doan1.backup.config.BackupProperties;
 import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
+import com.doan1.backup.config.BackupProperties;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -15,8 +15,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -167,9 +167,7 @@ public class BackupService {
           HttpStatus.BAD_REQUEST, "Mã backup không hợp lệ.", ErrorCode.VALIDATION_FAILED);
     }
     return startJob(
-        actor,
-        "drill_restore",
-        () -> performDrill(backupId == null ? null : backupId.trim()));
+        actor, "drill_restore", () -> performDrill(backupId == null ? null : backupId.trim()));
   }
 
   public Map<String, Object> latestDrill() {
@@ -400,9 +398,7 @@ public class BackupService {
       backupFile = selected.backupId();
       addDrillStep(steps, "Chọn Full Backup", "OK", backupFile);
       logs.append(
-          BackupLogBuffer.Source.DRILL,
-          BackupLogBuffer.Level.OK,
-          "Chọn Full Backup " + backupFile);
+          BackupLogBuffer.Source.DRILL, BackupLogBuffer.Level.OK, "Chọn Full Backup " + backupFile);
 
       BackupRestoreService.BackupDownload download =
           restores.downloadFullBackup(selected.backupId());
@@ -432,14 +428,16 @@ public class BackupService {
           BackupLogBuffer.Level.OK,
           "Nạp Full Backup vào mysql-recovery hoàn tất");
 
-      String primaryTableCount = mysql.query(
-          "SELECT COUNT(*) FROM information_schema.tables "
-              + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
-              + "'doan1_booking','doan1_notification','doan1_review')");
-      String recoveryTableCount = mysql.queryRecovery(
-          "SELECT COUNT(*) FROM information_schema.tables "
-              + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
-              + "'doan1_booking','doan1_notification','doan1_review')");
+      String primaryTableCount =
+          mysql.query(
+              "SELECT COUNT(*) FROM information_schema.tables "
+                  + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
+                  + "'doan1_booking','doan1_notification','doan1_review')");
+      String recoveryTableCount =
+          mysql.queryRecovery(
+              "SELECT COUNT(*) FROM information_schema.tables "
+                  + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
+                  + "'doan1_booking','doan1_notification','doan1_review')");
       long primaryTables = Long.parseLong(primaryTableCount.trim());
       long recoveryTables = Long.parseLong(recoveryTableCount.trim());
       if (recoveryTables != primaryTables) {

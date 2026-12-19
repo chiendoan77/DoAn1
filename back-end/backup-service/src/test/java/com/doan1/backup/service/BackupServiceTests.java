@@ -14,6 +14,7 @@ class BackupServiceTests {
     String decoded = MysqlClient.decodeCapturedOutput(output);
     assertEquals("ab\ufffdc", decoded);
   }
+
   @Test
   void extractsCurrentMysqlBinlogPosition() {
     byte[] header =

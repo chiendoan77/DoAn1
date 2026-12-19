@@ -11,8 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
-import com.doan1.backup.service.BackupService;
 import com.doan1.backup.service.BackupLogBuffer;
+import com.doan1.backup.service.BackupService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRoleInterceptor;
 import java.security.KeyPairGenerator;
@@ -105,13 +105,10 @@ class BackupControllerTests {
 
   @Test
   void returnsLatestDrillState() throws Exception {
-    when(backups.latestDrill())
-        .thenReturn(Map.of("drillId", "drill-1", "status", "PASS"));
+    when(backups.latestDrill()).thenReturn(Map.of("drillId", "drill-1", "status", "PASS"));
 
     mockMvc
-        .perform(
-            get("/api/admin/backups/drill/latest")
-                .header("Authorization", "Bearer token"))
+        .perform(get("/api/admin/backups/drill/latest").header("Authorization", "Bearer token"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("PASS"));
   }
@@ -136,8 +133,7 @@ class BackupControllerTests {
         .andExpect(
             result ->
                 org.junit.jupiter.api.Assertions.assertEquals(
-                    "no-store",
-                    result.getResponse().getHeader("Cache-Control")));
+                    "no-store", result.getResponse().getHeader("Cache-Control")));
   }
 
   @Test
@@ -201,10 +197,7 @@ class BackupControllerTests {
         .andExpect(
             result ->
                 org.junit.jupiter.api.Assertions.assertEquals(
-                    "no-store",
-                    result
-                        .getResponse()
-                        .getHeader("Cache-Control")));
+                    "no-store", result.getResponse().getHeader("Cache-Control")));
 
     mockMvc
         .perform(

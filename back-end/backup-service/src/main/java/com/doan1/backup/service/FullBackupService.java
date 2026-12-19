@@ -47,7 +47,8 @@ final class FullBackupService {
   Map<String, Object> performFullBackup() {
     Path sqlPath = null;
     try {
-      logs.append(BackupLogBuffer.Source.BACKUP, BackupLogBuffer.Level.INFO, "Bắt đầu Full Backup.");
+      logs.append(
+          BackupLogBuffer.Source.BACKUP, BackupLogBuffer.Level.INFO, "Bắt đầu Full Backup.");
       state.updateStatus(Map.of("operationPhase", "DUMPING"));
       String backupId =
           "doan1-full-"

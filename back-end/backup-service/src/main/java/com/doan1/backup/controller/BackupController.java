@@ -1,19 +1,19 @@
 package com.doan1.backup.controller;
 
-import com.doan1.backup.service.BackupService;
-import com.doan1.backup.service.BackupLogBuffer;
-import com.doan1.backup.service.BackupCompareService;
 import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
+import com.doan1.backup.service.BackupCompareService;
+import com.doan1.backup.service.BackupLogBuffer;
+import com.doan1.backup.service.BackupService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRole;
 import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.CacheControl;
-import org.springframework.http.ResponseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -91,9 +91,7 @@ public class BackupController {
             "entries", logs.entriesAfter(afterSeq),
             "lastSeq", logs.lastSeq(),
             "bufferStartSeq", logs.bufferStartSeq());
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(body);
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
   }
 
   @PostMapping({"/api/admin/backups", "/backups"})
@@ -104,8 +102,7 @@ public class BackupController {
 
   @PostMapping({"/api/admin/backups/drill", "/drill"})
   public ResponseEntity<Map<String, Object>> drill(
-      HttpServletRequest request,
-      @RequestBody(required = false) DrillRequest input) {
+      HttpServletRequest request, @RequestBody(required = false) DrillRequest input) {
     String actor = principals.current(request).accountId().toString();
     String backupId = input == null ? null : input.backupId();
     return ResponseEntity.accepted().body(backups.startDrill(actor, backupId));
@@ -118,14 +115,12 @@ public class BackupController {
 
   @PostMapping({"/api/admin/backups/compare", "/compare"})
   public ResponseEntity<Map<String, Object>> compare(
-      HttpServletRequest request,
-      @RequestBody CompareRequest input) {
+      HttpServletRequest request, @RequestBody CompareRequest input) {
     principals.current(request);
     Map<String, Object> body =
-        backups.compareData(input == null ? null : input.schema(), input == null ? null : input.tables());
-    return ResponseEntity.ok()
-        .cacheControl(CacheControl.noStore())
-        .body(body);
+        backups.compareData(
+            input == null ? null : input.schema(), input == null ? null : input.tables());
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
   }
 
   @PostMapping({"/api/admin/backups/restore", "/restore"})
@@ -151,5 +146,6 @@ public class BackupController {
       String backupId, String targetTime, String target, Boolean confirmed) {}
 
   public record DrillRequest(String backupId) {}
+
   public record CompareRequest(String schema, java.util.List<String> tables) {}
 }

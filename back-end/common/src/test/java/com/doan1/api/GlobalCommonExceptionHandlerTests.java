@@ -165,10 +165,8 @@ class GlobalCommonExceptionHandlerTests {
                   null);
       org.springframework.http.ProblemDetail detail =
           (org.springframework.http.ProblemDetail) response.getBody();
-      org.junit.jupiter.api.Assertions.assertEquals(
-          "Yêu cầu không hợp lệ.", detail.getDetail());
-      org.junit.jupiter.api.Assertions.assertFalse(
-          detail.getDetail().contains("spring-secret"));
+      org.junit.jupiter.api.Assertions.assertEquals("Yêu cầu không hợp lệ.", detail.getDetail());
+      org.junit.jupiter.api.Assertions.assertFalse(detail.getDetail().contains("spring-secret"));
     } catch (Exception exception) {
       throw new RuntimeException(exception);
     }

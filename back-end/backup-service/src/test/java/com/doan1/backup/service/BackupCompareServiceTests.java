@@ -57,17 +57,14 @@ class BackupCompareServiceTests {
 
     Map<String, Object> result = compare.compare("doan1_identity", List.of("users"));
     @SuppressWarnings("unchecked")
-    Map<String, Object> table =
-        ((List<Map<String, Object>>) result.get("tables")).get(0);
+    Map<String, Object> table = ((List<Map<String, Object>>) result.get("tables")).get(0);
     assertEquals("DIFFERENT", table.get("status"));
     assertEquals(false, table.get("checksumEqual"));
     @SuppressWarnings("unchecked")
-    List<Map<String, Object>> missing =
-        (List<Map<String, Object>>) table.get("missingInPrimary");
+    List<Map<String, Object>> missing = (List<Map<String, Object>>) table.get("missingInPrimary");
     assertEquals(1, missing.size());
     @SuppressWarnings("unchecked")
-    Map<String, Object> missingRow =
-        (Map<String, Object>) missing.get(0).get("row");
+    Map<String, Object> missingRow = (Map<String, Object>) missing.get(0).get("row");
     assertEquals("***", missingRow.get("password"));
   }
 
