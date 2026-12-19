@@ -12,6 +12,8 @@ import com.doan1.identity.enums.AccountStatus;
 import com.doan1.identity.enums.Role;
 import com.doan1.identity.mapper.AccountMapper;
 import com.doan1.identity.repository.AccountRepository;
+import com.doan1.api.CodedResponseStatusException;
+import com.doan1.api.ErrorCode;
 import com.doan1.identity.security.JwtTokenService;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
@@ -179,9 +181,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     if (account.isTemporarilyLocked()) {
-      throw new ResponseStatusException(
+      throw new CodedResponseStatusException(
           HttpStatus.TOO_MANY_REQUESTS,
-          "Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau.");
+          "Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau.",
+          ErrorCode.ACCOUNT_LOCKED);
     }
 
     if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
@@ -192,8 +195,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     if (!account.isEmailVerified()) {
-      throw new ResponseStatusException(
-          HttpStatus.FORBIDDEN, "Email chưa được xác thực. Vui lòng nhập mã 8 số đã gửi.");
+      throw new CodedResponseStatusException(
+          HttpStatus.FORBIDDEN,
+          "Email chưa được xác thực. Vui lòng nhập mã 8 số đã gửi.",
+          ErrorCode.EMAIL_NOT_VERIFIED);
     }
 
     if (account.getStatus() != AccountStatus.ACTIVE) {

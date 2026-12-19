@@ -7,28 +7,37 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
-public class GlobalCommonExceptionHandler {
+public class GlobalCommonExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalCommonExceptionHandler.class);
 
-  @ExceptionHandler(HttpMessageNotReadableException.class)
-  public ResponseEntity<Object> handleUnreadableBody(
-      HttpMessageNotReadableException ex, WebRequest request) {
+  @Override
+  protected ResponseEntity<Object> handleHttpMessageNotReadable(
+      HttpMessageNotReadableException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
     return ResponseEntity.badRequest()
         .body(
             ProblemDetails.of(
@@ -37,33 +46,48 @@ public class GlobalCommonExceptionHandler {
                 ErrorCode.VALIDATION_FAILED));
   }
 
-  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-  public ResponseEntity<Object> handleMethodNotAllowed(
-      HttpRequestMethodNotSupportedException ex, WebRequest request) {
+  @Override
+  protected ResponseEntity<Object> handleHttpRequestMethodNotSupported(
+      HttpRequestMethodNotSupportedException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
     HttpStatus status = HttpStatus.METHOD_NOT_ALLOWED;
+    String allow =
+        ex.getSupportedHttpMethods() == null
+            ? ""
+            : ex.getSupportedHttpMethods().stream()
+                .map(Object::toString)
+                .collect(Collectors.joining(", "));
     return ResponseEntity.status(status)
-        .header("Allow", ex.getMethod().toString())
+        .header("Allow", allow)
         .body(
             ProblemDetails.of(
                 status,
                 "Phương thức HTTP không được hỗ trợ cho endpoint này.",
-                ErrorCode.VALIDATION_FAILED));
+                ErrorCode.METHOD_NOT_ALLOWED));
   }
 
-  @ExceptionHandler(MaxUploadSizeExceededException.class)
-  public ResponseEntity<Object> handleUploadTooLarge(
-      MaxUploadSizeExceededException ex, WebRequest request) {
+  @Override
+  protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+      MaxUploadSizeExceededException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
     return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
         .body(
             ProblemDetails.of(
                 HttpStatus.PAYLOAD_TOO_LARGE,
                 "Dung lượng tệp tải lên vượt quá giới hạn.",
-                ErrorCode.VALIDATION_FAILED));
+                ErrorCode.PAYLOAD_TOO_LARGE));
   }
 
-  @ExceptionHandler(MethodArgumentNotValidException.class)
-  public ResponseEntity<Object> handleValidation(
-      MethodArgumentNotValidException ex, WebRequest request) {
+  @Override
+  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
     ProblemDetail problem =
         ProblemDetails.of(
             HttpStatus.BAD_REQUEST,
@@ -81,6 +105,19 @@ public class GlobalCommonExceptionHandler {
     return ResponseEntity.badRequest().body(problem);
   }
 
+  @Override
+  protected ResponseEntity<Object> handleExceptionInternal(
+      Exception ex,
+      Object body,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
+    HttpStatus status = HttpStatus.valueOf(statusCode.value());
+    ProblemDetail problem =
+        ProblemDetails.of(status, ex.getMessage(), mapStatusToCode(status));
+    return ResponseEntity.status(status).headers(headers).body(problem);
+  }
+
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<Object> handleResponseStatus(
       ResponseStatusException ex, HttpServletRequest request) {
@@ -93,12 +130,54 @@ public class GlobalCommonExceptionHandler {
     return ResponseEntity.status(status).body(problem);
   }
 
-  @ExceptionHandler(NoResourceFoundException.class)
-  public ResponseEntity<Object> handleNoResourceFound(
-      NoResourceFoundException ex, HttpServletRequest request) {
+  @Override
+  protected ResponseEntity<Object> handleNoResourceFoundException(
+      NoResourceFoundException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
     ProblemDetail problem =
         ProblemDetails.of(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên.", ErrorCode.NOT_FOUND);
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(
+      HttpMediaTypeNotSupportedException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
+    return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+        .body(
+            ProblemDetails.of(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "Content-Type không được hỗ trợ.",
+                ErrorCode.UNSUPPORTED_MEDIA_TYPE));
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleMissingServletRequestParameter(
+      MissingServletRequestParameterException ex,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
+    return ResponseEntity.badRequest()
+        .body(
+            ProblemDetails.of(
+                HttpStatus.BAD_REQUEST,
+                "Thiếu tham số bắt buộc.",
+                ErrorCode.VALIDATION_FAILED));
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<Object> handleParameterTypeMismatch(
+      MethodArgumentTypeMismatchException ex, WebRequest request) {
+    return ResponseEntity.badRequest()
+        .body(
+            ProblemDetails.of(
+                HttpStatus.BAD_REQUEST,
+                "Kiểu dữ liệu tham số không hợp lệ.",
+                ErrorCode.VALIDATION_FAILED));
   }
 
   @ExceptionHandler(Exception.class)
@@ -115,6 +194,10 @@ public class GlobalCommonExceptionHandler {
   private ErrorCode mapStatusToCode(HttpStatus status) {
     return switch (status) {
       case BAD_REQUEST -> ErrorCode.VALIDATION_FAILED;
+      case METHOD_NOT_ALLOWED -> ErrorCode.METHOD_NOT_ALLOWED;
+      case UNSUPPORTED_MEDIA_TYPE -> ErrorCode.UNSUPPORTED_MEDIA_TYPE;
+      case NOT_ACCEPTABLE -> ErrorCode.NOT_ACCEPTABLE;
+      case PAYLOAD_TOO_LARGE -> ErrorCode.PAYLOAD_TOO_LARGE;
       case UNAUTHORIZED -> ErrorCode.UNAUTHORIZED;
       case FORBIDDEN -> ErrorCode.FORBIDDEN;
       case NOT_FOUND -> ErrorCode.NOT_FOUND;

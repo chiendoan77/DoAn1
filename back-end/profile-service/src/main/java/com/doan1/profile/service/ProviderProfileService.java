@@ -2,6 +2,8 @@ package com.doan1.profile.service;
 
 import com.doan1.api.PageResponse;
 import com.doan1.api.PaginationUtils;
+import com.doan1.api.CodedResponseStatusException;
+import com.doan1.api.ErrorCode;
 import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
@@ -275,7 +277,10 @@ public class ProviderProfileService {
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ."));
     if (profile.getStatus() != ProviderStatus.PENDING) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Hồ sơ này đã được xử lý.");
+      throw new CodedResponseStatusException(
+          HttpStatus.CONFLICT,
+          "Hồ sơ này đã được xử lý.",
+          ErrorCode.INVALID_STATE);
     }
     profile.setStatus(decision.approved() ? ProviderStatus.APPROVED : ProviderStatus.REJECTED);
     profile.setRejectionReason(decision.reason());
