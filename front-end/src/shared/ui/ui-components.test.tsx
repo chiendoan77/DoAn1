@@ -135,6 +135,21 @@ describe('FormField', () => {
 import { ConfirmDialog } from './confirm-dialog'
 
 describe('ConfirmDialog', () => {
+  it('dùng nền, viền và bóng rõ cho hộp thoại', () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Xác nhận thao tác"
+        description="Nội dung cần xác nhận."
+        confirmLabel="Xác nhận"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Xác nhận thao tác' })
+    expect(dialog).toHaveClass('border-2', 'border-border-strong', 'bg-surface', 'shadow-lg')
+  })
+
   it('hiển thị tiêu đề và mô tả khi open=true', () => {
     render(
       <ConfirmDialog

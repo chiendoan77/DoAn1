@@ -37,7 +37,7 @@ export function Dialog({ open, title, id, description, onClose, children }: Prop
         onClose();
       }}
       onClose={onClose}
-      className="m-auto max-h-[calc(100vh-32px)] w-[calc(100%-32px)] max-w-xl rounded-lg border border-border bg-surface p-0 text-text shadow-md"
+      className="m-auto max-h-[calc(100vh-32px)] w-[calc(100%-32px)] max-w-xl rounded-xl border-2 border-border-strong bg-surface p-0 text-text shadow-lg"
     >
       <div className="border-b border-border px-5 py-4">
         <h2 id={titleId} className="text-xl font-bold">{title}</h2>

@@ -5,6 +5,7 @@
 - Thêm test token tương phản/chặn hex, thành phần shared Tabs/PageHeader/EmptyState/ResponsiveTable/Textarea/Select.
 - Thay điều hướng Admin kéo thả/localStorage bằng sidebar cố định và menu mobile.
 - Chuẩn hóa trang Backup sang PageHeader và Tabs dùng chung.
+- Tăng độ rõ các hộp thoại: nền che tối hơn, blur nhẹ, viền đậm, bóng lớn và nền hộp trắng đục.
 
 ## 2026-12-19 — Nhật ký, diễn tập và so sánh backup
 

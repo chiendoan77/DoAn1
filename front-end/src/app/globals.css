@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: bg-bg;
+  --background: #faf8f3;
   --foreground: #1a1a1a;
   --terminal-bg: #111111;
   --terminal-border: #333333;
   --terminal-control-border: #666666;
-  --terminal-text: bg-white;
+  --terminal-text: #ffffff;
   --terminal-text-muted: #d4d4d4;
   --terminal-success: #86efac;
   --terminal-danger: #f87171;
@@ -28,8 +28,8 @@
   --color-brand-600: #805321;
   --color-brand-500-accent: #9a6a2f;
   --color-brand-700: #684018;
-  --color-bg: bg-bg;
-  --color-surface: bg-white;
+  --color-bg: #faf8f3;
+  --color-surface: #ffffff;
   --color-surface-muted: #f5f0e7;
   --color-border: #e5dac8;
   --color-border-strong: #c6af8a;
@@ -81,6 +81,11 @@ textarea:-webkit-autofill:focus {
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(26 26 26 / 0.68);
+  backdrop-filter: blur(3px);
 }
 
 ::selection {
