@@ -141,6 +141,40 @@ class GlobalCommonExceptionHandlerTests {
   }
 
   @Test
+  void internalSpringExceptionMessageIsNotExposed() {
+    GlobalCommonExceptionHandler handler = new GlobalCommonExceptionHandler();
+    java.lang.reflect.Method method;
+    try {
+      method =
+          GlobalCommonExceptionHandler.class.getDeclaredMethod(
+              "handleExceptionInternal",
+              Exception.class,
+              Object.class,
+              org.springframework.http.HttpHeaders.class,
+              org.springframework.http.HttpStatusCode.class,
+              org.springframework.web.context.request.WebRequest.class);
+      method.setAccessible(true);
+      org.springframework.http.ResponseEntity<?> response =
+          (org.springframework.http.ResponseEntity<?>)
+              method.invoke(
+                  handler,
+                  new IllegalStateException("spring-secret internal"),
+                  null,
+                  new org.springframework.http.HttpHeaders(),
+                  HttpStatus.BAD_REQUEST,
+                  null);
+      org.springframework.http.ProblemDetail detail =
+          (org.springframework.http.ProblemDetail) response.getBody();
+      org.junit.jupiter.api.Assertions.assertEquals(
+          "Yêu cầu không hợp lệ.", detail.getDetail());
+      org.junit.jupiter.api.Assertions.assertFalse(
+          detail.getDetail().contains("spring-secret"));
+    } catch (Exception exception) {
+      throw new RuntimeException(exception);
+    }
+  }
+
+  @Test
   void handlesMalformedJsonAsValidationFailure() throws Exception {
     mockMvc
         .perform(post("/test/valid").contentType("application/json").content("{"))

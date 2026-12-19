@@ -11,5 +11,6 @@ Cập nhật ngày 2026-12-16 theo source, cấu hình và kiểm thử local. �
 - **Coverage:** Lần `mvn -q verify` ngày 2026-12-16 chạy 129 tests, không failure/error/skip. JaCoCo line coverage tổng hợp là 59.7% (2,466/4,130 dòng) trên 11 module có test; gate hiện tại là tối thiểu 10% cho từng module có test.
 - **Frontend dependencies:** `npm ci` ngày 2026-12-16 báo 8 advisory (7 moderate, 1 critical); chưa triage khả năng ảnh hưởng hoặc áp dụng remediation.
 - **OpenAPI:** Chỉ bật trong profile `dev`; runtime 200/404 mới được kiểm chứng với Catalog, chưa xác minh runtime cho mọi service.
+- **Backup:** Diễn tập restore chỉ chạy khi Admin bấm nút; nhật ký mất khi service restart và không có cảnh báo ngoài hệ thống. So sánh giới hạn 200.000 dòng/bảng, 50 dòng nội dung/bảng, 100 bảng và 60 giây. Cột nhạy cảm được che theo tên và cần rà lại khi thêm bảng/cột mới.
 
 Trạng thái kiểm kê chi tiết nằm trong [Development Status](./DEVELOPMENT_STATUS.md); quyết định và giới hạn nghiệp vụ nằm trong [DECISIONS](./DECISIONS.md).

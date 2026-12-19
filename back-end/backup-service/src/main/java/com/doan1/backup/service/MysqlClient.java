@@ -34,6 +34,16 @@ public class MysqlClient {
         Duration.ofSeconds(30));
   }
 
+  public String queryRecovery(String sql) {
+    BackupProperties.Recovery recovery = properties.recovery();
+    return run(
+        mysqlCommand(recovery.mysqlHost(), recovery.mysqlPort(), "root", sql),
+        recovery.mysqlRootPassword(),
+        null,
+        null,
+        Duration.ofSeconds(30));
+  }
+
   public void dump(Path output) {
     BackupProperties.Mysql mysql = properties.mysql();
     List<String> command =
@@ -184,7 +194,7 @@ public class MysqlClient {
       }
       return capturedOutput == null
           ? ""
-          : Files.readString(capturedOutput, StandardCharsets.UTF_8).trim();
+          : decodeCapturedOutput(Files.readAllBytes(capturedOutput)).trim();
     } catch (InterruptedException exception) {
       if (process != null) {
         process.destroyForcibly();
@@ -197,6 +207,10 @@ public class MysqlClient {
       deleteQuietly(stderr);
       deleteQuietly(capturedOutput);
     }
+  }
+
+  static String decodeCapturedOutput(byte[] bytes) {
+    return new String(bytes, StandardCharsets.UTF_8);
   }
 
   private void deleteQuietly(Path path) {

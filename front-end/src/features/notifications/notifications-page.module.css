@@ -1,7 +1,7 @@
 @reference "../../app/globals.css";
 
 .container {
-  @apply min-h-screen bg-[#f7f8f4];
+  @apply min-h-screen bg-bg;
 }
 
 .containerPrimary {
@@ -9,23 +9,23 @@
 }
 
 .containerSecondary {
-  @apply text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-600;
 }
 
 .containerTertiary {
-  @apply mt-2 text-3xl font-semibold text-[#173c33];
+  @apply mt-2 text-3xl font-semibold text-text;
 }
 
 .containerCompact {
-  @apply mt-6 rounded-2xl bg-[#fff1ec] p-4 text-sm text-[#9b3d28];
+  @apply mt-6 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
 }
 
 .containerMuted {
-  @apply mt-8 text-sm text-[#6c7971];
+  @apply mt-8 text-sm text-muted;
 }
 
 .containerWide {
-  @apply mt-8 rounded-3xl border border-dashed border-[#cfdacf] bg-white p-8 text-center text-sm text-[#6c7971];
+  @apply mt-8 rounded-3xl border border-dashed border-border bg-white p-8 text-center text-sm text-muted;
 }
 
 .containerNarrow {
@@ -33,13 +33,13 @@
 }
 
 .containerAlt {
-  @apply rounded-2xl border border-[#e5eae3] bg-white p-5;
+  @apply rounded-2xl border border-border bg-white p-5;
 }
 
 .containerEmphasis {
-  @apply text-sm leading-6 text-[#315246];
+  @apply text-sm leading-6 text-text-secondary;
 }
 
 .containerBalanced {
-  @apply mt-2 text-xs text-[#87938c];
+  @apply mt-2 text-xs text-muted;
 }

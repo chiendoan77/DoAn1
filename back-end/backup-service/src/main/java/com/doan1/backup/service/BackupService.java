@@ -1,6 +1,8 @@
 package com.doan1.backup.service;
 
 import com.doan1.backup.config.BackupProperties;
+import com.doan1.api.CodedResponseStatusException;
+import com.doan1.api.ErrorCode;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -14,6 +16,7 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -72,6 +75,8 @@ public class BackupService {
   private final AtomicBoolean jobRunning = new AtomicBoolean();
   private final ReentrantLock operationLock = new ReentrantLock();
   private final Path lockFile;
+  private final BackupLogBuffer logs;
+  private final BackupCompareService compare;
 
   public BackupService(
       BackupProperties properties,
@@ -79,16 +84,22 @@ public class BackupService {
       MysqlClient mysql,
       R2Storage r2,
       ObjectMapper objectMapper,
-      @Qualifier("backupExecutor") ExecutorService backupExecutor) {
+      @Qualifier("backupExecutor") ExecutorService backupExecutor,
+      BackupLogBuffer logs,
+      BackupCompareService compare) {
     this.properties = properties;
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
     this.objectMapper = objectMapper;
     this.backupExecutor = backupExecutor;
+    this.logs = logs;
+    this.compare = compare;
     this.stateOperations = new BackupStateOperations(stateStore);
-    this.fullBackups = new FullBackupService(stateStore, mysql, r2, objectMapper, stateOperations);
-    this.binlogs = new BinlogArchiveService(stateStore, mysql, r2, objectMapper, stateOperations);
+    this.fullBackups =
+        new FullBackupService(stateStore, mysql, r2, objectMapper, stateOperations, logs);
+    this.binlogs =
+        new BinlogArchiveService(stateStore, mysql, r2, objectMapper, stateOperations, logs);
     this.restores =
         new BackupRestoreService(
             properties, stateStore, mysql, r2, objectMapper, binlogs, stateOperations);
@@ -148,6 +159,47 @@ public class BackupService {
     }
     parseOffsetDateTime(targetTime);
     return startJob(actor, "restore_recovery", () -> restoreToRecovery(backupId, targetTime));
+  }
+
+  public Map<String, Object> startDrill(String actor, String backupId) {
+    if (backupId != null && !backupId.isBlank() && !BACKUP_ID.matcher(backupId.trim()).matches()) {
+      throw new CodedResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Mã backup không hợp lệ.", ErrorCode.VALIDATION_FAILED);
+    }
+    return startJob(
+        actor,
+        "drill_restore",
+        () -> performDrill(backupId == null ? null : backupId.trim()));
+  }
+
+  public Map<String, Object> latestDrill() {
+    Map<String, Object> status = status();
+    Object drill = status.get("lastDrill");
+    if (!(drill instanceof Map<?, ?> drillMap)) {
+      return fields(
+          "drillId", null,
+          "status", "NONE",
+          "startedAt", null,
+          "finishedAt", null,
+          "durationMs", 0,
+          "backupFile", null,
+          "steps", List.of());
+    }
+    return new LinkedHashMap<>((Map<String, Object>) drillMap);
+  }
+
+  public Map<String, Object> compareData(String schema, List<String> tables) {
+    if (!jobRunning.compareAndSet(false, true)) {
+      throw new CodedResponseStatusException(
+          HttpStatus.CONFLICT,
+          "Đang có tác vụ backup, diễn tập, so sánh hoặc restore khác.",
+          ErrorCode.CONFLICT);
+    }
+    try {
+      return compare.compare(schema, tables);
+    } finally {
+      jobRunning.set(false);
+    }
   }
 
   private boolean sameInstant(String first, String second) {
@@ -215,8 +267,10 @@ public class BackupService {
   private Map<String, Object> startJob(
       String actor, String action, Callable<Map<String, Object>> operation) {
     if (!jobRunning.compareAndSet(false, true)) {
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "Đang có thao tác backup hoặc restore khác.");
+      throw new CodedResponseStatusException(
+          HttpStatus.CONFLICT,
+          "Đang có tác vụ backup, diễn tập, so sánh hoặc restore khác.",
+          ErrorCode.CONFLICT);
     }
     String jobId = UUID.randomUUID().toString();
     try {
@@ -322,6 +376,113 @@ public class BackupService {
       auditWorkerFailure("restore_recovery", exception);
       throw exception;
     }
+  }
+
+  private Map<String, Object> performDrill(String requestedBackupId) {
+    Instant startedAt = Instant.now();
+    String drillId = UUID.randomUUID().toString();
+    List<Map<String, Object>> steps = new ArrayList<>();
+    String backupFile = null;
+    String failureReason = null;
+    String status = "PASS";
+    try {
+      List<BackupMetadata> backups = listBackups();
+      if (backups.isEmpty()) {
+        throw new IllegalStateException("Chưa có Full Backup để diễn tập.");
+      }
+      BackupMetadata selected =
+          requestedBackupId == null
+              ? backups.get(0)
+              : backups.stream()
+                  .filter(item -> item.backupId().equals(requestedBackupId))
+                  .findFirst()
+                  .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Full Backup."));
+      backupFile = selected.backupId();
+      addDrillStep(steps, "Chọn Full Backup", "OK", backupFile);
+      logs.append(
+          BackupLogBuffer.Source.DRILL,
+          BackupLogBuffer.Level.OK,
+          "Chọn Full Backup " + backupFile);
+
+      BackupRestoreService.BackupDownload download =
+          restores.downloadFullBackup(selected.backupId());
+      addDrillStep(steps, "Tải và kiểm tra SHA256", "OK", "SHA256 khớp.");
+      logs.append(
+          BackupLogBuffer.Source.DRILL,
+          BackupLogBuffer.Level.OK,
+          "Tải và kiểm tra SHA256 thành công");
+
+      try {
+        mysql.queryRecovery("SELECT 1");
+      } catch (RuntimeException exception) {
+        throw new IllegalStateException(
+            "Không kết nối được mysql-recovery. Chạy "
+                + "\"docker compose --profile recovery up -d mysql-recovery\".");
+      }
+      addDrillStep(steps, "Kiểm tra mysql-recovery", "OK", "Kết nối thành công.");
+      logs.append(
+          BackupLogBuffer.Source.DRILL,
+          BackupLogBuffer.Level.OK,
+          "mysql-recovery kết nối thành công");
+
+      restores.performDrillImport(selected.backupId());
+      addDrillStep(steps, "Nạp backup vào mysql-recovery", "OK", "Import hoàn tất.");
+      logs.append(
+          BackupLogBuffer.Source.DRILL,
+          BackupLogBuffer.Level.OK,
+          "Nạp Full Backup vào mysql-recovery hoàn tất");
+
+      String primaryTableCount = mysql.query(
+          "SELECT COUNT(*) FROM information_schema.tables "
+              + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
+              + "'doan1_booking','doan1_notification','doan1_review')");
+      String recoveryTableCount = mysql.queryRecovery(
+          "SELECT COUNT(*) FROM information_schema.tables "
+              + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
+              + "'doan1_booking','doan1_notification','doan1_review')");
+      long primaryTables = Long.parseLong(primaryTableCount.trim());
+      long recoveryTables = Long.parseLong(recoveryTableCount.trim());
+      if (recoveryTables != primaryTables) {
+        throw new IllegalStateException(
+            "Số bảng recovery (" + recoveryTables + ") khác primary (" + primaryTables + ").");
+      }
+      addDrillStep(steps, "Xác minh dữ liệu", "OK", "Số bảng khớp: " + primaryTables + ".");
+      logs.append(
+          BackupLogBuffer.Source.DRILL,
+          BackupLogBuffer.Level.OK,
+          "Xác minh hoàn tất: số bảng khớp");
+    } catch (Exception exception) {
+      status = "FAIL";
+      failureReason = message(exception);
+      addDrillStep(steps, "Kết luận diễn tập", "FAIL", failureReason);
+      logs.append(
+          BackupLogBuffer.Source.DRILL,
+          BackupLogBuffer.Level.FAIL,
+          "Diễn tập restore thất bại: " + failureReason);
+    }
+
+    Instant finishedAt = Instant.now();
+    Map<String, Object> result = new LinkedHashMap<>();
+    result.put("drillId", drillId);
+    result.put("status", status);
+    result.put("startedAt", startedAt.toString());
+    result.put("finishedAt", finishedAt.toString());
+    result.put("durationMs", Duration.between(startedAt, finishedAt).toMillis());
+    result.put("backupFile", backupFile);
+    result.put("steps", steps);
+    if (failureReason != null) {
+      result.put("failureReason", failureReason);
+    }
+    updateStatus(Map.of("lastDrill", result));
+    if ("FAIL".equals(status)) {
+      throw new IllegalStateException(failureReason);
+    }
+    return result;
+  }
+
+  private void addDrillStep(
+      List<Map<String, Object>> steps, String name, String stepStatus, String detail) {
+    steps.add(BackupService.fields("name", name, "status", stepStatus, "detail", detail));
   }
 
   static String sha256(Path path) {

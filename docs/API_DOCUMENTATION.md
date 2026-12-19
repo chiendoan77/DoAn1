@@ -34,6 +34,17 @@ Public route prefixes pass through Gateway to the service that owns the workflow
 
 Backup recovery exposes PITR restore to the recovery instance through `POST /api/admin/backups/restore`. Restore directly to the primary MySQL instance is not supported.
 
+### Backup Admin endpoints
+
+| Method | Route | Response |
+|---|---|---|
+| `GET` | `/api/admin/backups/logs?after={seq}` | Nhật ký trong bộ nhớ: `{entries,lastSeq,bufferStartSeq}`; `Cache-Control: no-store`. |
+| `POST` | `/api/admin/backups/drill` | `202` `{drillId}`; body tùy chọn `{backupId}`. |
+| `GET` | `/api/admin/backups/drill/latest` | `{drillId,status,startedAt,finishedAt,durationMs,backupFile,steps,failureReason?}`. |
+| `POST` | `/api/admin/backups/compare` | `200` `{schema,comparedAt,tables}`; body `{schema,tables?}`. |
+
+Các route này yêu cầu role `ADMIN`. `after` không phải số hoặc âm trả `VALIDATION_FAILED`, tác vụ trùng trả `CONFLICT`, schema không tồn tại trả `NOT_FOUND`.
+
 API lỗi dùng RFC 7807: phản hồi giữ `status` và `detail`, có `code`, và có `errors` kiểu map field → message khi validation thất bại. Các mã gồm `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `CONFLICT`, `DUPLICATE_IDENTITY`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `INTERNAL_ERROR`, `BOOKING_SLOT_TAKEN`, `BOOKING_QUOTA_EXCEEDED`, `INVALID_STATE`, `ACCOUNT_LOCKED`, `EMAIL_NOT_VERIFIED` nếu mã có tình huống code thật sự.
 
 There is no Marketplace or Payment service/API in the current backend. Payment lifecycle and saga are deferred; `/api/payments/**` is not a supported contract.

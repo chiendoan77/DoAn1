@@ -194,7 +194,7 @@ export function AdminCreateProviderForm({ accounts, categories, onCreated, onUna
             ))}
             {!categories.length && <p className="text-sm text-muted">Không tải được danh mục dịch vụ.</p>}
           </div>
-          {errors.categoryIds && <p role="alert" className="mt-1.5 text-[13px] text-danger">{errors.categoryIds}</p>}
+          {errors.categoryIds && <p role="alert" className="mt-1.5 text-xs text-danger">{errors.categoryIds}</p>}
         </fieldset>
         <div className="sm:col-span-2 sm:justify-self-end">
           <Button type="submit" loading={busy} disabled={!accounts.length || !categories.length}>Tạo hồ sơ</Button>

@@ -16,11 +16,11 @@ export function FormField({ label, htmlFor, error, helper, children }: Props) {
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-[13px] leading-5 text-danger">
+        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-xs leading-5 text-danger">
           {error}
         </p>
       ) : helper ? (
-        <p className="mt-1.5 text-[13px] leading-5 text-muted">{helper}</p>
+        <p className="mt-1.5 text-xs leading-5 text-muted">{helper}</p>
       ) : null}
     </div>
   );

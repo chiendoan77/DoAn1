@@ -18,6 +18,7 @@ final class FullBackupService {
   private final R2Storage r2;
   private final ObjectMapper objectMapper;
   private final BackupStateOperations state;
+  private final BackupLogBuffer logs;
 
   FullBackupService(
       BackupStateStore stateStore,
@@ -25,16 +26,28 @@ final class FullBackupService {
       R2Storage r2,
       ObjectMapper objectMapper,
       BackupStateOperations state) {
+    this(stateStore, mysql, r2, objectMapper, state, new BackupLogBuffer());
+  }
+
+  FullBackupService(
+      BackupStateStore stateStore,
+      MysqlClient mysql,
+      R2Storage r2,
+      ObjectMapper objectMapper,
+      BackupStateOperations state,
+      BackupLogBuffer logs) {
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
     this.objectMapper = objectMapper;
     this.state = state;
+    this.logs = logs;
   }
 
   Map<String, Object> performFullBackup() {
     Path sqlPath = null;
     try {
+      logs.append(BackupLogBuffer.Source.BACKUP, BackupLogBuffer.Level.INFO, "Bắt đầu Full Backup.");
       state.updateStatus(Map.of("operationPhase", "DUMPING"));
       String backupId =
           "doan1-full-"
@@ -107,13 +120,29 @@ final class FullBackupService {
               null,
               "operationPhase",
               "COMPLETE"));
+      logs.append(
+          BackupLogBuffer.Source.BACKUP,
+          BackupLogBuffer.Level.OK,
+          "Full Backup hoàn tất: " + metadata.sizeBytes() + " bytes, SHA256 " + metadata.sha256());
       return metadataMap;
     } catch (Exception exception) {
       if (sqlPath != null) {
         BackupService.deleteAfterFailure(sqlPath);
       }
+      logs.append(
+          BackupLogBuffer.Source.BACKUP,
+          BackupLogBuffer.Level.FAIL,
+          "Full Backup thất bại: " + safeFailure(exception));
       throw BackupService.propagate("Full backup failed.", exception);
     }
+  }
+
+  private String safeFailure(Exception exception) {
+    String message = exception.getMessage();
+    if (message == null || message.isBlank()) {
+      return exception.getClass().getSimpleName();
+    }
+    return message.replaceAll("[\\r\\n]+", " ");
   }
 
   private void verifyUploadedObject(S3Client client, String key, long expectedSize) {

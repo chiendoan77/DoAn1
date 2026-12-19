@@ -2,7 +2,7 @@
 
 Ảnh được tạo bằng `npm run test:screenshots` từ thư mục `front-end` (Playwright mở frontend tại `localhost:3000`, desktop viewport 1600 × 1300; ảnh full-page có thể cao hơn). Dữ liệu lịch hẹn và hồ sơ ADMIN trong ảnh là dữ liệu mock của capture test.
 
-15 ảnh PNG được nén lại lossless: chỉ thay đổi cách nén IDAT, giữ nguyên pixel stream và các chunk metadata. Tổng dung lượng giảm từ 2,175,847 xuống 2,064,217 byte (tiết kiệm 111,630 byte, khoảng 5.1%); tên file và độ phân giải không đổi.
+17 ảnh PNG được giữ nguyên nội dung pixel và metadata; hai ảnh Admin Backup mới kiểm tra bố cục ở 375px và 768px.
 
 | Ảnh | Trang | Ghi chú |
 |---|---|---|
@@ -19,8 +19,10 @@
 | 11 | [ADMIN quản lý tài khoản](./admin-accounts.png) | `/admin/accounts` | Tài khoản và trạng thái |
 | 12 | [ADMIN tra cứu lịch hẹn](./admin-bookings.png) | `/admin/bookings` | Danh sách lịch hẹn |
 | 13 | [Lịch sử hoạt động](./history.png) | `/history` | Lịch hẹn và hồ sơ khách hàng |
-| 14 | [Hồ sơ nhà cung cấp](./provider-profile.png) | `/provider/profile` | Hồ sơ và trạng thái phê duyệt |
+| 14 | [Hồ sơ nhà cung cấp](./provider-profile.png) | `/provider-dashboard/profile` | Hồ sơ và trạng thái phê duyệt |
 | 15 | [Quên mật khẩu](./forgot-password.png) | `/forgot-password` | Form yêu cầu gửi hướng dẫn đặt lại mật khẩu |
+| 16 | [Admin Backup 375px](./admin-backups-375.png) | `/admin/backups` | Bố cục mobile và terminal xuống dưới |
+| 17 | [Admin Backup 768px](./admin-backups-768.png) | `/admin/backups` | Bố cục tablet và terminal xuống dưới |
 
 ## Xem nhanh
 
@@ -61,3 +63,9 @@
 ![Hồ sơ nhà cung cấp](./provider-profile.png)
 
 ![Form quên mật khẩu](./forgot-password.png)
+
+### Admin Backup responsive
+
+![Admin Backup 375px](./admin-backups-375.png)
+
+![Admin Backup 768px](./admin-backups-768.png)

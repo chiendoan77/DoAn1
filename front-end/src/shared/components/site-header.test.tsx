@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mocks = vi.hoisted(() => ({
@@ -162,8 +162,7 @@ describe("SiteHeader profile navigation", () => {
     expect(navigation).toHaveTextContent(/Chăm sóc nhà cửa\s*\/\s*Sửa chữa/);
   });
 
-  it("shows admin destinations in the collapsible left navigation", async () => {
-    const user = userEvent.setup();
+  it("does not render the removed floating admin navigation", () => {
     mocks.useSession.mockReturnValue({
       account: { id: "admin-1", role: "ADMIN", fullName: "Admin", email: "admin@example.com" },
       customerProfile: null,
@@ -172,55 +171,9 @@ describe("SiteHeader profile navigation", () => {
     });
 
     render(<SiteHeader />);
-
-    const navigation = screen.getByRole("navigation", { name: "Điều hướng quản trị" });
-    const rail = navigation.closest("aside");
-    const toggle = screen.getByRole("button", { name: "Mở rộng điều hướng quản trị" });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(rail).toHaveClass("left-0", "rounded-r-lg");
-    expect(rail).not.toHaveClass("right-0");
     expect(screen.getByRole("link", { name: "Nhà Tốt - Trang chủ" })).toHaveAttribute("href", "/");
-    expect(within(navigation).queryByRole("link", { name: /Trang chủ/ })).not.toBeInTheDocument();
-    expect(within(navigation).getByRole("link", { name: "Tài khoản" })).toHaveAttribute("href", "/admin/accounts");
-    expect(within(navigation).getByRole("link", { name: "Sao lưu" })).toHaveAttribute("href", "/admin/backups");
-
-    await user.click(toggle);
-    expect(screen.getByRole("button", { name: "Thu gọn điều hướng quản trị" })).toHaveAttribute("aria-expanded", "true");
-  });
-
-  it("lets admins drag and persist the navigation rail position", () => {
-    mocks.useSession.mockReturnValue({
-      account: { id: "admin-1", role: "ADMIN", fullName: "Admin", email: "admin@example.com" },
-      customerProfile: null,
-      providerProfile: null,
-      signOut: vi.fn(),
-    });
-
-    render(<SiteHeader />);
-
-    const handle = screen.getByRole("button", { name: "Di chuyển điều hướng quản trị" });
-    const rail = screen.getByRole("navigation", { name: "Điều hướng quản trị" }).closest("aside");
-    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 10, clientY: 20 });
-    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 100, clientY: 200 });
-    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 100, clientY: 200 });
-
-    expect(rail).toHaveStyle({ left: "90px", top: "180px" });
-    expect(window.localStorage.getItem("nhatot-admin-nav-position")).toBe("90,180");
-  });
-
-  it("restores the saved navigation rail position", () => {
-    window.localStorage.setItem("nhatot-admin-nav-position", "40,80");
-    mocks.useSession.mockReturnValue({
-      account: { id: "admin-1", role: "ADMIN", fullName: "Admin", email: "admin@example.com" },
-      customerProfile: null,
-      providerProfile: null,
-      signOut: vi.fn(),
-    });
-
-    render(<SiteHeader />);
-
-    const rail = screen.getByRole("navigation", { name: "Điều hướng quản trị" }).closest("aside");
-    expect(rail).toHaveStyle({ left: "40px", top: "80px" });
+    expect(screen.queryByRole("button", { name: "Di chuyển điều hướng quản trị" })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("nhatot-admin-nav-position")).toBeNull();
   });
 
   it("keeps partner registration available from the mobile menu", async () => {

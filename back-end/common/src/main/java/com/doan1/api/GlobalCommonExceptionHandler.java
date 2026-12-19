@@ -113,7 +113,17 @@ public class GlobalCommonExceptionHandler extends ResponseEntityExceptionHandler
       HttpStatusCode statusCode,
       WebRequest request) {
     HttpStatus status = HttpStatus.valueOf(statusCode.value());
-    ProblemDetail problem = ProblemDetails.of(status, ex.getMessage(), mapStatusToCode(status));
+    String detail =
+        switch (status) {
+          case BAD_REQUEST -> "Yêu cầu không hợp lệ.";
+          case UNAUTHORIZED -> "Vui lòng đăng nhập để tiếp tục.";
+          case FORBIDDEN -> "Bạn không có quyền thực hiện thao tác này.";
+          case NOT_FOUND -> "Không tìm thấy tài nguyên.";
+          case CONFLICT -> "Dữ liệu đang ở trạng thái không thể thực hiện thao tác.";
+          case INTERNAL_SERVER_ERROR -> "Đã xảy ra lỗi nội bộ hệ thống.";
+          default -> "Yêu cầu không thể hoàn tất.";
+        };
+    ProblemDetail problem = ProblemDetails.of(status, detail, mapStatusToCode(status));
     return ResponseEntity.status(status).headers(headers).body(problem);
   }
 

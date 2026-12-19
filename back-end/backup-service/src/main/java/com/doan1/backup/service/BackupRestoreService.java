@@ -144,7 +144,28 @@ final class BackupRestoreService {
     }
   }
 
-  private BackupDownload downloadFullBackup(String backupId) {
+  void performDrillImport(String backupId) throws IOException {
+    Path sqlPath = stateStore.workDir().resolve(backupId + "-drill.sql");
+    try {
+      BackupDownload backup = downloadFullBackup(backupId);
+      try (InputStream input =
+              new java.util.zip.GZIPInputStream(Files.newInputStream(backup.archive()));
+          OutputStream output = Files.newOutputStream(sqlPath)) {
+        input.transferTo(output);
+      }
+      String resetSql =
+          BackupService.DATABASES.stream()
+                  .map(database -> "DROP DATABASE IF EXISTS `" + database + "`")
+                  .collect(java.util.stream.Collectors.joining("; "))
+              + ";";
+      mysql.resetRecoveryDatabases(resetSql);
+      mysql.importRecoverySql(sqlPath);
+    } finally {
+      BackupService.deleteAfterFailure(sqlPath);
+    }
+  }
+
+  BackupDownload downloadFullBackup(String backupId) {
     if (!BackupService.BACKUP_ID.matcher(backupId).matches()) {
       throw new IllegalArgumentException("Mã backup không hợp lệ.");
     }
@@ -172,5 +193,5 @@ final class BackupRestoreService {
     }
   }
 
-  private record BackupDownload(BackupService.BackupMetadata metadata, Path archive) {}
+  record BackupDownload(BackupService.BackupMetadata metadata, Path archive) {}
 }

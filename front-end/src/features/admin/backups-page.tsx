@@ -14,20 +14,65 @@ import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useToast } from "@/shared/ui/toast";
 import { AdminSearch, matchesAdminSearch } from "./admin-search";
+import { PageHeader } from "@/shared/ui/page-header";
+import { Tabs } from "@/shared/ui/tabs";
+import { formatDateTime } from "@/shared/lib/format";
+import styles from "./backups-page.module.css";
+
+type TabId = "overview" | "backups" | "drill" | "compare";
+type LogLevel = "INFO" | "OK" | "WARN" | "FAIL";
+type LogEntry = {
+  seq: number;
+  timestamp: string;
+  level: LogLevel;
+  source: "BACKUP" | "BINLOG" | "DRILL" | "COMPARE" | "SYSTEM";
+  message: string;
+};
+type DrillStep = { name: string; status: "OK" | "FAIL" | "WARN"; detail: string };
+type DrillState = {
+  drillId?: string;
+  status: "RUNNING" | "PASS" | "FAIL" | "NONE";
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  durationMs?: number;
+  backupFile?: string | null;
+  steps?: DrillStep[];
+  failureReason?: string;
+};
+type CompareTable = {
+  name: string;
+  primaryRows: number;
+  recoveryRows: number;
+  checksumEqual: boolean;
+  status: "SAME" | "DIFFERENT" | "SKIPPED";
+  missingInPrimary: Array<{ key: string; row: Record<string, unknown> }>;
+  addedInPrimary: Array<{ key: string }>;
+  changed: Array<{ key: string; columns: string[] }>;
+  truncated: boolean;
+  skippedReason?: string;
+};
 
 export function AdminBackupsPage() {
   const router = useRouter();
   const toast = useToast();
+  const [tab, setTab] = useState<TabId>("overview");
   const [backups, setBackups] = useState<Backup[]>([]);
   const [binlogs, setBinlogs] = useState<BackupBinlog[]>([]);
   const [status, setStatus] = useState<BackupStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [restoreBackupId, setRestoreBackupId] = useState("");
-  const [targetTime, setTargetTime] = useState("");
-  const [confirmRestore, setConfirmRestore] = useState(false);
   const [search, setSearch] = useState("");
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [lastSeq, setLastSeq] = useState(0);
+  const [logPaused, setLogPaused] = useState(false);
+  const [logConnected, setLogConnected] = useState(true);
+  const [drill, setDrill] = useState<DrillState>({ status: "NONE" });
+  const [confirmDrill, setConfirmDrill] = useState(false);
+  const [schema, setSchema] = useState("doan1_identity");
+  const [tables, setTables] = useState("");
+  const [compareResult, setCompareResult] = useState<{ tables: CompareTable[] } | null>(null);
+  const [selectedTable, setSelectedTable] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -38,14 +83,16 @@ export function AdminBackupsPage() {
         router.replace("/login?next=/admin/backups");
         return;
       }
-      const [backupPage, statusValue, binlogPage] = await Promise.all([
+      const [backupPage, statusValue, binlogPage, drillValue] = await Promise.all([
         apiRequest<PageResult<Backup>>("admin/backups"),
         apiRequest<BackupStatus>("admin/backups/status"),
         apiRequest<PageResult<BackupBinlog>>("admin/backups/binlogs"),
+        apiRequest<DrillState>("admin/backups/drill/latest"),
       ]);
       setBackups(backupPage.content);
       setStatus(statusValue);
       setBinlogs(binlogPage.content);
+      setDrill(drillValue);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không tải được trạng thái sao lưu.");
     } finally {
@@ -53,12 +100,43 @@ export function AdminBackupsPage() {
     }
   }, [router]);
 
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useEffect(() => {
-    if (status?.operationStatus !== "RUNNING") return;
-    const timer = window.setInterval(() => { void load(); }, 2000);
+    void Promise.resolve().then(load);
+  }, [load]);
+
+  const pollLogs = useCallback(async () => {
+    if (document.visibilityState === "hidden") return;
+    try {
+      const response = await apiRequest<{
+        entries: LogEntry[];
+        lastSeq: number;
+        bufferStartSeq: number;
+      }>(`admin/backups/logs?after=${lastSeq}`);
+      if (response.bufferStartSeq > lastSeq && lastSeq !== 0) {
+        setLogs([]);
+        setLastSeq(0);
+        return;
+      }
+      setLogs((current) => {
+        const bySeq = new Map(current.map((entry) => [entry.seq, entry]));
+        response.entries.forEach((entry) => bySeq.set(entry.seq, entry));
+        const next = [...bySeq.values()].sort((first, second) => first.seq - second.seq);
+        return next.slice(-500);
+      });
+      setLastSeq(response.lastSeq);
+      setLogConnected(true);
+    } catch {
+      setLogConnected(false);
+    }
+  }, [lastSeq]);
+
+  useEffect(() => {
+    void Promise.resolve().then(pollLogs);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void pollLogs();
+    }, 5000);
     return () => window.clearInterval(timer);
-  }, [load, status?.operationStatus]);
+  }, [pollLogs]);
 
   const filteredBackups = backups.filter((backup) =>
     matchesAdminSearch(search, backup.backupId, backup.createdAt, backup.sizeBytes, backup.sha256),
@@ -78,129 +156,196 @@ export function AdminBackupsPage() {
     }
   }
 
-  async function startRestore() {
-    if (!restoreBackupId || !targetTime) {
-      setError("Chọn bản backup và thời điểm khôi phục.");
-      return;
-    }
+  async function startDrill() {
     setBusy(true);
     setError("");
     try {
-      await apiRequest<{ jobId: string; status: string }>("admin/backups/restore", {
+      await apiRequest<{ drillId: string; status: string }>("admin/backups/drill", {
         method: "POST",
-        body: JSON.stringify({
-          backupId: restoreBackupId,
-          targetTime: new Date(targetTime).toISOString(),
-          target: "recovery",
-          confirmed: true,
-        }),
+        body: JSON.stringify({ backupId: undefined }),
       });
-      toast.success("Đã bắt đầu PITR trên recovery instance.");
-      setConfirmRestore(false);
+      toast.success("Đã bắt đầu diễn tập restore.");
+      setConfirmDrill(false);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Khôi phục thất bại.");
+      setError(cause instanceof Error ? cause.message : "Không thể bắt đầu diễn tập restore.");
     } finally {
       setBusy(false);
     }
   }
 
+  async function runCompare() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiRequest<{ tables: CompareTable[] }>("admin/backups/compare", {
+        method: "POST",
+        body: JSON.stringify({
+          schema,
+          tables: tables ? tables.split(",").map((item) => item.trim()).filter(Boolean) : [],
+        }),
+      });
+      setCompareResult(result);
+      setSelectedTable(result.tables[0]?.name ?? "");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không thể so sánh dữ liệu.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const selected =
+    compareResult?.tables.find((table) => table.name === selectedTable) ?? null;
+
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section id="content-start" tabIndex={-1} className="mx-auto max-w-[1600px] scroll-mt-28 px-4 py-8 sm:px-6 sm:py-10">
-        <p className="text-sm font-bold text-brand-600">Quản trị</p>
-        <h1 className="mt-2 text-3xl font-bold text-text">Sao lưu và khôi phục dữ liệu</h1>
-        <p className="mt-2 text-sm text-muted">Full Backup được lưu trên Cloudflare R2. PITR trước tiên dựng dữ liệu trên MySQL recovery; thao tác ghi schema đã chọn về MySQL chính là bước riêng, có preview và xác nhận.</p>
+      <section id="content-start" tabIndex={-1} className={styles.adminBackupsLayout}>
+        <div className={styles.adminBackupsContent}>
+          <PageHeader
+            title="Sao lưu và khôi phục dữ liệu"
+            description="Quản trị Full Backup, diễn tập restore và so sánh dữ liệu."
+            action={
+              tab === "backups" ? (
+                <button type="button" disabled={busy || loading} onClick={() => void createBackup()} className={styles.primaryAction}>
+                  Chạy backup ngay
+                </button>
+              ) : null
+            }
+          />
 
-        {error && <p role="alert" className="mt-5 rounded-md bg-danger-bg p-4 text-sm text-danger">{error}</p>}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" disabled={busy || loading || status?.operationStatus === "RUNNING"} onClick={() => void createBackup()} className="min-h-11 rounded-md bg-brand-600 px-4 text-sm font-bold text-white disabled:opacity-50">
-            Tạo Full Backup ngay
-          </button>
-        </div>
+          {error && <p role="alert" className={styles.errorMessage}>{error}</p>}
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <article className="rounded-lg border border-border bg-surface p-5">
-            <h2 className="font-bold text-text">Full Backup gần nhất</h2>
-            <p className="mt-2 text-sm text-muted">{status?.lastFullBackup?.createdAt ? new Date(status.lastFullBackup.createdAt).toLocaleString("vi-VN") : "Chưa có"}</p>
-            {status?.lastFullBackupError && <p className="mt-2 text-sm text-danger">{status.lastFullBackupError}</p>}
-          </article>
-          <article className="rounded-lg border border-border bg-surface p-5">
-            <h2 className="font-bold text-text">Archive Binary Log</h2>
-            <p className="mt-2 text-sm text-muted">{binlogs.length} file đã lưu trên R2</p>
-            {status?.lastBinlogArchiveError && <p className="mt-2 text-sm text-danger">{status.lastBinlogArchiveError}</p>}
-          </article>
-          <article className="rounded-lg border border-border bg-surface p-5">
-            <h2 className="font-bold text-text">Lần restore gần nhất</h2>
-            <p className="mt-2 text-sm text-muted">{status?.lastRestore?.targetTime ? new Date(status.lastRestore.targetTime).toLocaleString("vi-VN") : "Chưa có"}</p>
-            {status?.lastRestoreError && <p className="mt-2 text-sm text-danger">{status.lastRestoreError}</p>}
-          </article>
-        </div>
-        {status?.operationStatus && (
-          <section aria-live="polite" className="mt-4 rounded-lg border border-border bg-surface p-5">
-            <h2 className="font-bold text-text">Tác vụ: {status.operation === "full_backup" ? "Full Backup" : "PITR recovery"}</h2>
-            <p className="mt-2 text-sm text-muted">
-              Trạng thái: {status.operationStatus} · Giai đoạn: {status.operationPhase ?? "—"}
-            </p>
-            {status.operationError && <p role="alert" className="mt-2 text-sm text-danger">{status.operationError}</p>}
-          </section>
-        )}
-
-        <div className="mt-6">
-          <AdminSearch id="admin-backup-search" label="Tìm bản Full Backup" value={search} onChange={setSearch} />
-        </div>
-        <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-surface">
-          <h2 className="p-5 text-lg font-bold text-text">Bản Full Backup</h2>
-          {loading ? (
-            <p role="status" className="p-5 text-sm text-muted">Đang tải...</p>
-          ) : filteredBackups.length ? (
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-bg text-xs uppercase text-muted"><tr><th className="p-4">Backup</th><th className="p-4">Thời gian</th><th className="p-4">Dung lượng</th><th className="p-4">SHA256</th></tr></thead>
-              <tbody>
-                {filteredBackups.map((item) => (
-                  <tr key={item.backupId} className="border-t border-border">
-                    <td className="p-4 font-semibold text-text">{item.backupId}</td>
-                    <td className="p-4">{new Date(item.createdAt).toLocaleString("vi-VN")}</td>
-                    <td className="p-4">{Math.round(item.sizeBytes / 1024 / 1024)} MB</td>
-                    <td className="max-w-[280px] truncate p-4 font-mono text-xs" title={item.sha256}>{item.sha256}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <p className="p-5 text-sm text-muted">{backups.length ? "Không tìm thấy bản backup phù hợp." : "Chưa có bản backup."}</p>}
-        </div>
-
-        <div className="mt-6 rounded-lg border border-border bg-surface p-5">
-          <h2 className="text-lg font-bold text-text">Khôi phục Point-in-Time trên recovery instance</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <label className="text-sm font-semibold text-text">
-              Full Backup
-              <select value={restoreBackupId} onChange={(event) => setRestoreBackupId(event.target.value)} className="mt-2 min-h-11 w-full rounded-md border border-border bg-white px-3">
-                <option value="">Chọn bản backup</option>
-                {backups.map((item) => <option key={item.backupId} value={item.backupId}>{item.backupId}</option>)}
-              </select>
-            </label>
-            <label className="text-sm font-semibold text-text">
-              Thời điểm khôi phục
-              <input type="datetime-local" value={targetTime} onChange={(event) => setTargetTime(event.target.value)} className="mt-2 min-h-11 w-full rounded-md border border-border bg-white px-3" />
-            </label>
+          <div className={styles.tabList}>
+            <Tabs
+              label="Chức năng sao lưu"
+              value={tab}
+              onChange={(value) => setTab(value as TabId)}
+              tabs={[
+                { id: "overview", label: "Tổng quan" },
+                { id: "backups", label: "Bản sao lưu" },
+                { id: "drill", label: "Diễn tập" },
+                { id: "compare", label: "So sánh dữ liệu" },
+              ]}
+            />
           </div>
-          <button type="button" disabled={busy || status?.operationStatus === "RUNNING"} onClick={() => setConfirmRestore(true)} className="mt-5 min-h-11 rounded-md border border-danger bg-danger px-4 text-sm font-bold text-white hover:border-danger-700 hover:bg-danger-700 disabled:opacity-50">
-            Xác nhận khôi phục PITR
-          </button>
+
+          {tab === "overview" && (
+            <div className={styles.tabPanel} role="tabpanel">
+              <div className={styles.summaryGrid}>
+                <article className={styles.summaryCard}><h2>Full backup gần nhất</h2><p>{status?.lastFullBackup?.createdAt ? formatDateTime(status.lastFullBackup.createdAt) : "Chưa có"}</p></article>
+                <article className={styles.summaryCard}><h2>Binlog đã archive</h2><p>{binlogs.length} file</p></article>
+                <article className={styles.summaryCard}><h2>Lần diễn tập gần nhất</h2><p>{drill.status === "NONE" ? "Chưa có" : `${drill.status} · ${drill.finishedAt ? formatDateTime(drill.finishedAt) : ""}`}</p></article>
+                <article className={styles.summaryCard}><h2>Trạng thái dịch vụ</h2><p>{status?.operationStatus === "RUNNING" ? "Đang xử lý" : "Sẵn sàng"}</p></article>
+              </div>
+              <section className={styles.warningCard}>
+                <h2>Cảnh báo cần chú ý</h2>
+                {logs.filter((entry) => entry.level === "FAIL" || entry.level === "WARN").slice(-5).length ? (
+                  logs.filter((entry) => entry.level === "FAIL" || entry.level === "WARN").slice(-5).map((entry) => (
+                    <p key={entry.seq}>{entry.message}</p>
+                  ))
+                ) : <p>Không có cảnh báo mới.</p>}
+              </section>
+            </div>
+          )}
+
+          {tab === "backups" && (
+            <div className={styles.tabPanel} role="tabpanel">
+              <AdminSearch id="admin-backup-search" label="Tìm bản Full Backup" value={search} onChange={setSearch} />
+              <div className={styles.tableCard}>
+                <h2>Full Backup</h2>
+                {loading ? <p role="status">Đang tải...</p> : filteredBackups.length ? (
+                  <table className={styles.dataTable}>
+                    <thead><tr><th scope="col">Backup</th><th scope="col">Thời gian</th><th scope="col">Dung lượng</th><th scope="col">SHA256</th></tr></thead>
+                    <tbody>{filteredBackups.map((item) => (
+                      <tr key={item.backupId}><td>{item.backupId}</td><td>{formatDateTime(item.createdAt)}</td><td>{Math.round(item.sizeBytes / 1024 / 1024)} MB</td><td className={styles.hashCell}>{item.sha256}</td></tr>
+                    ))}</tbody>
+                  </table>
+                ) : <p>Chưa có bản Full Backup.</p>}
+              </div>
+              <div className={styles.tableCard}>
+                <h2>Binlog</h2>
+                {binlogs.length ? (
+                  <table className={styles.dataTable}>
+                    <thead><tr><th scope="col">Tên file</th><th scope="col">Dung lượng</th><th scope="col">Thời gian</th></tr></thead>
+                    <tbody>{binlogs.map((item) => <tr key={item.file}><td>{item.file}</td><td>{item.sizeBytes} bytes</td><td>{formatDateTime(item.lastModified)}</td></tr>)}</tbody>
+                  </table>
+                ) : <p>Chưa có Binlog đã archive.</p>}
+              </div>
+            </div>
+          )}
+
+          {tab === "drill" && (
+            <div className={styles.tabPanel} role="tabpanel">
+              <section className={styles.detailCard}>
+                <h2>Trạng thái lần gần nhất</h2>
+                <p>{drill.status === "NONE" ? "Chưa có diễn tập." : `${drill.status} · ${drill.durationMs ?? 0} ms`}</p>
+                {drill.steps?.map((step) => (
+                  <p key={step.name} className={styles.stepRow}><strong>{step.status}</strong> {step.name}: {step.detail}</p>
+                ))}
+                {drill.status === "FAIL" && <p className={styles.errorMessage}>{drill.failureReason}</p>}
+              </section>
+              <button type="button" disabled={busy || drill.status === "RUNNING"} onClick={() => setConfirmDrill(true)} className={styles.primaryAction}>
+                Bắt đầu diễn tập
+              </button>
+              {drill.status === "RUNNING" && <p>Diễn tập đang chạy. Nút sẽ bật lại sau khi hoàn tất.</p>}
+            </div>
+          )}
+
+          {tab === "compare" && (
+            <div className={styles.tabPanel} role="tabpanel">
+              <div className={styles.compareToolbar}>
+                <label>Schema<select value={schema} onChange={(event) => setSchema(event.target.value)}><option value="doan1_identity">doan1_identity</option><option value="doan1_profile">doan1_profile</option><option value="doan1_catalog">doan1_catalog</option><option value="doan1_booking">doan1_booking</option><option value="doan1_notification">doan1_notification</option><option value="doan1_review">doan1_review</option></select></label>
+                <label>Tùy chọn bảng<input value={tables} onChange={(event) => setTables(event.target.value)} placeholder="users, providers" /></label>
+                <button type="button" disabled={busy} onClick={() => void runCompare()} className={styles.primaryAction}>So sánh</button>
+              </div>
+              {compareResult && (
+                <>
+                  <table className={styles.dataTable} aria-label="Tóm tắt so sánh dữ liệu">
+                    <thead><tr><th scope="col">Bảng</th><th scope="col">Primary</th><th scope="col">Recovery</th><th scope="col">Trạng thái</th></tr></thead>
+                    <tbody>{compareResult.tables.map((table) => (
+                      <tr key={table.name} className={selectedTable === table.name ? styles.selectedRow : undefined} onClick={() => setSelectedTable(table.name)}><td>{table.name}</td><td>{table.primaryRows}</td><td>{table.recoveryRows}</td><td>{table.status}</td></tr>
+                    ))}</tbody>
+                  </table>
+                  {selected && (
+                    <section className={styles.detailCard}>
+                      <p>Chỉ đọc. Nội dung hiển thị cho Admin, cột nhạy cảm đã che.</p>
+                      <h3>Dòng nghi bị xóa</h3>
+                      {selected.missingInPrimary.map((row) => <p key={row.key}>{row.key}: {JSON.stringify(row.row)}</p>)}
+                      <h3>Dòng mới ở primary</h3>
+                      {selected.addedInPrimary.map((row) => <p key={row.key}>{row.key}</p>)}
+                      <h3>Dòng bị sửa (tên cột)</h3>
+                      {selected.changed.map((row) => <p key={row.key}>{row.key}: {row.columns.join(", ")}</p>)}
+                      {selected.truncated && <p>Kết quả đã cắt ở giới hạn 50 dòng.</p>}
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
+        <aside className={styles.terminalPanel} aria-label="Khung nhật ký sao lưu">
+          <div className={styles.terminalHeader}>
+            <div><strong>Nhật ký</strong><span className={logConnected ? styles.statusConnected : styles.statusDisconnected} aria-label={logConnected ? "Polling thành công" : "Lỗi mạng"} /></div>
+            <div className={styles.terminalActions}>
+              <button type="button" onClick={() => setLogPaused((value) => !value)}>{logPaused ? "Tiếp tục cuộn" : "Tạm dừng cuộn"}</button>
+              <button type="button" onClick={() => setLogs([])}>Xóa màn hình</button>
+            </div>
+          </div>
+          <div className={styles.terminalLog} role="log" aria-live="polite">
+            {logs.length ? logs.map((entry) => {
+              const levelClass =
+                entry.level === "OK" ? styles.logOk :
+                entry.level === "FAIL" ? styles.logFail :
+                entry.level === "WARN" ? styles.logWarn : styles.logInfo;
+              const time = new Date(entry.timestamp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+              return <div key={entry.seq} className={levelClass}>[{time}] {entry.level.padEnd(4)} {entry.source.padEnd(7)} {entry.message}</div>;
+            }) : <div className={styles.logInfo}>Chưa có nhật ký.</div>}
+          </div>
+        </aside>
       </section>
-      <ConfirmDialog
-        open={confirmRestore}
-        title="Khôi phục dữ liệu?"
-        description="Thao tác này restore trên MySQL recovery instance độc lập. Dữ liệu MySQL chính không bị ghi đè tự động."
-        confirmLabel="Khôi phục trên recovery"
-        loading={busy}
-        onCancel={() => setConfirmRestore(false)}
-        onConfirm={() => void startRestore()}
-      />
+      <ConfirmDialog open={confirmDrill} title="Bắt đầu diễn tập restore?" description="Diễn tập tải Full Backup và nạp vào mysql-recovery. MySQL chính không bị ghi đè." confirmLabel="Bắt đầu diễn tập" loading={busy} onCancel={() => setConfirmDrill(false)} onConfirm={() => void startDrill()} />
     </main>
   );
 }

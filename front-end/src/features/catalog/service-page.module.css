@@ -5,7 +5,7 @@
 }
 
 .sectionBlock {
-  @apply bg-[#eef3ec] px-6 py-12 sm:px-8 lg:px-8;
+  @apply bg-surface-muted px-6 py-12 sm:px-8 lg:px-8;
 }
 
 .container {
@@ -13,7 +13,7 @@
 }
 
 .actionLink {
-  @apply text-sm font-semibold text-[#52715d] hover:text-[#1f594a];
+  @apply text-sm font-semibold text-success hover:text-brand-700;
 }
 
 .containerPrimary {
@@ -21,19 +21,19 @@
 }
 
 .supportingText {
-  @apply text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-600;
 }
 
 .pageTitle {
-  @apply mt-3 text-4xl font-semibold tracking-tight text-[#173c33] sm:text-5xl;
+  @apply mt-3 text-4xl font-semibold tracking-tight text-text sm:text-5xl;
 }
 
 .supportingTextPrimary {
-  @apply mt-4 max-w-2xl leading-7 text-[#64736b];
+  @apply mt-4 max-w-2xl leading-7 text-muted;
 }
 
 .inlineLabel {
-  @apply hidden size-20 place-items-center rounded-3xl bg-white text-4xl text-[#477352] shadow-sm sm:grid;
+  @apply hidden size-20 place-items-center rounded-3xl bg-white text-4xl text-success shadow-sm sm:grid;
 }
 
 .sectionBlockPrimary {
@@ -45,23 +45,23 @@
 }
 
 .sectionTitle {
-  @apply mt-2 text-2xl font-semibold text-[#173c33];
+  @apply mt-2 text-2xl font-semibold text-text;
 }
 
 .supportingTextSecondary {
-  @apply text-sm text-[#718078];
+  @apply text-sm text-muted;
 }
 
 .supportingTextTertiary {
-  @apply mt-6 text-sm text-[#64736b];
+  @apply mt-6 text-sm text-muted;
 }
 
 .supportingTextCompact {
-  @apply mt-6 rounded-2xl bg-[#fff1ec] p-4 text-sm text-[#9b3d28];
+  @apply mt-6 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
 }
 
 .supportingTextMuted {
-  @apply mt-6 rounded-2xl bg-[#f5f8f3] p-5 text-sm text-[#64736b];
+  @apply mt-6 rounded-2xl bg-surface-muted p-5 text-sm text-muted;
 }
 
 .containerTertiary {
@@ -69,7 +69,7 @@
 }
 
 .card {
-  @apply overflow-hidden rounded-3xl border border-[#e5eae3] bg-white shadow-sm flex flex-col h-full;
+  @apply overflow-hidden rounded-3xl border border-border bg-white shadow-sm flex flex-col h-full;
 }
 
 .image {
@@ -85,31 +85,31 @@
 }
 
 .cardTitle {
-  @apply font-semibold text-[#23483a];
+  @apply font-semibold text-text;
 }
 
 .containerWide {
-  @apply shrink-0 rounded-full bg-[#fff6dd] px-2 py-1 text-xs font-bold text-[#86651f];
+  @apply shrink-0 rounded-full bg-warning-bg px-2 py-1 text-xs font-bold text-warning;
 }
 
 .supportingTextWide {
-  @apply mt-1 text-xs text-[#87938c];
+  @apply mt-1 text-xs text-muted;
 }
 
 .supportingTextNarrow {
-  @apply mt-3 min-h-10 text-xs leading-5 text-[#6c7971];
+  @apply mt-3 min-h-10 text-xs leading-5 text-muted;
 }
 
 .supportingTextAlt {
-  @apply mt-2 line-clamp-2 min-h-[3rem] flex-1 text-xs leading-5 text-[#6c7971];
+  @apply mt-2 line-clamp-2 min-h-[3rem] flex-1 text-xs leading-5 text-muted;
 }
 
 .actionButton {
-  @apply mt-auto w-full rounded-full bg-[#1f594a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#18483b];
+  @apply mt-auto w-full rounded-full bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700;
 }
 
 .containerNarrow {
-  @apply mt-14 border-t border-[#e5eae3] pt-12 px-6 lg:px-8;
+  @apply mt-14 border-t border-border pt-12 px-6 lg:px-8;
 }
 
 .containerAlt {
@@ -117,31 +117,31 @@
 }
 
 .cardPrimary {
-  @apply rounded-3xl border border-[#e5eae3] bg-white p-5 shadow-sm;
+  @apply rounded-3xl border border-border bg-white p-5 shadow-sm;
 }
 
 .supportingTextEmphasis {
-  @apply text-xs font-semibold uppercase tracking-wide text-[#719071];
+  @apply text-xs font-semibold uppercase tracking-wide text-brand-600;
 }
 
 .cardTitlePrimary {
-  @apply mt-2 text-lg font-semibold text-[#23483a];
+  @apply mt-2 text-lg font-semibold text-text;
 }
 
 .supportingTextBalanced {
-  @apply mt-2 min-h-12 text-sm leading-6 text-[#6c7971];
+  @apply mt-2 min-h-12 text-sm leading-6 text-muted;
 }
 
 .supportingTextQuiet {
-  @apply mt-4 text-xl font-bold text-[#1f594a];
+  @apply mt-4 text-xl font-bold text-brand-700;
 }
 
 .supportingTextDense {
-  @apply mt-3 text-sm text-[#52645e];
+  @apply mt-3 text-sm text-text-secondary;
 }
 
 .supportingTextSoft {
-  @apply mt-6 rounded-2xl bg-[#eaf4e9] p-4 text-sm text-[#28583d];
+  @apply mt-6 rounded-2xl bg-success-bg p-4 text-sm text-success;
 }
 
 .actionLinkPrimary {
@@ -149,7 +149,7 @@
 }
 
 .containerEmphasis {
-  @apply fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#102820]/55 p-4;
+  @apply fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-text/55 p-4;
 }
 
 .sectionBlockSecondary {
@@ -161,15 +161,15 @@
 }
 
 .supportingTextStrong {
-  @apply text-xs font-bold uppercase tracking-[0.16em] text-[#719071];
+  @apply text-xs font-bold uppercase tracking-[0.16em] text-brand-600;
 }
 
 .actionButtonPrimary {
-  @apply grid size-9 shrink-0 place-items-center rounded-full bg-[#f1f5ef] text-[#355d49];
+  @apply grid size-9 shrink-0 place-items-center rounded-full bg-surface-muted text-text-secondary;
 }
 
 .containerQuiet {
-  @apply mt-2 text-sm text-[#6c7971];
+  @apply mt-2 text-sm text-muted;
 }
 
 .form {
@@ -177,31 +177,31 @@
 }
 
 .fieldLabel {
-  @apply block text-sm font-medium text-[#315246];
+  @apply block text-sm font-medium text-text-secondary;
 }
 
 .selectInput {
-  @apply mt-2 w-full rounded-xl border border-[#dce5dc] px-4 py-3 text-[#173c33];
+  @apply mt-2 w-full rounded-xl border border-border px-4 py-3 text-text;
 }
 
 .containerDense {
-  @apply rounded-xl bg-[#f5f8f3] p-4 text-sm;
+  @apply rounded-xl bg-surface-muted p-4 text-sm;
 }
 
 .supportingTextBalanced {
-  @apply mt-1 text-[#6c7971];
+  @apply mt-1 text-muted;
 }
 
 .textInput {
-  @apply mt-2 w-full rounded-xl border border-[#dce5dc] px-4 py-3 text-[#173c33] outline-none focus:border-[#4b7c58];
+  @apply mt-2 w-full rounded-xl border border-border px-4 py-3 text-text outline-none focus:border-brand-500;
 }
 
 .containerSoft {
-  @apply text-xs leading-5 text-[#87938c];
+  @apply text-xs leading-5 text-muted;
 }
 
 .containerStrong {
-  @apply rounded-xl bg-[#fff1ec] p-3 text-sm text-[#9b3d28];
+  @apply rounded-xl bg-danger-bg p-3 text-sm text-danger;
 }
 
 .actionButtonSecondary {
@@ -209,15 +209,15 @@
 }
 
 .containerBalanced {
-  @apply w-full rounded-full bg-[#1f594a] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#18483b] disabled:opacity-60;
+  @apply w-full rounded-full bg-brand-700 px-6 py-3.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60;
 }
 
 .navigation {
-  @apply mt-8 flex items-center justify-center gap-5 text-sm text-[#52645e];
+  @apply mt-8 flex items-center justify-center gap-5 text-sm text-text-secondary;
 }
 
 .actionButtonTertiary {
-  @apply rounded-full border border-[#dce5dc] bg-white px-4 py-2 font-semibold text-[#315246] hover:bg-[#f1f7ef] disabled:cursor-not-allowed disabled:opacity-50;
+  @apply rounded-full border border-border bg-white px-4 py-2 font-semibold text-text-secondary hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 .containerQuiet {
@@ -233,7 +233,7 @@
 }
 
 .imagePrimary {
-  @apply h-56 w-full rounded-2xl bg-[#f1f5ef] object-cover sm:h-full sm:min-h-80;
+  @apply h-56 w-full rounded-2xl bg-surface-muted object-cover sm:h-full sm:min-h-80;
 }
 
 .containerStrong {
@@ -241,7 +241,7 @@
 }
 
 .actionButtonCompact {
-  @apply min-h-12 whitespace-nowrap rounded-full bg-[#1f594a] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#18483b] disabled:opacity-60;
+  @apply min-h-12 whitespace-nowrap rounded-full bg-brand-700 px-6 py-3.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60;
 }
 
 @media (max-width: 639px) {
@@ -259,11 +259,11 @@
 }
 
 .toolbarIcon {
-  @apply text-lg text-[#6c7971];
+  @apply text-lg text-muted;
 }
 
 .toolbarInput {
-  @apply w-full rounded-xl border border-[#dce5dc] bg-white pl-8 pr-4 py-2.5 text-sm text-[#173c33] outline-none focus:border-[#4b7c58];
+  @apply w-full rounded-xl border border-border bg-white pl-8 pr-4 py-2.5 text-sm text-text outline-none focus:border-brand-500;
 }
 
 .toolbarFilter,
@@ -272,11 +272,11 @@
 }
 
 .toolbarLabel {
-  @apply text-xs font-semibold text-[#315246];
+  @apply text-xs font-semibold text-text-secondary;
 }
 
 .toolbarSelect {
-  @apply rounded-xl border border-[#dce5dc] bg-white px-4 py-2.5 text-sm text-[#173c33] outline-none focus:border-[#4b7c58];
+  @apply rounded-xl border border-border bg-white px-4 py-2.5 text-sm text-text outline-none focus:border-brand-500;
 }
 
 .thumbnail {
@@ -288,7 +288,7 @@
 }
 
 .ratingPill {
-  @apply shrink-0 rounded-full bg-[#fff6dd] px-2 py-1 text-xs font-bold text-[#86651f];
+  @apply shrink-0 rounded-full bg-warning-bg px-2 py-1 text-xs font-bold text-warning;
 }
 
 .pinIcon {

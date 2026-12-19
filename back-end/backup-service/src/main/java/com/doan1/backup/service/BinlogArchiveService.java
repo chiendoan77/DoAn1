@@ -21,6 +21,7 @@ final class BinlogArchiveService {
   private final R2Storage r2;
   private final ObjectMapper objectMapper;
   private final BackupStateOperations state;
+  private final BackupLogBuffer logs;
 
   BinlogArchiveService(
       BackupStateStore stateStore,
@@ -28,11 +29,22 @@ final class BinlogArchiveService {
       R2Storage r2,
       ObjectMapper objectMapper,
       BackupStateOperations state) {
+    this(stateStore, mysql, r2, objectMapper, state, new BackupLogBuffer());
+  }
+
+  BinlogArchiveService(
+      BackupStateStore stateStore,
+      MysqlClient mysql,
+      R2Storage r2,
+      ObjectMapper objectMapper,
+      BackupStateOperations state,
+      BackupLogBuffer logs) {
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
     this.objectMapper = objectMapper;
     this.state = state;
+    this.logs = logs;
   }
 
   List<BackupService.BackupBinlog> listBinlogs() {
@@ -68,6 +80,10 @@ final class BinlogArchiveService {
                   checksum,
                   Files.size(path),
                   Instant.now().toString()));
+          logs.append(
+              BackupLogBuffer.Source.BINLOG,
+              BackupLogBuffer.Level.OK,
+              "Đã archive Binlog " + path.getFileName());
         }
 
         List<BackupService.BackupBinlog> archivedEntries = listBinlogObjects(client);
@@ -97,6 +113,13 @@ final class BinlogArchiveService {
         return manifest;
       }
     } catch (Exception exception) {
+      logs.append(
+          BackupLogBuffer.Source.BINLOG,
+          BackupLogBuffer.Level.FAIL,
+          "Archive Binlog thất bại: "
+              + (exception.getMessage() == null
+                  ? exception.getClass().getSimpleName()
+                  : exception.getMessage().replaceAll("[\\r\\n]+", " ")));
       throw BackupService.propagate("Binary log archive failed.", exception);
     }
   }
