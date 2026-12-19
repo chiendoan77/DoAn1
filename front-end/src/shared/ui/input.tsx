@@ -24,7 +24,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
         className={`h-12 w-full rounded-md border bg-surface text-base text-text placeholder:text-muted/80 transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-bg disabled:text-muted ${
           icon ? "pl-11" : "pl-3.5"
         } ${trailing ? "pr-12" : "pr-3.5"} ${
-          invalid ? "border-danger" : "border-border"
+          invalid ? "border-danger" : "border-[color:var(--color-border-control)]"
         } focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 ${className}`}
       />
       {trailing && (

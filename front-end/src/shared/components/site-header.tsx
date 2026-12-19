@@ -3,15 +3,12 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { KeyboardEvent, PointerEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import {
   Bell,
   CalendarCheck,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Database,
-  GripVertical,
   Headphones,
   LayoutGrid,
   LogOut,
@@ -39,30 +36,6 @@ const adminNavigation = [
   { href: "/admin/backups", label: "Sao lưu", Icon: Database },
 ];
 
-const adminNavPositionKey = "nhatot-admin-nav-position";
-
-function subscribeToAdminNavPosition(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
-
-function getAdminNavPositionSnapshot() {
-  try {
-    return window.localStorage.getItem(adminNavPositionKey);
-  } catch (cause) {
-    console.error("Could not read the saved Admin navigation position.", cause);
-    return null;
-  }
-}
-
-function parseAdminNavPosition(value: string | null) {
-  if (!value) return null;
-  const [left, top] = value.split(",").map(Number);
-  return Number.isFinite(left) && Number.isFinite(top) && left >= 0 && top >= 0
-    ? { left, top }
-    : null;
-}
-
 export function SiteHeader() {
   const router = useRouter();
   const { account, customerProfile, providerProfile, signOut } = useSession();
@@ -70,74 +43,7 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [adminNavExpanded, setAdminNavExpanded] = useState(false);
-  const [adminNavPosition, setAdminNavPosition] = useState<{ left: number; top: number } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
-  const savedAdminNavPosition = useSyncExternalStore(
-    subscribeToAdminNavPosition,
-    getAdminNavPositionSnapshot,
-    () => null,
-  );
-  const displayedAdminNavPosition = adminNavPosition ?? parseAdminNavPosition(savedAdminNavPosition);
-  const adminNavRef = useRef<HTMLElement>(null);
-  const adminNavDragOffset = useRef<{ x: number; y: number } | null>(null);
-  const adminNavPositionRef = useRef<{ left: number; top: number } | null>(null);
-
-  function updateAdminNavPosition(left: number, top: number, persist = false) {
-    const bounds = adminNavRef.current?.getBoundingClientRect();
-    const position = {
-      left: Math.max(0, Math.min(left, window.innerWidth - (bounds?.width ?? 0))),
-      top: Math.max(0, Math.min(top, window.innerHeight - (bounds?.height ?? 0))),
-    };
-    adminNavPositionRef.current = position;
-    setAdminNavPosition(position);
-    if (persist) {
-      try {
-        window.localStorage.setItem(adminNavPositionKey, `${position.left},${position.top}`);
-      } catch (cause) {
-        console.error("Could not save the Admin navigation position.", cause);
-      }
-    }
-  }
-
-  function startAdminNavDrag(event: PointerEvent<HTMLButtonElement>) {
-    if (event.button !== 0 || !adminNavRef.current) return;
-    const bounds = adminNavRef.current.getBoundingClientRect();
-    adminNavDragOffset.current = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  }
-
-  function moveAdminNav(event: PointerEvent<HTMLButtonElement>) {
-    if (!adminNavDragOffset.current) return;
-    updateAdminNavPosition(
-      event.clientX - adminNavDragOffset.current.x,
-      event.clientY - adminNavDragOffset.current.y,
-    );
-  }
-
-  function finishAdminNavDrag() {
-    adminNavDragOffset.current = null;
-    const position = adminNavPositionRef.current;
-    if (position) updateAdminNavPosition(position.left, position.top, true);
-  }
-
-  function moveAdminNavWithKeyboard(event: KeyboardEvent<HTMLButtonElement>) {
-    const rail = adminNavRef.current;
-    if (!rail) return;
-    const bounds = rail.getBoundingClientRect();
-    const position = adminNavPositionRef.current ?? { left: bounds.left, top: bounds.top };
-    const step = event.shiftKey ? 48 : 16;
-    const directions = {
-      ArrowLeft: [-step, 0],
-      ArrowRight: [step, 0],
-      ArrowUp: [0, -step],
-      ArrowDown: [0, step],
-    } as const;
-    const direction = directions[event.key as keyof typeof directions];
-    if (!direction) return;
-    event.preventDefault();
-    updateAdminNavPosition(position.left + direction[0], position.top + direction[1], true);
-  }
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -244,53 +150,6 @@ export function SiteHeader() {
               )}
           </nav>
         </div>
-      )}
-
-      {account?.role === "ADMIN" && (
-        <aside
-          ref={adminNavRef}
-          style={displayedAdminNavPosition ? { left: displayedAdminNavPosition.left, top: displayedAdminNavPosition.top, transform: "none" } : undefined}
-          className={`fixed left-0 top-1/2 z-50 hidden -translate-y-1/2 rounded-r-lg border border-l-0 border-border bg-surface p-2 shadow-md transition-[width] duration-200 lg:block ${adminNavExpanded ? "w-56" : "w-14"}`}
-        >
-          <button
-            type="button"
-            aria-label="Di chuyển điều hướng quản trị"
-            aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
-            onPointerDown={startAdminNavDrag}
-            onPointerMove={moveAdminNav}
-            onPointerUp={finishAdminNavDrag}
-            onPointerCancel={finishAdminNavDrag}
-            onKeyDown={moveAdminNavWithKeyboard}
-            className="flex min-h-8 w-full touch-none cursor-grab items-center justify-center rounded-md text-muted hover:bg-brand-50 hover:text-brand-700 active:cursor-grabbing"
-          >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-            {adminNavExpanded && <span className="ml-1 text-xs font-semibold">Di chuyển</span>}
-          </button>
-          <button
-            type="button"
-            aria-label={adminNavExpanded ? "Thu gọn điều hướng quản trị" : "Mở rộng điều hướng quản trị"}
-            aria-expanded={adminNavExpanded}
-            aria-controls="admin-remote-navigation"
-            onClick={() => setAdminNavExpanded((expanded) => !expanded)}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-md text-muted transition-colors hover:bg-brand-50 hover:text-brand-700"
-          >
-            {adminNavExpanded ? <ChevronLeft className="h-5 w-5 shrink-0" /> : <ChevronRight className="h-5 w-5 shrink-0" />}
-            {adminNavExpanded && <span className="text-sm font-semibold">Thu gọn</span>}
-          </button>
-          <nav id="admin-remote-navigation" aria-label="Điều hướng quản trị" className="mt-2 grid gap-1">
-            {adminNavigation.map(({ href, label, Icon }) => (
-              <Link
-                key={href}
-                href={href}
-                title={adminNavExpanded ? undefined : label}
-                className="flex min-h-10 items-center gap-3 rounded-md px-2 text-sm font-semibold text-muted transition-colors hover:bg-brand-50 hover:text-brand-700"
-              >
-                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span className={adminNavExpanded ? "" : "sr-only"}>{label}</span>
-              </Link>
-            ))}
-          </nav>
-        </aside>
       )}
 
       {menuOpen && (

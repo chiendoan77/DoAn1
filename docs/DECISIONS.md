@@ -1,5 +1,17 @@
 # Quyết định và đề xuất kiến trúc
 
+## DEC-029 — Một bảng màu nâu/be cho giao diện
+
+- **Trạng thái:** Đang triển khai.
+- **Quyết định:** Giữ bảng nâu/be hiện có trong `globals.css` làm nguồn token duy nhất; không thêm bảng màu xanh tách biệt. Các màu trạng thái giữ vai trò success/warning/danger/info riêng. Điều hướng Admin chuyển từ thanh nổi kéo thả sang sidebar cố định và menu mobile.
+- **Lý do:** Bảng nâu/be đã có bộ token thương hiệu, nền, bề mặt và trạng thái; giữ một nguồn token giúp giảm độ lệch màu và hỗ trợ kiểm tương phản tự động.
+
+## DEC-028 — R2 restore key tùy chọn và không có restore ghi đè primary
+
+- **Trạng thái:** Đã triển khai.
+- **Quyết định:** `R2_RESTORE_*` là cặp tùy chọn; khi thiếu, `backup-service` dùng khóa R2 chính cho thao tác đọc. Compose không bắt buộc cặp khóa này. PITR và diễn tập chỉ dựng dữ liệu trong `mysql-recovery`; restore lên MySQL chính chỉ chạy bằng runbook thủ công sau khi dừng toàn bộ writer.
+- **Lý do:** Duy trì fallback hợp lý cho triển khai nhỏ nhưng tách khóa read-only là lựa chọn bảo mật khuyến nghị; chặn restore ghi đè tự động khỏi API Admin.
+
 ## DEC-027: Gộp các module chung thành `common` và tối ưu chất lượng backend (2026-12-16)
 - **Trạng thái:** Đã triển khai và xác minh.
 - **Quyết định:** Gộp 5 module chung cũ (`events-common`, `common-client`, `api-common`, `outbox-common`, `security-common`) thành một module `common` duy nhất với các dependency tùy chọn (`<optional>true</optional>`). Áp dụng `GlobalCommonExceptionHandler` chuẩn hóa lỗi trả về với trường `code` (enum `ErrorCode`), tích hợp `PaginationUtils` chuẩn hóa phân trang [1, 100], và kiểm quyền quản trị/provider tự động qua annotation `@RequiresRole`.

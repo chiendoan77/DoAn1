@@ -3,6 +3,16 @@
 :root {
   --background: #faf8f3;
   --foreground: #1a1a1a;
+  --terminal-bg: #111111;
+  --terminal-border: #333333;
+  --terminal-control-border: #666666;
+  --terminal-text: #ffffff;
+  --terminal-text-muted: #d4d4d4;
+  --terminal-success: #86efac;
+  --terminal-danger: #f87171;
+  --terminal-warning: #facc15;
+  --color-border-control: #8a7558;
+  --color-focus: #805321;
 }
 
 @theme inline {
@@ -71,6 +81,11 @@ textarea:-webkit-autofill:focus {
 :focus-visible {
   outline: 2px solid var(--color-brand-500);
   outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(26 26 26 / 0.68);
+  backdrop-filter: blur(3px);
 }
 
 ::selection {

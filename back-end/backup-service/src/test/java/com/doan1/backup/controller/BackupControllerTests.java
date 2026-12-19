@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
+import com.doan1.backup.service.BackupLogBuffer;
 import com.doan1.backup.service.BackupService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRoleInterceptor;
@@ -28,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 class BackupControllerTests {
   private final BackupService backups = mock(BackupService.class);
   private final JwtPrincipalService principals = mock(JwtPrincipalService.class);
+  private final BackupLogBuffer logs = new BackupLogBuffer();
   private MockMvc mockMvc;
 
   @BeforeEach
@@ -57,7 +59,7 @@ class BackupControllerTests {
     when(principals.current(any()))
         .thenReturn(new JwtPrincipalService.Principal(UUID.randomUUID(), "Admin", "ADMIN"));
     mockMvc =
-        standaloneSetup(new BackupController(backups, principals))
+        standaloneSetup(new BackupController(backups, principals, logs))
             .setControllerAdvice(new BackupExceptionHandler())
             .addInterceptors(new RequiresRoleInterceptor(jwtPrincipalService))
             .build();
@@ -83,6 +85,55 @@ class BackupControllerTests {
         .andExpect(status().isAccepted())
         .andExpect(jsonPath("$.jobId").value("job-1"))
         .andExpect(jsonPath("$.status").value("RUNNING"));
+  }
+
+  @Test
+  void startsManualDrillWithAcceptedResponse() throws Exception {
+    when(backups.startDrill(any(), any()))
+        .thenReturn(Map.of("drillId", "drill-1", "status", "RUNNING"));
+
+    mockMvc
+        .perform(
+            post("/api/admin/backups/drill")
+                .header("Authorization", "Bearer token")
+                .contentType("application/json")
+                .content("{\"backupId\":\"doan1-full-20261209T120000Z\"}"))
+        .andExpect(status().isAccepted())
+        .andExpect(jsonPath("$.drillId").value("drill-1"))
+        .andExpect(jsonPath("$.status").value("RUNNING"));
+  }
+
+  @Test
+  void returnsLatestDrillState() throws Exception {
+    when(backups.latestDrill()).thenReturn(Map.of("drillId", "drill-1", "status", "PASS"));
+
+    mockMvc
+        .perform(get("/api/admin/backups/drill/latest").header("Authorization", "Bearer token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("PASS"));
+  }
+
+  @Test
+  void comparesAndDoesNotStoreSensitiveValuesInResponseLog() throws Exception {
+    when(backups.compareData(any(), any()))
+        .thenReturn(
+            Map.of(
+                "schema", "doan1_identity",
+                "comparedAt", "2026-12-09T12:00:00Z",
+                "tables", List.of()));
+
+    mockMvc
+        .perform(
+            post("/api/admin/backups/compare")
+                .header("Authorization", "Bearer token")
+                .contentType("application/json")
+                .content("{\"schema\":\"doan1_identity\",\"tables\":[\"users\"]}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.schema").value("doan1_identity"))
+        .andExpect(
+            result ->
+                org.junit.jupiter.api.Assertions.assertEquals(
+                    "no-store", result.getResponse().getHeader("Cache-Control")));
   }
 
   @Test
@@ -128,5 +179,32 @@ class BackupControllerTests {
         .perform(get("/api/admin/backups").header("Authorization", "Bearer forbidden"))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.detail").value("Admin required"));
+  }
+
+  @Test
+  void returnsLogsWithNoStoreAndRejectsInvalidAfter() throws Exception {
+    logs.append(BackupLogBuffer.Source.BACKUP, BackupLogBuffer.Level.OK, "Đã sao lưu");
+
+    mockMvc
+        .perform(
+            get("/api/admin/backups/logs")
+                .param("after", "0")
+                .header("Authorization", "Bearer token"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.entries[0].message").value("Đã sao lưu"))
+        .andExpect(jsonPath("$.lastSeq").value(1))
+        .andExpect(jsonPath("$.bufferStartSeq").value(1))
+        .andExpect(
+            result ->
+                org.junit.jupiter.api.Assertions.assertEquals(
+                    "no-store", result.getResponse().getHeader("Cache-Control")));
+
+    mockMvc
+        .perform(
+            get("/api/admin/backups/logs")
+                .param("after", "abc")
+                .header("Authorization", "Bearer token"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
   }
 }

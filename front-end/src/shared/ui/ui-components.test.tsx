@@ -16,8 +16,53 @@ beforeAll(() => {
   })
 })
 
+describe('Thành phần giao diện dùng chung', () => {
+  it('Tabs dùng ARIA và đánh dấu tab hiện tại', async () => {
+    const onChange = vi.fn()
+    render(
+      <Tabs
+        label="Chức năng"
+        value="one"
+        onChange={onChange}
+        tabs={[{ id: 'one', label: 'Một' }, { id: 'two', label: 'Hai' }]}
+      />,
+    )
+    expect(screen.getByRole('tab', { name: 'Một' })).toHaveAttribute('aria-selected', 'true')
+    await userEvent.click(screen.getByRole('tab', { name: 'Hai' }))
+    expect(onChange).toHaveBeenCalledWith('two')
+  })
+
+  it('PageHeader có h1 và EmptyState có hành động', () => {
+    render(
+      <>
+        <PageHeader title="Lịch hẹn" description="Danh sách lịch hẹn." action={<Button>Thêm lịch</Button>} />
+        <EmptyState title="Chưa có lịch hẹn." action={<Button>Đặt lịch</Button>} />
+      </>,
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Lịch hẹn' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đặt lịch' })).toBeInTheDocument()
+  })
+
+  it('ResponsiveTable có caption được thay bằng aria-label và th có scope', () => {
+    render(
+      <ResponsiveTable
+        label="Danh sách gói"
+        headers={[{ label: 'Tên gói' }]}
+      >
+        <tr><td>Gói cơ bản</td></tr>
+      </ResponsiveTable>,
+    )
+    expect(screen.getByRole('table', { name: 'Danh sách gói' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Tên gói' })).toHaveAttribute('scope', 'col')
+  })
+})
+
 // ─── Button ──────────────────────────────────────────────────────────────────
 import { Button } from './button'
+import { Tabs } from './tabs'
+import { EmptyState } from './empty-state'
+import { PageHeader } from './page-header'
+import { ResponsiveTable } from './responsive-table'
 
 describe('Button', () => {
   it('hiển thị label và gọi onClick', async () => {
@@ -90,6 +135,21 @@ describe('FormField', () => {
 import { ConfirmDialog } from './confirm-dialog'
 
 describe('ConfirmDialog', () => {
+  it('dùng nền, viền và bóng rõ cho hộp thoại', () => {
+    render(
+      <ConfirmDialog
+        open
+        title="Xác nhận thao tác"
+        description="Nội dung cần xác nhận."
+        confirmLabel="Xác nhận"
+        onCancel={vi.fn()}
+        onConfirm={vi.fn()}
+      />,
+    )
+    const dialog = screen.getByRole('dialog', { name: 'Xác nhận thao tác' })
+    expect(dialog).toHaveClass('border-2', 'border-border-strong', 'bg-surface', 'shadow-lg')
+  })
+
   it('hiển thị tiêu đề và mô tả khi open=true', () => {
     render(
       <ConfirmDialog

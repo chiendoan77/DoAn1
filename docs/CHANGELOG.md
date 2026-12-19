@@ -1,12 +1,27 @@
 # Changelog
 
+## 2026-12-19 — Hệ thiết kế giao diện và sidebar Admin
+
+- Thêm test token tương phản/chặn hex, thành phần shared Tabs/PageHeader/EmptyState/ResponsiveTable/Textarea/Select.
+- Thay điều hướng Admin kéo thả/localStorage bằng sidebar cố định và menu mobile.
+- Chuẩn hóa trang Backup sang PageHeader và Tabs dùng chung.
+- Tăng độ rõ các hộp thoại: nền che tối hơn, blur nhẹ, viền đậm, bóng lớn và nền hộp trắng đục.
+
+## 2026-12-19 — Nhật ký, diễn tập và so sánh backup
+
+- Thêm khung nhật ký in-memory, diễn tập restore thủ công vào `mysql-recovery` và API so sánh dữ liệu primary/recovery.
+- Hỗ trợ khóa R2 restore tùy chọn; Compose không còn yêu cầu cặp `R2_RESTORE_*` bắt buộc.
+- Cập nhật trang Admin Backup thành bố cục tab và terminal poll 5 giây; không thêm restore ghi đè MySQL chính.
+- Ghi rõ giới hạn so sánh, che cột nhạy cảm theo tên và runbook dừng hẳn trước restore thủ công.
+- Sửa đọc output MySQL có byte nhị phân để so sánh không trả 503; runtime xác minh diễn tập PASS và so sánh `doan1_identity` trả 200.
+
 ## 2026-12-19 — Chất lượng API và gỡ restore MySQL chính
 
 - Chuẩn hóa error response với RFC 7807: giữ `status`, `detail`, `errors` và bổ sung `code`; thêm mã cho 405/413/415/406 và gắn mã nghiệp vụ vào các tình huống thực tế.
 - Gỡ toàn bộ restore schema trực tiếp sang MySQL chính khỏi backend, UI, Compose và tài liệu. PITR sang recovery instance được giữ nguyên.
 - Dọn số test trước/sau sẽ được cập nhật từ output Maven/Vitest cuối lần chạy.
 - Thay 6 test authorization cố định bằng test quét `RequestMappingHandlerMapping`; thêm notification; test nội bộ kiểm `/internal/**`.
-- Đổi 294 CSS module declarations khỏi tên `styleN` sang tên camelCase mô tả vai trò, giữ nguyên tập thuộc tính CSS.
+- Đổi 294 CSS module declarations sang tên camelCase mô tả vai trò, giữ nguyên tập thuộc tính CSS.
 
 ## 2026-12-16 — PITR schema restore về MySQL chính
 

@@ -40,6 +40,12 @@ Test tạo provider và package được duyệt qua API sở hữu tương ứn
 
 ## Coverage
 
+Ngày 2026-12-19, reactor backend đạt 169 tests; frontend Vitest đạt 117 tests. Backup focused tests gồm buffer vòng đệm, so sánh/masking, SHA256, decoder output nhị phân và controller authorization. Compose config đã pass.
+
+Runtime Compose ngày 2026-12-19: API Gateway, Backup, Identity, Profile, Catalog, Booking, Review, Notification, Frontend, MySQL, RabbitMQ và MySQL recovery đều healthy. Không token trả 401; Admin logs trả 200 với `Cache-Control: no-store`; schema injection trả 400; schema lạ trả 404. Recovery đang trống, vì vậy so sánh thực tế chưa nạp dữ liệu và trả 503 như cổng chưa sẵn sàng dữ liệu.
+
+Screenshot Playwright đã chạy 1/1 suite, tạo 17 ảnh trong `docs/screenshots/` cho auth, customer, provider và Admin. Đã thêm `admin-backups-375.png` và `admin-backups-768.png`; browser thực tế đã quan sát trang login và các tab Backup ở desktop.
+
 Bản chạy clean backend ngày 2026-12-19 đạt 155 tests, `BUILD SUCCESS` trên reactor. Frontend Vitest đạt 110 tests, lint và typecheck pass sau khi gỡ UI restore primary và đổi tên CSS module.
 
 JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; CI lưu báo cáo cùng Surefire reports dưới dạng artifact. Reactor hiện tại gồm module `common` và 8 service/gateway. Gate yêu cầu kiểm thử đầy đủ qua `mvn clean test`.

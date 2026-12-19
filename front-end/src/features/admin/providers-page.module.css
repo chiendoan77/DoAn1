@@ -1,7 +1,7 @@
 @reference "../../app/globals.css";
 
 .container {
-  @apply min-h-screen bg-[#f7f8f4];
+  @apply min-h-screen bg-bg;
 }
 
 .containerPrimary {
@@ -9,27 +9,27 @@
 }
 
 .containerSecondary {
-  @apply text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-600;
 }
 
 .containerTertiary {
-  @apply mt-2 text-3xl font-semibold text-[#173c33];
+  @apply mt-2 text-3xl font-semibold text-text;
 }
 
 .containerCompact {
-  @apply mt-2 text-sm text-[#6c7971];
+  @apply mt-2 text-sm text-muted;
 }
 
 .containerMuted {
-  @apply mt-6 rounded-2xl bg-[#fff1ec] p-4 text-sm text-[#9b3d28];
+  @apply mt-6 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
 }
 
 .containerWide {
-  @apply mt-8 text-sm text-[#6c7971];
+  @apply mt-8 text-sm text-muted;
 }
 
 .containerNarrow {
-  @apply mt-8 rounded-3xl border border-dashed border-[#cfdacf] bg-white p-8 text-center text-sm text-[#6c7971];
+  @apply mt-8 rounded-3xl border border-dashed border-border bg-white p-8 text-center text-sm text-muted;
 }
 
 .containerAlt {
@@ -37,7 +37,7 @@
 }
 
 .containerEmphasis {
-  @apply flex flex-col gap-5 rounded-3xl border border-[#e5eae3] bg-white p-5 sm:flex-row;
+  @apply flex flex-col gap-5 rounded-3xl border border-border bg-white p-5 sm:flex-row;
 }
 
 .containerBalanced {
@@ -49,15 +49,15 @@
 }
 
 .containerDense {
-  @apply text-xs font-semibold uppercase tracking-wide text-[#719071];
+  @apply text-xs font-semibold uppercase tracking-wide text-brand-600;
 }
 
 .containerSoft {
-  @apply mt-1 text-xl font-semibold text-[#23483a];
+  @apply mt-1 text-xl font-semibold text-text;
 }
 
 .containerStrong {
-  @apply mt-3 text-sm leading-6 text-[#6c7971];
+  @apply mt-3 text-sm leading-6 text-muted;
 }
 
 .containerBalanced {
@@ -65,9 +65,9 @@
 }
 
 .containerQuiet {
-  @apply rounded-full bg-[#1f594a] px-5 py-2.5 text-sm font-semibold text-white;
+  @apply rounded-full bg-brand-700 px-5 py-2.5 text-sm font-semibold text-white;
 }
 
 .containerDense {
-  @apply rounded-full border border-[#dce5dc] px-5 py-2.5 text-sm font-semibold text-[#52645e];
+  @apply rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-text-secondary;
 }

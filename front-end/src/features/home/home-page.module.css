@@ -9,7 +9,7 @@
 }
 
 .containerSecondary {
-  @apply pointer-events-none absolute -right-36 -top-32 size-[34rem] rounded-full bg-[#e6efe7] blur-3xl;
+  @apply pointer-events-none absolute -right-36 -top-32 size-[34rem] rounded-full bg-brand-50 blur-3xl;
 }
 
 .containerTertiary {
@@ -21,27 +21,27 @@
 }
 
 .containerMuted {
-  @apply mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-[#d9e6da] bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-[#356a55];
+  @apply mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-brand-100 bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-brand-700;
 }
 
 .containerWide {
-  @apply size-2 rounded-full bg-[#71a87b];
+  @apply size-2 rounded-full bg-brand-500;
 }
 
 .containerNarrow {
-  @apply max-w-3xl text-5xl font-semibold leading-[1.12] tracking-[-0.02em] text-[#173c33] sm:text-6xl lg:text-6xl;
+  @apply max-w-3xl text-5xl font-semibold leading-[1.12] tracking-[-0.02em] text-text sm:text-6xl lg:text-6xl;
 }
 
 .containerAlt {
-  @apply text-[#65916b];
+  @apply text-brand-500;
 }
 
 .containerEmphasis {
-  @apply mt-6 max-w-xl text-lg leading-8 text-[#64736b];
+  @apply mt-6 max-w-xl text-lg leading-8 text-muted;
 }
 
 .containerBalanced {
-  @apply mt-8 inline-flex w-fit rounded-full bg-[#1f594a] px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-[#18483b];
+  @apply mt-8 inline-flex w-fit rounded-full bg-brand-700 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-700;
 }
 
 .containerQuiet {
@@ -49,11 +49,11 @@
 }
 
 .containerDense {
-  @apply grid min-h-[26rem] grid-cols-2 gap-6 rounded-[2rem] bg-[#dce8dc] p-6 sm:p-8 lg:p-10;
+  @apply grid min-h-[26rem] grid-cols-2 gap-6 rounded-[2rem] bg-brand-100 p-6 sm:p-8 lg:p-10;
 }
 
 .containerSoft {
-  @apply flex flex-col justify-between rounded-3xl bg-[#a9c5a5] p-6 text-[#173c33];
+  @apply flex flex-col justify-between rounded-3xl bg-brand-100 p-6 text-text;
 }
 
 .containerStrong {
@@ -69,11 +69,11 @@
 }
 
 .containerDense {
-  @apply mt-8 flex flex-col justify-between rounded-3xl bg-[#f0dfbd] p-6 text-[#4e4938];
+  @apply mt-8 flex flex-col justify-between rounded-3xl bg-warning-bg p-6 text-text-secondary;
 }
 
 .containerSoft {
-  @apply col-span-2 flex items-center gap-4 rounded-2xl bg-[#234c3e] px-5 py-4 text-white;
+  @apply col-span-2 flex items-center gap-4 rounded-2xl bg-brand-700 px-5 py-4 text-white;
 }
 
 .containerStrong {
@@ -93,11 +93,11 @@
 }
 
 .containerSoft {
-  @apply text-xs font-bold uppercase tracking-[0.18em] text-[#719071];
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-600;
 }
 
 .containerStrong {
-  @apply mt-3 text-3xl font-semibold tracking-tight text-[#173c33] sm:text-4xl;
+  @apply mt-3 text-3xl font-semibold tracking-tight text-text sm:text-4xl;
 }
 
 .containerBalanced {
@@ -105,23 +105,23 @@
 }
 
 .containerQuiet {
-  @apply rounded-3xl border border-[#e5eae3] bg-[#fbfcfa] p-7 transition hover:-translate-y-1 hover:border-[#a9c5a5] hover:shadow-lg;
+  @apply rounded-3xl border border-border bg-surface-muted p-7 transition hover:-translate-y-1 hover:border-brand-100 hover:shadow-lg;
 }
 
 .containerDense {
-  @apply grid size-14 place-items-center rounded-2xl bg-[#e9f1e7] text-3xl text-[#477352];
+  @apply grid size-14 place-items-center rounded-2xl bg-brand-50 text-3xl text-success;
 }
 
 .containerSoft {
-  @apply mt-5 text-2xl font-semibold text-[#23483a];
+  @apply mt-5 text-2xl font-semibold text-text;
 }
 
 .containerStrong {
-  @apply mt-3 max-w-lg text-sm leading-6 text-[#6c7971];
+  @apply mt-3 max-w-lg text-sm leading-6 text-muted;
 }
 
 .containerBalanced {
-  @apply mt-6 inline-flex text-sm font-semibold text-[#1f594a];
+  @apply mt-6 inline-flex text-sm font-semibold text-brand-700;
 }
 
 .containerQuiet {
@@ -137,11 +137,11 @@
 }
 
 .containerSoft {
-  @apply mx-auto flex max-w-7xl flex-col justify-between gap-6 rounded-[2rem] bg-[#244d3f] px-7 py-9 text-white sm:px-10 lg:flex-row lg:items-center lg:px-8;
+  @apply mx-auto flex max-w-7xl flex-col justify-between gap-6 rounded-[2rem] bg-brand-700 px-7 py-9 text-white sm:px-10 lg:flex-row lg:items-center lg:px-8;
 }
 
 .containerStrong {
-  @apply text-xs font-bold uppercase tracking-[0.18em] text-[#b8d2b5];
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-100;
 }
 
 .containerBalanced {
@@ -149,15 +149,15 @@
 }
 
 .containerQuiet {
-  @apply inline-flex w-fit rounded-full bg-[#e9f0e2] px-6 py-3.5 text-sm font-semibold text-[#234b3c] transition hover:bg-white;
+  @apply inline-flex w-fit rounded-full bg-brand-50 px-6 py-3.5 text-sm font-semibold text-text-secondary transition hover:bg-white;
 }
 
 .containerDense {
-  @apply border-t border-[#e3e8e1] bg-white;
+  @apply border-t border-border bg-white;
 }
 
 .containerSoft {
-  @apply mx-auto flex max-w-7xl flex-col gap-3 px-6 py-7 text-xs text-[#7b8980] sm:flex-row sm:justify-between lg:px-8;
+  @apply mx-auto flex max-w-7xl flex-col gap-3 px-6 py-7 text-xs text-muted sm:flex-row sm:justify-between lg:px-8;
 }
 
 .categoryCard {

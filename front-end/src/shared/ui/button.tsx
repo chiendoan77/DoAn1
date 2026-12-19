@@ -34,7 +34,7 @@ export function Button({
       {...props}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-md border font-semibold transition-colors duration-150 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md border font-semibold transition-colors duration-150 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-muted disabled:text-muted ${variants[variant]} ${sizes[size]} ${className}`}
     >
       {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {children}

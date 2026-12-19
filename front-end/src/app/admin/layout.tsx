@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { CalendarCheck, Database, LayoutGrid, PackageCheck, Star, UserRound, Users, Menu, X } from "lucide-react";
+import { ReactNode, useState } from "react";
+
+const adminNavigation = [
+  { group: "Duyệt", items: [
+    { href: "/admin/providers", label: "Hồ sơ", Icon: UserRound },
+    { href: "/admin/packages", label: "Gói", Icon: PackageCheck },
+    { href: "/admin/reviews", label: "Đánh giá", Icon: Star },
+  ]},
+  { group: "Vận hành", items: [
+    { href: "/admin/bookings", label: "Lịch hẹn", Icon: CalendarCheck },
+    { href: "/admin/accounts", label: "Tài khoản", Icon: Users },
+    { href: "/admin/categories", label: "Danh mục", Icon: LayoutGrid },
+  ]},
+  { group: "Hệ thống", items: [
+    { href: "/admin/backups", label: "Sao lưu", Icon: Database },
+  ]},
+];
+
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const navigation = (
+    <nav aria-label="Điều hướng quản trị" className="grid gap-5 px-3 py-4">
+      {adminNavigation.map((section) => (
+        <section key={section.group}>
+          <h2 className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-muted">{section.group}</h2>
+          <div className="mt-2 grid gap-1">
+            {section.items.map(({ href, label, Icon }) => {
+              const active = pathname === href;
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                  className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold ${
+                    active ? "bg-brand-100 text-brand-700" : "text-text-secondary hover:bg-brand-50"
+                  }`}
+                >
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </nav>
+  );
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={open ? "Đóng menu quản trị" : "Mở menu quản trị"}
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="fixed left-4 top-20 z-50 grid size-11 place-items-center rounded-md border border-border bg-surface text-text shadow-md lg:hidden"
+      >
+        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+      </button>
+      <aside className="fixed bottom-0 left-0 top-[72px] z-40 hidden w-[240px] border-r border-border bg-surface lg:block">
+        {navigation}
+      </aside>
+      {open && (
+        <aside className="fixed bottom-0 left-0 top-[72px] z-40 w-[240px] border-r border-border bg-surface shadow-lg lg:hidden">
+          {navigation}
+        </aside>
+      )}
+      <div className="lg:ml-[240px]">{children}</div>
+    </>
+  );
+}

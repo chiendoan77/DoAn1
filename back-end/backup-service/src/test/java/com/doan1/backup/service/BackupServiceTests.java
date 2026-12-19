@@ -9,6 +9,13 @@ import org.junit.jupiter.api.Test;
 
 class BackupServiceTests {
   @Test
+  void decodesMysqlCapturedOutputContainingBinaryBytes() {
+    byte[] output = new byte[] {'a', 'b', (byte) 0xff, 'c'};
+    String decoded = MysqlClient.decodeCapturedOutput(output);
+    assertEquals("ab\ufffdc", decoded);
+  }
+
+  @Test
   void extractsCurrentMysqlBinlogPosition() {
     byte[] header =
         ("-- CHANGE REPLICATION SOURCE TO "

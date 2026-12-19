@@ -233,7 +233,7 @@ test('capture all requested customer and admin screens', async ({ page }) => {
   })
 
   await page.goto('/')
-  await expect(page.locator('main')).toBeVisible()
+  await expect(page.locator('#main-content:visible').first()).toBeVisible()
   await page.screenshot({ path: '../docs/screenshots/home.png', fullPage: true })
 
   await page.goto('/services/cleaning')
@@ -305,12 +305,23 @@ test('capture all requested customer and admin screens', async ({ page }) => {
   await page.screenshot({ path: '../docs/screenshots/history.png', fullPage: true })
 
   await setRole('PROVIDER')
-  await page.goto('/provider/profile')
+  await page.goto('/provider-dashboard/profile')
   await expect(page.getByRole('heading', { name: 'Hồ sơ nhà cung cấp', exact: true })).toBeVisible()
-  await expect(page.getByText('Hồ sơ đã được phê duyệt')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Lưu và gửi duyệt lại' })).toBeVisible()
   await page.screenshot({ path: '../docs/screenshots/provider-profile.png', fullPage: true })
 
   await page.goto('/forgot-password')
   await expect(page.getByRole('heading', { name: 'Quên mật khẩu?' })).toBeVisible()
   await page.screenshot({ path: '../docs/screenshots/forgot-password.png', fullPage: true })
+
+  await setRole('ADMIN')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/admin/backups')
+  await expect(page.getByRole('heading', { name: 'Sao lưu và khôi phục dữ liệu' })).toBeVisible()
+  await page.screenshot({ path: '../docs/screenshots/admin-backups-375.png', fullPage: true })
+
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.goto('/admin/backups')
+  await expect(page.getByRole('heading', { name: 'Sao lưu và khôi phục dữ liệu' })).toBeVisible()
+  await page.screenshot({ path: '../docs/screenshots/admin-backups-768.png', fullPage: true })
 })

@@ -75,7 +75,7 @@ export function ServiceBookingDialogs({
     <>
       {provider && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-text/50 p-4 sm:p-6"
+          className="fixed inset-0 z-50 overflow-y-auto bg-text/70 p-4 backdrop-blur-sm sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) onCloseBooking();
           }}
@@ -87,7 +87,7 @@ export function ServiceBookingDialogs({
             aria-labelledby="booking-dialog-title"
             tabIndex={-1}
             lang="vi-VN"
-            className="mx-auto my-2 grid max-h-[calc(100vh-32px)] w-full max-w-4xl overflow-hidden rounded-lg bg-surface shadow-md sm:my-6 sm:max-h-[calc(100vh-48px)] lg:my-auto lg:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]"
+            className="mx-auto my-2 grid max-h-[calc(100vh-32px)] w-full max-w-4xl overflow-hidden rounded-xl border-2 border-border-strong bg-surface shadow-lg sm:my-6 sm:max-h-[calc(100vh-48px)] lg:my-auto lg:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]"
           >
             <aside className="flex min-h-0 flex-col bg-brand-50">
               <SafeImage

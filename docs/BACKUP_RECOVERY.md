@@ -2,18 +2,14 @@
 
 ## Kiến trúc
 
-- MySQL 8.0 ghi ROW binary log vào `/var/lib/mysql/doan1-bin.*`.
-- `backup-service` là Java Spring Boot service; nó dùng tài khoản backup riêng và mount `/var/lib/mysql` ở chế độ read-only để archive binlog đã đóng.
-- Full backup dùng `mysqldump --single-transaction --source-data=2 --routines --triggers --events`.
-- File gzip được tải lên Cloudflare R2 cùng SHA256.
-- Binlog chỉ được upload sau khi MySQL không còn ghi vào file đó.
-- Local binlog không bị xóa trước khi archive xác nhận đủ.
-- PITR luôn dựng dữ liệu vào `mysql-recovery` trước; Admin có thể xem số dòng theo bảng rồi yêu cầu thay thế đúng một schema trên MySQL chính.
-- Khi thay schema chính, service tạo dump rollback trong `backup-worker-state` trước khi drop/create schema. Nếu rollback tự động thất bại, dump rollback được giữ lại trong volume để xử lý thủ công.
+- MySQL 8.0 ghi ROW binary log tại `/var/lib/mysql/doan1-bin.*`.
+- `backup-service` dùng tài khoản chỉ đọc để dump và archive; mọi dữ liệu dựng cho thử nghiệm chỉ vào `mysql-recovery`.
+- Full Backup được nén gzip, tải lên R2 cùng SHA256 và metadata.
+- `backup-service` không tự ghi dữ liệu hoặc thay cơ sở dữ liệu trên máy chủ MySQL chính.
 
 ## Cấu hình R2
 
-Điền các biến sau trong `.env`:
+Các khóa R2 restore là tùy chọn. Nếu bỏ trống, `backup-service` dùng khóa chính đã cấu hình. Nếu chỉ đặt một khóa, API từ chối cấu hình và yêu cầu đặt đủ cặp.
 
 ```env
 R2_ACCOUNT_ID=
@@ -22,101 +18,124 @@ R2_SECRET_ACCESS_KEY=
 R2_RESTORE_ACCESS_KEY_ID=
 R2_RESTORE_SECRET_ACCESS_KEY=
 R2_BUCKET=doan1-backups
-R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+R2_ENDPOINT=
 R2_REGION=auto
-RECOVERY_MYSQL_ROOT_PASSWORD=change_me_recovery_password
 MYSQL_BACKUP_USERNAME=doan1_backup
-MYSQL_BACKUP_PASSWORD=<strong-random-password>
+MYSQL_BACKUP_PASSWORD=
+RECOVERY_MYSQL_ROOT_PASSWORD=
 ```
 
-Không commit `.env`. Bucket không public. Khóa R2 chính cần quyền list/read metadata và put object, không cần quyền delete. Hai khóa `R2_RESTORE_*` tùy chọn để cấp quyền read-only riêng cho luồng restore; nếu bỏ trống, service dùng khóa chính.
+Không commit `.env`. Khóa chính cần quyền ghi object cho backup; khóa restore nên là khóa read-only riêng. Truyền mật khẩu MySQL qua `MYSQL_PWD`, không đưa mật khẩu lên command line.
 
-MySQL backup dùng tài khoản riêng `MYSQL_BACKUP_USERNAME`, không dùng root. Script tạo tài khoản được chạy tự động khi MySQL khởi tạo datadir mới. Với volume đã tồn tại trước khi thêm script, cần tạo user/grant một lần bằng tài khoản DBA:
+Tài khoản backup chỉ được cấp `SELECT` trên các schema nghiệp vụ. Script khởi tạo giữ quyền riêng và không cấp quyền ghi/DDL.
 
-```sql
-CREATE USER 'doan1_backup'@'%' IDENTIFIED BY '<MYSQL_BACKUP_PASSWORD>';
-GRANT LOCK TABLES, RELOAD, REPLICATION CLIENT, SHOW_ROUTINE
-ON *.* TO 'doan1_backup'@'%';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_identity.* TO 'doan1_backup'@'%';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_profile.* TO 'doan1_backup'@'%';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_catalog.* TO 'doan1_backup'@'%';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_booking.* TO 'doan1_backup'@'%';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_notification.* TO 'doan1_backup'@'%';
-GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON doan1_review.* TO 'doan1_backup'@'%';
-```
+## Runbook restore thủ công: dừng hẳn rồi restore
 
-Với user backup đã được tạo trước đó trên volume hiện có, thu hẹp quyền bằng `REVOKE SELECT, SHOW VIEW, TRIGGER, EVENT ON *.* FROM 'doan1_backup'@'%';` trước khi áp dụng các grant ở trên.
+Chỉ thực hiện khi MySQL chính có đủ bảo vệ và đã có quyết định vận hành.
 
-Backup và PITR không cấu hình tài khoản restore riêng. `backup-service` chỉ phục hồi dữ liệu đã chọn sang MySQL recovery độc lập; restore trực tiếp schema sang MySQL chính không được hỗ trợ.
-
-## Cấu trúc object
-
-```text
-doan1-backups/full/doan1-full-<timestamp>.sql.gz
-doan1-backups/metadata/doan1-full-<timestamp>.json
-doan1-backups/metadata/doan1-full-<timestamp>.sha256
-doan1-backups/binlogs/doan1-bin.<sequence>
-doan1-backups/metadata/binlog-manifest.json
-```
-
-## Khởi động
+1. Dừng toàn bộ container ứng dụng ghi dữ liệu:
 
 ```powershell
-# Khi nâng cấp từ Python worker, dừng container cũ trước; nó không còn nằm trong Compose file nên Compose không tự dừng orphan đó.
-# Giữ nguyên volume backup-worker-state và các MySQL volumes.
-docker compose up --build -d mysql backup-service api-gateway
-docker compose --profile recovery up --build -d mysql-recovery
+docker compose stop api-gateway identity-service profile-service catalog-service booking-service review-service notification-service
+```
+
+2. Xác nhận không còn writer hoặc kết nối ứng dụng:
+
+```powershell
+docker compose exec mysql mysql -uroot -e "SHOW FULL PROCESSLIST"
+```
+
+Đặt `MYSQL_PWD` trong terminal thay vì truyền mật khẩu trên command line:
+
+```powershell
+$env:MYSQL_PWD = "<MYSQL_ROOT_PASSWORD>"
+docker compose exec -e MYSQL_PWD mysql mysql -uroot -N -e "SHOW FULL PROCESSLIST"
+```
+
+3. Giữ bản dump hiện tại và ghi lại SHA256 trước restore:
+
+```powershell
+docker compose exec mysql mysqldump --single-transaction --routines --triggers --events --all-databases > primary-before-restore.sql
+Get-FileHash primary-before-restore.sql -Algorithm SHA256
+```
+
+4. Restore vào MySQL chính bằng đường recovery đã xác minh. Thao tác này chỉ do operator chạy sau khi file được kiểm tra; không dùng API Admin để ghi đè MySQL chính.
+
+```powershell
+$env:MYSQL_PWD = "<MYSQL_ROOT_PASSWORD>"
+Get-Content recovery-verified.sql | docker compose exec -T mysql mysql -uroot
+```
+
+5. Kiểm tra số bảng, số dòng và ứng dụng sau khi restore:
+
+```powershell
+docker compose exec mysql mysql -uroot -N -e "SELECT table_schema, COUNT(*) FROM information_schema.tables WHERE table_schema LIKE 'doan1_%' GROUP BY table_schema"
+docker compose exec mysql mysql -uroot -N -e "SHOW VARIABLES LIKE 'log_bin'"
+```
+
+6. Chỉ bật ứng dụng lại sau khi kiểm tra PASS:
+
+```powershell
+docker compose start api-gateway identity-service profile-service catalog-service booking-service review-service notification-service
 docker compose ps
-docker compose logs -f backup-service
 ```
 
-`backup-worker-state` được giữ nguyên làm tên volume để bảo toàn `status.json`, audit log và trạng thái local khi chuyển từ Python worker. `backup-service` chạy scheduled full backup và binlog archive ngay khi khởi động, có thể ghi dữ liệu backup lên R2; `backup-service` đổi quyền sở hữu các tệp trạng thái cần ghi trước khi chạy bằng user `mysql`. Không xóa volume.
+## Phát hiện dữ liệu bị xóa
 
-Tạo backup thủ công qua API Admin:
-
-- `POST /api/admin/backups`
-- Hoặc giao diện `/admin/backups`
-
-Kiểm tra:
+Kiểm tra binlog đang bật:
 
 ```powershell
-docker compose exec mysql mysql -uroot -p"$env:MYSQL_ROOT_PASSWORD" -N -e "SHOW MASTER STATUS"
-docker compose logs --tail=200 backup-service
-docker compose exec mysql mysql -uroot -p"$env:MYSQL_ROOT_PASSWORD" -N -e "SHOW VARIABLES LIKE 'log_bin'"
+docker compose exec mysql mysql -uroot -N -e "SHOW VARIABLES LIKE 'log_bin%'"
+docker compose exec mysql mysql -uroot -N -e "SHOW MASTER STATUS"
+docker compose exec mysql ls -l /var/lib/mysql/doan1-bin.*
 ```
 
-## Khôi phục
+Đọc binlog theo thời gian hoặc vị trí:
 
-1. Chạy recovery instance trong Docker profile `recovery`.
-2. Chọn Full Backup tại `/admin/backups`.
-3. Chọn thời điểm. Service chuẩn hóa UTC và từ chối mục tiêu mới hơn archive mới nhất.
-4. Xác nhận restore.
-5. Worker tải backup, kiểm tra SHA256, import vào recovery instance rồi replay Binlog.
-6. Dữ liệu recovery được kiểm tra trước bất kỳ thao tác thay thế volume MySQL chính.
-7. Trong Admin, chọn schema, chọn đúng bản Full Backup/thời điểm đã PITR trên recovery và bấm **Xem trước số dòng**. Preview đếm chính xác từng bảng trên MySQL chính và recovery; schema phải khớp mốc PITR mới nhất.
-8. Dừng các ứng dụng đang ghi vào MySQL chính. Nhập lại chính xác tên schema, xác nhận rồi chạy **Ghi đè schema trên MySQL chính**. Service chạy lại PITR từ nguồn đã chọn, lưu dump schema hiện tại để rollback, rồi chỉ thay schema đó. Các schema khác không bị ghi đè.
-
-Ứng dụng không tự dừng traffic ghi; checkbox xác nhận là trách nhiệm của operator. Không chạy restore khi còn writer đang hoạt động. Mỗi preview chỉ dùng một lần và bị vô hiệu hóa khi có tác vụ khác hoặc khi dữ liệu đếm được thay đổi. Lưu ý row counts chỉ đối chiếu lượng dòng, không xác minh nội dung nghiệp vụ. Runtime cutover/restore thực tế vẫn cần diễn tập trên dữ liệu không production trước khi sử dụng.
-
-API:
-
-```json
-POST /api/admin/backups/restore
-{
-  "backupId": "doan1-full-20261209T120000Z",
-  "targetTime": "2026-12-09T09:59:59Z",
-  "target": "recovery",
-  "confirmed": true
-}
+```powershell
+docker compose exec mysql mysqlbinlog --base64-output=DECODE-ROWS -vv /var/lib/mysql/doan1-bin.<sequence>
 ```
 
-API trả `202` và `jobId`; theo dõi `GET /api/admin/backups/status` đến khi `operationStatus` là `SUCCEEDED` hoặc `FAILED`. Thiếu Binlog, sai SHA hoặc replay lỗi không được báo thành công. Service xác thực snapshot position lấy từ dump, kiểm tra chuỗi Binlog và chỉ replay một lần bằng `mysqlbinlog --stop-datetime`.
+## Ứng phó khi bị xóa dữ liệu
 
-## Giới hạn
+1. Chặn ghi và giữ chứng cứ, xác nhận không còn writer.
+2. Giữ database hiện tại, snapshot/dump và binlog liên quan.
+3. Xác định thời điểm xóa từ binlog.
+4. Dựng dữ liệu trong `mysql-recovery` bằng Full Backup + binlog/PITR.
+5. Dùng chức năng **So sánh dữ liệu** để so primary với recovery.
+6. Khôi phục có chọn lọc hoặc cả schema bằng runbook thủ công sau khi đã xác minh.
+7. Kiểm tra dữ liệu, sau đó bật lại ứng dụng.
+8. Đổi bí mật/khóa liên quan nếu dấu vết cho thấy tài khoản bị lộ.
 
-- Cloudflare R2 đã được kiểm thử với bucket riêng và dữ liệu tổng hợp; trước khi production cần xác minh quyền trên bucket đích và diễn tập restore với cấu hình triển khai thực tế.
-- Restore schema chính là thao tác ghi đè có xác nhận, không phải tự động failover; cần dừng writer và xác minh dữ liệu recovery trước.
-- Dump rollback được giữ trong volume cục bộ `backup-worker-state`, không phải bản sao off-site. Sao lưu volume này và đảm bảo đủ dung lượng trước khi thao tác.
-- Chưa có Object Lock/R2 retention lock.
-- Service không tự xóa Full Backup hoặc Binlog trên R2; retention hiện giữ vô thời hạn để tránh xóa dữ liệu mà bản Full Backup còn phụ thuộc.
-- MySQL local Binlog hết hạn sau 7 ngày; dữ liệu R2 được giữ vô thời hạn.
+## Diễn tập restore
+
+Diễn tập chỉ chạy khi Admin bấm **Bắt đầu diễn tập**. Nó chọn Full Backup mới nhất hoặc backupId được chọn, tải và kiểm tra SHA256, xác nhận `mysql-recovery` đang chạy, nạp vào recovery, rồi kiểm tra schema/bảng.
+
+Nếu `mysql-recovery` chưa chạy:
+
+```powershell
+docker compose --profile recovery up -d mysql-recovery
+```
+
+Diễn tập không ghi MySQL chính.
+
+## So sánh dữ liệu
+
+Chức năng so sánh đọc primary và recovery, trả số dòng, checksum theo bảng, khóa chính bị mất/thêm/đổi và nội dung dòng bị mất đã che cột nhạy cảm.
+
+Giới hạn mặc định: 200.000 dòng/bảng, 50 dòng nội dung/bảng, 100 bảng và timeout tổng 60 giây. Bảng không có khóa chính chỉ so số dòng/checksum.
+
+Danh sách cột nhạy cảm được che theo tên, không phân biệt hoa thường: `password`, `hash`, `token`, `secret`, `salt`, `otp`, `refresh`, `api_key`, `key`. Admin phải rà lại danh sách này khi thêm bảng hoặc cột mới.
+
+## Khung nhật ký
+
+Khung nhật ký lưu tối đa 500 dòng trong bộ nhớ của `backup-service`. Dữ liệu mất khi service restart và giao diện polling 5 giây. Không dùng SSE/WebSocket. Khung không ghi nội dung dòng dữ liệu.
+
+Cảnh báo chỉ hiện trong khung nhật ký. Không gửi email hay webhook và không có banner đỏ riêng.
+
+## Khuyến nghị bảo vệ bản sao lưu
+
+- Dùng khóa R2 read-only riêng cho restore khi có thể.
+- Dùng bucket/object lock hoặc retention/versioning nếu R2 hỗ trợ và nhà cung cấp đã kích hoạt.
+- Sao lưu volume `backup-worker-state` nếu cần giữ manifest/audit; volume không thay thế sao lưu off-site.
+- Các cấu hình Object Lock/versioning hiện chưa được cấu hình trong repository.

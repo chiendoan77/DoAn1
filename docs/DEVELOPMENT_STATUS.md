@@ -76,7 +76,7 @@ Ngày đối chiếu source/configuration: 2026-12-19.
 
 ## Chưa triển khai hoặc chưa xác minh
 
-- **Database Backup/PITR:** Java full backup và binlog archive đã được xác minh runtime. PITR Java sang recovery instance chưa được diễn tập runtime; restore trực tiếp MySQL chính không được hỗ trợ.
+- **Database Backup/PITR:** Java full backup, binlog archive, nhật ký in-memory và API diễn tập/so sánh đã triển khai. Runtime Compose đã xác minh diễn tập restore `PASS`, nạp 28 bảng vào `mysql-recovery` và so sánh `doan1_identity` trả `200`. Restore trực tiếp MySQL chính không được hỗ trợ.
 - Reschedule và status history.
 - Payment lifecycle/saga (được hoãn), push/SMS và centralized logs.
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.

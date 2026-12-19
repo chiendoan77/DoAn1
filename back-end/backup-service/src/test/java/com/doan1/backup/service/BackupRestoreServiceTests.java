@@ -1,6 +1,7 @@
 package com.doan1.backup.service;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
@@ -91,5 +92,44 @@ class BackupRestoreServiceTests {
 
     assertThrows(
         RuntimeException.class, () -> restores.performRestore(BACKUP_ID, "2026-12-09T11:59:00Z"));
+  }
+
+  @Test
+  void drillDownloadRejectsSha256Mismatch() throws Exception {
+    S3Client client = mock(S3Client.class);
+    when(r2.openClient(anyBoolean())).thenReturn(client);
+
+    String metadata =
+        """
+        {
+          "schemaVersion": 1,
+          "backupId": "%s",
+          "createdAt": "2026-12-09T12:00:00Z",
+          "sha256": "%s",
+          "sizeBytes": 12,
+          "databases": ["doan1_identity"],
+          "binlogStartFile": "doan1-bin.000001",
+          "binlogStartPosition": 4
+        }
+        """
+            .formatted(BACKUP_ID, "0".repeat(64));
+
+    doAnswer(
+            invocation -> {
+              String key = invocation.getArgument(1);
+              Path destination = invocation.getArgument(2);
+              if (key.startsWith("metadata/")) {
+                Files.writeString(destination, metadata);
+              } else {
+                Files.writeString(destination, "wrong archive");
+              }
+              return null;
+            })
+        .when(r2)
+        .download(eq(client), any(), any(Path.class));
+
+    RuntimeException failure =
+        assertThrows(RuntimeException.class, () -> restores.downloadFullBackup(BACKUP_ID));
+    assertTrue(failure.getMessage().contains("SHA256"));
   }
 }
