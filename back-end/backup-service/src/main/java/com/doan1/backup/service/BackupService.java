@@ -150,111 +150,6 @@ public class BackupService {
     return startJob(actor, "restore_recovery", () -> restoreToRecovery(backupId, targetTime));
   }
 
-  public Map<String, Object> previewPrimaryRestore(
-      String actor, String backupId, String targetTime, String database) {
-    validatePrimaryRestoreInput(backupId, targetTime, database);
-    Map<String, Object> currentStatus = status();
-    if ("RUNNING".equals(currentStatus.get("operationStatus"))) {
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "Đang có thao tác backup hoặc restore khác.");
-    }
-    Object lastRestoreValue = currentStatus.get("lastRestore");
-    if (!(lastRestoreValue instanceof Map<?, ?> lastRestore)
-        || !backupId.equals(lastRestore.get("backupId"))
-        || !sameInstant(targetTime, String.valueOf(lastRestore.get("targetTime")))) {
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT,
-          "Hãy khôi phục đúng bản Full Backup và thời điểm vào recovery trước khi xem trước.");
-    }
-
-    MysqlClient.SchemaSnapshot primary = mysql.primarySchemaSnapshot(database);
-    MysqlClient.SchemaSnapshot recovery = mysql.recoverySchemaSnapshot(database);
-    Map<String, Object> preview = new LinkedHashMap<>();
-    preview.put("previewId", UUID.randomUUID().toString());
-    preview.put("backupId", backupId);
-    preview.put("targetTime", targetTime);
-    preview.put("database", database);
-    preview.put("createdAt", Instant.now().toString());
-    preview.put("primaryExists", primary.exists());
-    preview.put("recoveryExists", recovery.exists());
-    preview.put("tables", tableDifferences(primary.tableRowCounts(), recovery.tableRowCounts()));
-    preview.put(
-        "primaryTotalRows",
-        primary.tableRowCounts().values().stream().mapToLong(Long::longValue).sum());
-    preview.put(
-        "recoveryTotalRows",
-        recovery.tableRowCounts().values().stream().mapToLong(Long::longValue).sum());
-    Map<String, Object> previewState = new LinkedHashMap<>(preview);
-    previewState.put("primaryTableRowCounts", primary.tableRowCounts());
-    previewState.put("recoveryTableRowCounts", recovery.tableRowCounts());
-    updateStatus(fields("primaryRestorePreview", previewState));
-    audit(actor, "primary_restore_preview", "success", preview);
-    return preview;
-  }
-
-  public Map<String, Object> startPrimaryRestore(
-      String actor,
-      String backupId,
-      String targetTime,
-      String database,
-      String previewId,
-      String confirmedDatabase,
-      boolean writesPaused) {
-    validatePrimaryRestoreInput(backupId, targetTime, database);
-    if (previewId == null
-        || previewId.isBlank()
-        || !writesPaused
-        || !database.equals(confirmedDatabase)) {
-      throw new IllegalArgumentException(
-          "Hãy xác nhận dừng ghi dữ liệu và nhập chính xác schema cần khôi phục.");
-    }
-
-    Map<String, Object> currentStatus = status();
-    Object previewValue = currentStatus.get("primaryRestorePreview");
-    if (!(previewValue instanceof Map<?, ?> preview)
-        || !previewId.equals(preview.get("previewId"))
-        || !backupId.equals(preview.get("backupId"))
-        || !database.equals(preview.get("database"))
-        || !sameInstant(targetTime, String.valueOf(preview.get("targetTime")))) {
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "Preview không còn hợp lệ. Hãy xem trước lại trước khi restore.");
-    }
-
-    return startJob(
-        actor,
-        "restore_primary_schema",
-        () -> restoreSchemaToPrimary(backupId, targetTime, database, preview));
-  }
-
-  public static boolean isSupportedDatabase(String database) {
-    return DATABASES.contains(database);
-  }
-
-  private List<Map<String, Object>> tableDifferences(
-      Map<String, Long> primary, Map<String, Long> recovery) {
-    return java.util.stream.Stream.concat(primary.keySet().stream(), recovery.keySet().stream())
-        .distinct()
-        .sorted()
-        .map(
-            table -> {
-              Map<String, Object> counts = new LinkedHashMap<>();
-              counts.put("tableName", table);
-              counts.put("primaryRows", primary.getOrDefault(table, 0L));
-              counts.put("recoveryRows", recovery.getOrDefault(table, 0L));
-              return counts;
-            })
-        .toList();
-  }
-
-  private void validatePrimaryRestoreInput(String backupId, String targetTime, String database) {
-    if (backupId == null || !BACKUP_ID.matcher(backupId).matches()) {
-      throw new IllegalArgumentException("Mã backup không hợp lệ.");
-    }
-    parseOffsetDateTime(targetTime);
-    if (!isSupportedDatabase(database)) {
-      throw new IllegalArgumentException("Schema cần khôi phục không hợp lệ.");
-    }
-  }
 
   private boolean sameInstant(String first, String second) {
     try {
@@ -339,8 +234,6 @@ public class BackupService {
               "operationStartedAt",
               Instant.now().toString(),
               "operationError",
-              null,
-              "primaryRestorePreview",
               null));
       audit(actor, action, "started", Map.of("jobId", jobId));
       backupExecutor.execute(() -> runJob(actor, action, jobId, operation));
@@ -432,27 +325,6 @@ public class BackupService {
     }
   }
 
-  private Map<String, Object> restoreSchemaToPrimary(
-      String backupId, String targetTime, String database, Map<?, ?> preview) {
-    try {
-      mysql.executePrimarySql("FLUSH BINARY LOGS");
-      archiveBinlogs();
-      Map<String, Object> result =
-          withWorkerLock(
-              () -> {
-                restores.performRestore(backupId, targetTime);
-                return restores.promoteRecoverySchemaToPrimary(
-                    database, preview, backupId, targetTime);
-              });
-      updateStatus(fields("lastPrimaryRestore", result, "lastPrimaryRestoreError", null));
-      return result;
-    } catch (RuntimeException exception) {
-      LOGGER.error("Primary schema restore failed", exception);
-      updateStatus(fields("lastPrimaryRestoreError", message(exception)));
-      auditWorkerFailure("restore_primary_schema", exception);
-      throw exception;
-    }
-  }
 
   static String sha256(Path path) {
     try {

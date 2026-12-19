@@ -187,23 +187,6 @@ export type BackupBinlog = {
   lastModified: string;
 };
 
-export type PrimaryRestorePreview = {
-  previewId: string;
-  backupId: string;
-  targetTime: string;
-  database: string;
-  createdAt: string;
-  primaryExists: boolean;
-  recoveryExists: boolean;
-  tables: Array<{
-    tableName: string;
-    primaryRows: number;
-    recoveryRows: number;
-  }>;
-  primaryTotalRows: number;
-  recoveryTotalRows: number;
-};
-
 export type BackupStatus = {
   updatedAt?: string;
   operationId?: string;
@@ -224,15 +207,6 @@ export type BackupStatus = {
     binlogFilesConsidered: string[];
   };
   lastRestoreError?: string | null;
-  lastPrimaryRestore?: {
-    database: string;
-    backupId: string;
-    targetTime: string;
-    primaryHost: string;
-    restoredTables: number;
-    restoredRows: number;
-  };
-  lastPrimaryRestoreError?: string | null;
 };
 
 export type ApiFieldErrors = Record<string, string>;

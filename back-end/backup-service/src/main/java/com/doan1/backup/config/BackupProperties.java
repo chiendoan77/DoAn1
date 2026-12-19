@@ -7,14 +7,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record BackupProperties(
     Path stateDir,
     Mysql mysql,
-    MysqlRestore mysqlRestore,
     Recovery recovery,
     R2 r2,
     Schedule schedule) {
 
   public record Mysql(String host, int port, String username, String password) {}
 
-  public record MysqlRestore(String username, String password) {}
 
   public record Recovery(String mysqlHost, int mysqlPort, String mysqlRootPassword) {}
 
