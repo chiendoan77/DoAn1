@@ -37,8 +37,12 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
 
   @Override
   public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-    String path = exchange.getRequest().getURI().getPath();
-    if (exchange.getRequest().getMethod() == HttpMethod.OPTIONS || !requiresAuthentication(path)) {
+    // Drop matrix parameters (";x") so "/api/admin;x/..." is checked as "/api/admin/...",
+    // which is how Spring MVC resolves it downstream.
+    String path = exchange.getRequest().getURI().getPath().replaceAll(";[^/]*", "");
+    if (exchange.getRequest().getMethod() == HttpMethod.OPTIONS
+        || isPublicReviewRead(exchange.getRequest().getMethod(), path)
+        || !requiresAuthentication(path)) {
       return chain.filter(exchange);
     }
 
@@ -77,6 +81,11 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
     if (path.startsWith("/api/provider/")) return Roles.PROVIDER.equals(role);
     if (path.startsWith("/api/customer/")) return Roles.CUSTOMER.equals(role);
     return true;
+  }
+
+  // Public read of a provider's visible reviews; /api/reviews/mine and writes still need a token.
+  private static boolean isPublicReviewRead(HttpMethod method, String path) {
+    return HttpMethod.GET.equals(method) && path.startsWith("/api/reviews/target/");
   }
 
   private static boolean requiresAuthentication(String path) {

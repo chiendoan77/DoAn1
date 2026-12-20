@@ -25,4 +25,28 @@ describe("BFF refresh coordination", () => {
       { ok: true, tokens: { accessToken: "new-access", refreshToken: "new-refresh" } },
     ]);
   });
+
+  it("reuses a recent rotation for a late request still carrying the old refresh token", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ accessToken: "late-access", refreshToken: "late-refresh" }),
+    }) as Response);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await rotateRefreshToken("late-old-token", "http://gateway.test");
+    const late = await rotateRefreshToken("late-old-token", "http://gateway.test");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(late).toEqual({ ok: true, tokens: { accessToken: "late-access", refreshToken: "late-refresh" } });
+  });
+
+  it("does not cache failed rotations", async () => {
+    const fetchMock = vi.fn(async () => new Response("denied", { status: 401 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await rotateRefreshToken("failed-old-token", "http://gateway.test");
+    await rotateRefreshToken("failed-old-token", "http://gateway.test");
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

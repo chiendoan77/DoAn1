@@ -1,6 +1,7 @@
 package com.doan1.review.controller;
 
 import com.doan1.api.PaginationUtils;
+import com.doan1.review.dto.PublicReviewResponse;
 import com.doan1.review.dto.ReviewRequest;
 import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.service.ReviewService;
@@ -58,7 +59,7 @@ public class ReviewController {
   }
 
   @GetMapping("/api/reviews/target/{targetId}")
-  public List<ReviewResponse> targetReviews(
+  public List<PublicReviewResponse> targetReviews(
       @PathVariable java.util.UUID targetId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {

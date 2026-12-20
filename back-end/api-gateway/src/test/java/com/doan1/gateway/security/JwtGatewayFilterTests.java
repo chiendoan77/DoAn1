@@ -80,6 +80,43 @@ class JwtGatewayFilterTests {
     assertNull(exchange.getResponse().getStatusCode());
   }
 
+  @Test
+  void passesPublicReviewReadWithoutToken() {
+    MockServerWebExchange exchange = exchange("/api/reviews/target/" + UUID.randomUUID());
+    AtomicBoolean chainCalled = new AtomicBoolean();
+
+    filter().filter(exchange, chain(chainCalled)).block();
+
+    assertTrue(chainCalled.get());
+    assertNull(exchange.getResponse().getStatusCode());
+  }
+
+  @Test
+  void rejectsMatrixParameterPathThatResolvesToProtectedRoute() {
+    MockServerWebExchange exchange = exchange("/api/admin;x=1/packages/pending");
+    AtomicBoolean chainCalled = new AtomicBoolean();
+
+    filter().filter(exchange, chain(chainCalled)).block();
+
+    assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+    assertFalse(chainCalled.get());
+  }
+
+  @Test
+  void rejectsOwnReviewReadAndReviewWritesWithoutToken() {
+    MockServerWebExchange mineExchange = exchange("/api/reviews/mine");
+    MockServerWebExchange postExchange =
+        MockServerWebExchange.from(MockServerHttpRequest.post("/api/reviews").build());
+    AtomicBoolean chainCalled = new AtomicBoolean();
+
+    filter().filter(mineExchange, chain(chainCalled)).block();
+    filter().filter(postExchange, chain(chainCalled)).block();
+
+    assertEquals(HttpStatus.UNAUTHORIZED, mineExchange.getResponse().getStatusCode());
+    assertEquals(HttpStatus.UNAUTHORIZED, postExchange.getResponse().getStatusCode());
+    assertFalse(chainCalled.get());
+  }
+
   private JwtGatewayFilter filter() {
     return new JwtGatewayFilter(publicKeyBase64);
   }

@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record UpdatePackageRequest(
-    @NotBlank @Size(max = 32) String categoryId,
+    @NotBlank @Size(max = 40) String categoryId,
     @NotBlank @Size(max = 160) String name,
     @NotBlank @Size(max = 2000) String description,
     @NotNull @DecimalMin("1") @Digits(integer = 10, fraction = 0) BigDecimal price,

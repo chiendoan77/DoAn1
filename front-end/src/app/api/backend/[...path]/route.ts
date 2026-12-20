@@ -42,6 +42,10 @@ async function proxy(
   if (contentType) {
     headers.set("content-type", contentType);
   }
+  const ifMatch = request.headers.get("if-match");
+  if (ifMatch) {
+    headers.set("if-match", ifMatch);
+  }
   const accessToken = request.cookies.get(accessCookie)?.value;
   const refreshToken = request.cookies.get(refreshCookie)?.value;
   if (accessToken) {
