@@ -10,9 +10,8 @@ Review sở hữu nội dung review, quyền sửa/kiểm duyệt và submission
 |---|---|---|
 | `POST /api/reviews` | CUSTOMER/PROVIDER participant | Tạo review sau xác minh Booking. |
 | `PUT /api/reviews/{reviewId}` | Reviewer owner | Sửa rating/comment của review mình. |
-| `GET /api/reviews/mine`, `/api/reviews/target/{targetId}` | Authenticated / Public | Review của account hoặc review công khai theo target. |
+| `GET /api/reviews/mine`, `/api/reviews/target/{targetId}` | Authenticated | Review của account hoặc review theo target (Gateway yêu cầu Bearer JWT cho mọi `/api/reviews/**`). |
 | `GET /api/admin/reviews`, `PATCH /api/admin/reviews/{reviewId}/moderation` | ADMIN | Tra cứu và ẩn/hiện review với reason. |
-| `POST /internal/migration/reviews/import` | Review migration API key | Import legacy records; bỏ qua duplicate và không phát event. |
 
 Contracts/OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
 
@@ -24,6 +23,7 @@ Review sở hữu schema `doan1_review`, Flyway và Hibernate `ddl-auto: validat
 |---|---|
 | `reviews` | Booking/reviewer/target references, rating/comment, moderation metadata và timestamps; unique theo booking/reviewer. |
 | `review_outbox_events` | Event payload/status dùng để phát review change. |
+| `admin_audit_logs` | Audit Admin ẩn/hiện review (kèm lý do và adminId). |
 
 Không có foreign key xuyên service. Profile sở hữu rating projection; Review không lưu projection này.
 
@@ -35,9 +35,8 @@ Review gọi Booking eligibility API trước khi ghi. Review và `ReviewSubmitt
 
 - Chỉ participant của booking COMPLETED mới gửi review; mỗi account một review cho mỗi booking.
 - Người đánh giá chỉ sửa review thuộc quyền của mình; Admin moderation yêu cầu reason.
-- Legacy import không phát lại event để tránh cập nhật rating projection hai lần; import/đối soát cần được vận hành chủ động.
-- Moderation/edit có route trong code; dispute workflow và tự động hóa legacy migration chưa có.
+- Moderation/edit có route trong code; dispute workflow chưa có. Endpoint import legacy đã được gỡ bỏ (2026-12-20).
 
 ## Cấu hình
 
-Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, `REVIEW_BOOKING_API_KEY`, Review migration API key và RabbitMQ. Xem `.env.example`; không expose API key ra browser.
+Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, `REVIEW_BOOKING_API_KEY` và RabbitMQ. Xem `.env.example`; không expose API key ra browser.

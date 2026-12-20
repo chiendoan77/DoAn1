@@ -27,6 +27,7 @@ Profile sở hữu schema `doan1_profile`, Flyway và `ddl-auto: validate`.
 | `customer_profiles` | Tên hiển thị, phone, địa chỉ mặc định và avatar URL tùy chọn. |
 | `provider_rating_reviews` | Review IDs/rating dùng làm projection idempotent. |
 | `profile_outbox_events` | Quyết định provider/category để phát notification. |
+| `admin_audit_logs` | Audit thao tác Admin trên provider/category. |
 
 ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key hay truy vấn chéo schema. Profile không phụ thuộc Marketplace service/database; legacy import workflow không có trong API đang triển khai.
 

@@ -57,7 +57,7 @@ JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; C
 - Profile/Catalog: ownership, approval visibility, account/provider eligibility, input validation, idempotent rating projection.
 - Booking: package verification/snapshot, history privacy, assigned provider transitions, review eligibility, repeat quota/Admin hold/approve/reject and Admin-only prior-booking context.
 - Review/Notification: eligibility, duplicate prevention, outbox publishing/consumer idempotency.
-- Payment: adapter registry smoke test; lifecycle/webhook/saga tests chưa áp dụng vì Payment lifecycle được hoãn.
+- Payment: không áp dụng; `payment-service` đã bị loại bỏ (DEC-019).
 - Database/infrastructure: Flyway upgrades trên MySQL backup, RabbitMQ runtime delivery, Compose health, OTEL/Prometheus/Grafana runtime.
 - Client integration: API contract regression và browser flow package → booking → completion → review/notification.
 
