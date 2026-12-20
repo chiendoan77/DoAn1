@@ -145,4 +145,4 @@ Internal HTTP endpoints yêu cầu API key theo service qua header `X-Service-Ap
 - RS256 keys, database/broker credentials và service API keys phải được cấu hình riêng theo môi trường; không dùng giá trị local mặc định cho production.
 - Production API cần HTTPS và kiểm soát nguồn truy cập ở reverse proxy/firewall.
 - Không public port MySQL/RabbitMQ hoặc port microservice. Chỉ công bố một API domain qua reverse proxy tới Gateway.
-- Metrics/tracing được cấu hình trong Compose; runtime production, rate limiting, central log collection và mTLS chưa được xác minh/triển khai hoàn chỉnh.
+- Metrics/tracing được cấu hình trong Compose; runtime production, rate limiting toàn cục (Gateway chỉ giới hạn `/api/auth/**`), central log collection và mTLS chưa được xác minh/triển khai hoàn chỉnh.

@@ -25,10 +25,10 @@ Public route prefixes pass through Gateway to the service that owns the workflow
 | Owner | Main public route prefixes | Access |
 |---|---|---|
 | Identity | `/api/auth/**`, `/api/me`, `/api/admin/users/**` | Auth endpoints public; account endpoints require login/ADMIN. |
-| Profile | `/api/services/**/providers/**`, `/api/customer/profile/**`, `/api/provider/**`, `/api/admin/providers/**` | Public lookup; profile/admin operations require CUSTOMER, PROVIDER or ADMIN as applicable. |
+| Profile | `/api/services/**/providers/**`, `/api/services/providers/**`, `/api/customer/profile/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**` | Public lookup; profile/admin operations require CUSTOMER, PROVIDER or ADMIN as applicable. |
 | Catalog | `/api/catalog/**`, `/api/services/categories`, `/api/provider/packages/**`, `/api/admin/categories/**`, `/api/admin/packages/**` | Public browse; package operations require PROVIDER (owner for existing packages) or ADMIN as applicable. |
 | Booking | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | CUSTOMER/participant, assigned PROVIDER or ADMIN. |
-| Review | `/api/reviews/**`, `/api/admin/reviews/**` | Public target lookup; write/read operations require participant or ADMIN. |
+| Review | `/api/reviews/**`, `/api/admin/reviews/**` | All routes require a Bearer JWT at the Gateway (including `GET /api/reviews/target/{id}`); write operations require a participant, moderation requires ADMIN. |
 | Notification | `/api/notifications/**` | Authenticated account. |
 | Backup | `/api/admin/backups/**` | ADMIN. |
 
