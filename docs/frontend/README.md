@@ -22,7 +22,7 @@ Marketplace là tên nhóm trải nghiệm duyệt/tìm dịch vụ, không ph�
 - **Public:** landing page, duyệt category/package, tìm và xem provider.
 - **Customer:** đăng ký/xác minh email, đăng nhập, quản lý profile/avatar, tạo và xem booking, hủy booking theo trạng thái, gửi review sau khi booking hoàn tất, xem notification.
 - **Provider:** đăng ký application, quản lý profile/category và package, cập nhật trạng thái booking được phân công.
-- **Admin:** quản lý tài khoản, duyệt/quản lý provider, category và package, xem và quyết định booking chờ duyệt, moderation review.
+- **Admin:** quản lý tài khoản (`/admin/accounts`), duyệt/quản lý provider (`/admin/providers`), category (`/admin/categories`) và package (`/admin/packages`), xem và quyết định booking chờ duyệt (`/admin/bookings`), moderation review (`/admin/reviews`), sao lưu/diễn tập/PITR/so sánh dữ liệu (`/admin/backups`). Dùng sidebar cố định trên desktop và menu mobile (`src/app/admin/layout.tsx`).
 
 Đây là phạm vi đã có trong giao diện; xem [trạng thái phát triển](../DEVELOPMENT_STATUS.md) và [yêu cầu tổng hợp](../requirements/README.md) để phân biệt chức năng đã kiểm chứng với yêu cầu chưa triển khai. Payment transaction UI và complaint workflow chưa được triển khai; Payment lifecycle/saga đang deferred. Chi tiết route, quyền và API contract nằm trong [API reference](../API_DOCUMENTATION.md).
 

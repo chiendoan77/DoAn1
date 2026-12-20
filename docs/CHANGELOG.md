@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-20 — Đối chiếu code và cập nhật tài liệu
+
+- Đối chiếu tài liệu `docs/` với codebase hiện hành (routes App Router, controllers, surefire reports, Vitest suite, screenshots).
+- Sửa các điểm lệch trong `docs/DEVELOPMENT_STATUS.md`: route provider (`/provider/profile` → `/provider-dashboard/profile`, bổ sung `/provider-dashboard/*` theo `proxy.ts`), tham chiếu cũ `security-common` → `common`, số lượng screenshot (`15` → `17` PNG), bổ sung ghi nhận sidebar Admin/shared UI/PITR restore tab và cập nhật số test.
+- Cập nhật `docs/TESTING_STRATEGY.md`: chạy `npm --prefix front-end test -- --run` xác nhận **121/121 Vitest tests** trên **29 test files**; ghi chi tiết **169 tests pass** trên 9 module từ surefire XML reports hiện có (54 test classes).
+- Cập nhật `docs/KNOWN_LIMITATIONS.md` (ngày 2026-12-20, số backend test 169 và giữ rõ JaCoCo baseline 59.7% đo lần cuối ngày 2026-12-16).
+- Cập nhật `docs/ROADMAP.md` (từ mốc cũ 2026-11-30 sang 2026-12-20), `docs/frontend/README.md` (bổ sung `/admin/backups` và sidebar Admin), và `docs/requirements/open-questions.md` (ngày đối chiếu 2026-12-20).
+- Chạy kiểm thử toàn bộ và cập nhật `docs/TEST_CASES.csv` (154 dòng: 92 `PASS`, 20 `UNVERIFIED`, 13 `NOT_RUN`, 27 `PLANNED`, 2 `NOT_IMPLEMENTED`): `mvn -f back-end/pom.xml test` (`BUILD SUCCESS`, 169/169 tests), frontend `lint`, `typecheck`, `vitest` (121/121 trên 29 files), `next build` (24/24 routes) và mock Playwright E2E (2/2 pass). Chưa chạy lại `mvn verify` (JaCoCo), full-stack E2E hoặc `npm audit`.
+
 ## 2026-12-19 — Hệ thiết kế giao diện và sidebar Admin
 
 - Thêm test token tương phản/chặn hex, thành phần shared Tabs/PageHeader/EmptyState/ResponsiveTable/Textarea/Select.
