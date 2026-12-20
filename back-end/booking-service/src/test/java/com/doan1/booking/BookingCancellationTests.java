@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.doan1.booking.dto.response.ProviderCategoryResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
+import com.doan1.booking.dto.response.ProviderCategoryResponse;
 import com.doan1.booking.dto.response.ProviderDetailsResponse;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;

@@ -40,7 +40,6 @@ public class InternalProfileController {
     return providerProfiles.eligibility(accountId, categoryId);
   }
 
-
   private static void verify(HttpServletRequest request, String expectedKey) {
     String provided = request.getHeader("X-Service-Api-Key");
     if (!ServiceApiKeyValidator.isConfigured(expectedKey, 32)) {

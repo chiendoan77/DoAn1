@@ -188,7 +188,6 @@ public class ReviewService {
         .toList();
   }
 
-
   private static ReviewResponse response(Review review) {
     return new ReviewResponse(
         review.getId(),

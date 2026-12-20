@@ -78,5 +78,4 @@ public class ReviewController {
     int safePage = PaginationUtils.safePage(page);
     return reviews.mine(principals.authenticate(request).accountId(), safePage, safeSize);
   }
-
 }

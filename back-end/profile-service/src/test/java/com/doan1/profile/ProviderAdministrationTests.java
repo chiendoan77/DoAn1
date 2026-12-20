@@ -12,10 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.doan1.profile.entity.ProviderProfile;
 import com.doan1.profile.enums.ProviderStatus;
 import com.doan1.profile.service.ProviderProfileService;
-import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -37,6 +37,7 @@ import org.springframework.http.MediaType;
 @AutoConfigureMockMvc
 class ProviderAdministrationTests extends ProfileServiceTestSupport {
   @Autowired private ProviderProfileService providerProfiles;
+
   @Test
   void adminCanCreateProviderProfileDirectly() throws Exception {
     UUID accountId = UUID.randomUUID();
