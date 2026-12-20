@@ -10,7 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.doan1.booking.dto.response.MarketplaceCategoryResponse;
+import com.doan1.booking.dto.response.ProviderCategoryResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
 import com.doan1.booking.dto.response.ProviderDetailsResponse;
 import com.doan1.booking.entity.Booking;
@@ -63,7 +63,7 @@ class BookingSlotAndQuotaTests extends BookingServiceTestSupport {
                 providerAccountId,
                 "Thợ Giỏi",
                 List.of("cleaning"),
-                List.of(new MarketplaceCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")),
+                List.of(new ProviderCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")),
                 "APPROVED"));
 
     OffsetDateTime start = OffsetDateTime.now().plusDays(5).withNano(0);
@@ -120,7 +120,7 @@ class BookingSlotAndQuotaTests extends BookingServiceTestSupport {
                 providerAccountId,
                 "Provider",
                 List.of(categoryId),
-                List.of(new MarketplaceCategoryResponse(categoryId, "Danh mục mới", "Mô tả")),
+                List.of(new ProviderCategoryResponse(categoryId, "Danh mục mới", "Mô tả")),
                 "APPROVED"));
     OffsetDateTime start = OffsetDateTime.now().plusDays(3).withNano(0);
 
@@ -200,7 +200,7 @@ class BookingSlotAndQuotaTests extends BookingServiceTestSupport {
                 providerAccountId,
                 "Thợ Giỏi",
                 List.of("cleaning"),
-                List.of(new MarketplaceCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")),
+                List.of(new ProviderCategoryResponse("cleaning", "Dọn dẹp", "Mô tả")),
                 "APPROVED"));
 
     OffsetDateTime start = OffsetDateTime.now().plusDays(3).withNano(0);

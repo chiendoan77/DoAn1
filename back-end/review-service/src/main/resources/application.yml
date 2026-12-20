@@ -35,7 +35,6 @@ security:
 service:
   api-keys:
     booking: ${REVIEW_BOOKING_API_KEY:}
-    migration: ${REVIEW_MIGRATION_API_KEY:}
 
 services:
   booking:

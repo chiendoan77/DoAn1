@@ -31,8 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "app.outbox.enabled=false",
       "service.api-keys.booking=booking-internal-key-for-profile-tests",
       "service.api-keys.catalog=catalog-internal-key-for-profile-tests",
-      "services.catalog.api-key=profile-catalog-internal-key-for-profile-tests",
-      "service.api-keys.review=review-internal-key-for-profile-tests"
+      "services.catalog.api-key=profile-catalog-internal-key-for-profile-tests"
     })
 @AutoConfigureMockMvc
 abstract class ProfileServiceTestSupport {

@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.doan1.booking.dto.response.MarketplaceCategoryResponse;
+import com.doan1.booking.dto.response.ProviderCategoryResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
 import com.doan1.booking.dto.response.ProviderDetailsResponse;
 import java.math.BigDecimal;
@@ -58,7 +58,7 @@ class BookingOwnershipTests extends BookingServiceTestSupport {
                 providerAccountId,
                 "Nhà cung cấp",
                 List.of("cleaning"),
-                List.of(new MarketplaceCategoryResponse("cleaning", "Dọn dẹp nhà", "Dọn dẹp")),
+                List.of(new ProviderCategoryResponse("cleaning", "Dọn dẹp nhà", "Dọn dẹp")),
                 "APPROVED"));
 
     String scheduledAt = OffsetDateTime.now().plusDays(2).withNano(0).toString();
