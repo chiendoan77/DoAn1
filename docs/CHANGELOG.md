@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21 — Sửa lỗi Gateway rate limit, khóa đăng nhập và đặt lại mật khẩu
+
+- **Gateway rate limit `/api/auth/**`:** trước đây key là địa chỉ socket nên mọi request qua BFF dùng chung một bucket (10 request/phút cho toàn hệ thống). Nay key là giá trị cuối của `X-Forwarded-For` (BFF ghi đè bằng địa chỉ client mà nginx thêm vào), có dọn key hết hạn để map không phình mãi. BFF (`/api/backend`, `/api/session`, `proxy.ts`, `refresh-coordinator`) chuyển tiếp header này.
+- **Khóa đăng nhập:** bộ đếm sai được tính lại từ đầu khi lần khóa trước đã hết hạn (trước đây một lần gõ sai sau khi hết khóa bị khóa lại ngay); logic chuyển sang `LoginAttemptService` với `REQUIRES_NEW` thật sự có hiệu lực và khóa hàng tài khoản khi cập nhật bộ đếm.
+- **Đặt lại mật khẩu:** thêm kiểm tra tối đa 72 byte như đăng ký (trả 400, token không bị tiêu hao); giới hạn độ dài tối đa thống nhất 128 ký tự.
+- Test thêm: `AuthRateLimitFilterTests`, `AccountLockoutRuleTests`, `AuthLoginAndLockoutTests`, `PasswordResetTests`, `client-ip.test.ts`, `refresh-coordinator.test.ts`. Frontend `vitest` 125/125, `typecheck` và `lint` đạt; test backend mới **chưa được chạy** (cần `mvn -f back-end/pom.xml verify`).
+
 ## 2026-12-20 — Đối chiếu code và cập nhật tài liệu
 
 - Đối chiếu tài liệu `docs/` với codebase hiện hành (routes App Router, controllers, surefire reports, Vitest suite, screenshots).

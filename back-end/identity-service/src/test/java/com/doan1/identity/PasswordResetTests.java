@@ -8,13 +8,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.doan1.identity.entity.Account;
+import com.doan1.identity.entity.PasswordResetToken;
 import com.doan1.identity.enums.Role;
+import com.doan1.identity.repository.PasswordResetTokenRepository;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Properties;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -35,6 +42,54 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
     })
 @AutoConfigureMockMvc
 class PasswordResetTests extends IdentityServiceTestSupport {
+  @Autowired private PasswordResetTokenRepository resetTokens;
+
+  @Test
+  void resetPasswordRejectsPasswordOver72BytesWithoutConsumingTheToken() throws Exception {
+    String identity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    Account account =
+        accounts.save(
+            new Account(
+                "bytes-" + identity + "@example.com",
+                "+8490"
+                    + java.util.concurrent.ThreadLocalRandom.current()
+                        .nextInt(1_000_000, 9_999_999),
+                "bytes_" + identity,
+                "Bytes User",
+                new BCryptPasswordEncoder().encode("OldPassword123"),
+                Role.CUSTOMER));
+    String rawToken = UUID.randomUUID().toString().replace("-", "");
+    resetTokens.save(
+        new PasswordResetToken(
+            account.getId(), sha256Hex(rawToken), Instant.now().plusSeconds(3600)));
+
+    // 25 characters but 75 UTF-8 bytes (U+1EC7 takes 3 bytes): valid length, over BCrypt's limit.
+    String tooManyBytes = "\\u1ec7".repeat(25);
+    mockMvc
+        .perform(
+            post("/api/auth/reset-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"token\":\"%s\",\"newPassword\":\"%s\"}".formatted(rawToken, tooManyBytes)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail", containsString("72 byte")));
+
+    // The rejected attempt must not burn the token: a valid password still works.
+    mockMvc
+        .perform(
+            post("/api/auth/reset-password")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"token\":\"%s\",\"newPassword\":\"NewPassword123\"}".formatted(rawToken)))
+        .andExpect(status().isOk());
+  }
+
+  private static String sha256Hex(String value) throws Exception {
+    return HexFormat.of()
+        .formatHex(
+            MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+  }
+
   @Test
   void forgotPasswordAndResetPasswordFlow() throws Exception {
     String identity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -85,8 +140,8 @@ class PasswordResetTests extends IdentityServiceTestSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                                {"token":"%s","newPassword":"%s"}
-                                """
+                    {"token":"%s","newPassword":"%s"}
+                    """
                         .formatted(resetToken, newPassword)))
         .andExpect(status().isOk());
 
@@ -97,8 +152,8 @@ class PasswordResetTests extends IdentityServiceTestSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                                {"token":"%s","newPassword":"AnotherPassword123"}
-                                """
+                    {"token":"%s","newPassword":"AnotherPassword123"}
+                    """
                         .formatted(resetToken)))
         .andExpect(status().isBadRequest());
 

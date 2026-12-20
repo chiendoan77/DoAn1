@@ -26,5 +26,9 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
   @Query("select account from Account account where lower(account.email) = lower(:email)")
   Optional<Account> findByEmailIgnoreCaseForUpdate(@Param("email") String email);
 
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select account from Account account where account.id = :id")
+  Optional<Account> findByIdForUpdate(@Param("id") UUID id);
+
   Optional<Account> findByPhoneNumber(String phoneNumber);
 }

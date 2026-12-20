@@ -25,7 +25,6 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -43,6 +42,7 @@ public class AuthServiceImpl implements AuthService {
   private final com.doan1.identity.repository.PasswordResetTokenRepository resetTokens;
   private final PasswordResetEmailSender resetEmail;
   private final EmailVerificationEmailSender emailVerificationEmail;
+  private final LoginAttemptService loginAttempts;
 
   public AuthServiceImpl(
       AccountRepository accounts,
@@ -50,22 +50,21 @@ public class AuthServiceImpl implements AuthService {
       RefreshTokenService refreshTokens,
       com.doan1.identity.repository.PasswordResetTokenRepository resetTokens,
       PasswordResetEmailSender resetEmail,
-      EmailVerificationEmailSender emailVerificationEmail) {
+      EmailVerificationEmailSender emailVerificationEmail,
+      LoginAttemptService loginAttempts) {
     this.accounts = accounts;
     this.tokens = tokens;
     this.refreshTokens = refreshTokens;
     this.resetTokens = resetTokens;
     this.resetEmail = resetEmail;
     this.emailVerificationEmail = emailVerificationEmail;
+    this.loginAttempts = loginAttempts;
   }
 
   @Override
   @Transactional
   public AccountResponse register(RegisterRequest request) {
-    if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "Mật khẩu không được vượt quá 72 byte.");
-    }
+    requirePasswordWithinBcryptLimit(request.password());
     String email = request.email().trim().toLowerCase(Locale.ROOT);
     String phone = normalizePhone(request.phoneNumber());
     String username = request.username().trim();
@@ -160,12 +159,6 @@ public class AuthServiceImpl implements AuthService {
         "Nếu tài khoản cần xác thực, mã sẽ được gửi đến email đã đăng ký.");
   }
 
-  /** Số lần đăng nhập sai tối đa trước khi khóa tạm 15 phút */
-  private static final int MAX_FAILED_ATTEMPTS = 5;
-
-  /** Thời gian khóa tạm sau khi vượt ngưỡng */
-  private static final Duration LOCKOUT_DURATION = Duration.ofMinutes(15);
-
   @Override
   public LoginResponse login(LoginRequest request) {
     String identifier = request.identifier().trim();
@@ -188,8 +181,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
-      // Ghi counter trong transaction riêng để không bị rollback cùng lỗi
-      recordFailedAttempt(account.getId());
+      // Ghi counter trong transaction riêng (bean khác) để không bị rollback cùng lỗi
+      loginAttempts.recordFailure(account.getId());
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
     }
@@ -206,37 +199,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     // Đăng nhập thành công — reset failed attempts
-    resetLockout(account.getId());
+    loginAttempts.recordSuccess(account.getId());
 
     RefreshTokenService.IssuedToken refresh = refreshTokens.issue(account.getId());
-    // Reload account to get fresh state after resetLockout
+    // Reload account to get fresh state after recordSuccess
     account = accounts.findById(account.getId()).orElse(account);
     return response(account, refresh);
-  }
-
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public void recordFailedAttempt(UUID accountId) {
-    accounts
-        .findById(accountId)
-        .ifPresent(
-            a -> {
-              a.incrementFailedLoginAttempts();
-              if (a.getFailedLoginAttempts() >= MAX_FAILED_ATTEMPTS) {
-                a.setLockedUntil(java.time.Instant.now().plus(LOCKOUT_DURATION));
-              }
-              accounts.save(a);
-            });
-  }
-
-  @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public void resetLockout(UUID accountId) {
-    accounts
-        .findById(accountId)
-        .ifPresent(
-            a -> {
-              a.resetFailedLoginAttempts();
-              accounts.save(a);
-            });
   }
 
   @Override
@@ -333,6 +301,7 @@ public class AuthServiceImpl implements AuthService {
           HttpStatus.BAD_REQUEST, "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
     }
 
+    requirePasswordWithinBcryptLimit(request.newPassword());
     Account account =
         accounts
             .findById(resetToken.getAccountId())
@@ -343,6 +312,14 @@ public class AuthServiceImpl implements AuthService {
     account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
     resetToken.setUsed(true);
     refreshTokens.revokeAndDeleteAllForAccount(account.getId());
+  }
+
+  /** BCrypt chỉ dùng 72 byte đầu; chặn sớm thay vì để mật khẩu bị cắt hoặc lỗi 500. */
+  private static void requirePasswordWithinBcryptLimit(String password) {
+    if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Mật khẩu không được vượt quá 72 byte.");
+    }
   }
 
   private static String hashToken(String rawToken) {

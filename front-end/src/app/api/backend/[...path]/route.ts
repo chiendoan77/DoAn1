@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientForwardedHeaders } from "@/lib/client-ip";
 import { rotateRefreshToken } from "@/lib/refresh-coordinator";
 
 const accessCookie = "nhatot_session";
@@ -42,6 +43,10 @@ async function proxy(
   if (contentType) {
     headers.set("content-type", contentType);
   }
+  const forwardedHeaders = clientForwardedHeaders(request.headers);
+  for (const [name, value] of Object.entries(forwardedHeaders)) {
+    headers.set(name, value);
+  }
   const accessToken = request.cookies.get(accessCookie)?.value;
   const refreshToken = request.cookies.get(refreshCookie)?.value;
   if (accessToken) {
@@ -69,7 +74,7 @@ async function proxy(
 
     let rotatedTokens: TokenResponse | undefined;
     if (upstream.status === 401 && refreshToken && !authPaths.has(pathKey)) {
-      const refreshed = await rotateRefreshToken(refreshToken, gatewayUrl);
+      const refreshed = await rotateRefreshToken(refreshToken, gatewayUrl, forwardedHeaders);
       if (refreshed.ok) {
         rotatedTokens = refreshed.tokens;
         if (!rotatedTokens.accessToken || !rotatedTokens.refreshToken) {
