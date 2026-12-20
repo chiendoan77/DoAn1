@@ -8,28 +8,19 @@ import com.doan1.review.service.ReviewService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRole;
 import com.doan1.security.Roles;
-import com.doan1.security.ServiceApiKeyValidator;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 public class ReviewController {
   private final ReviewService reviews;
   private final JwtPrincipalService principals;
-  private final String migrationKey;
 
-  public ReviewController(
-      ReviewService reviews,
-      JwtPrincipalService principals,
-      @Value("${service.api-keys.migration:}") String migrationKey) {
+  public ReviewController(ReviewService reviews, JwtPrincipalService principals) {
     this.reviews = reviews;
     this.principals = principals;
-    this.migrationKey = migrationKey;
   }
 
   @PostMapping("/api/reviews")
@@ -87,20 +78,5 @@ public class ReviewController {
     int safeSize = PaginationUtils.safeSize(size);
     int safePage = PaginationUtils.safePage(page);
     return reviews.mine(principals.authenticate(request).accountId(), safePage, safeSize);
-  }
-
-  @PostMapping("/internal/migration/reviews/import")
-  public int importLegacy(
-      @RequestHeader(name = "X-Service-Api-Key", required = false) String suppliedKey,
-      @RequestBody List<ReviewResponse> legacyReviews) {
-    if (!ServiceApiKeyValidator.isConfigured(migrationKey, 32)) {
-      throw new ResponseStatusException(
-          HttpStatus.SERVICE_UNAVAILABLE, "Review migration key is not configured.");
-    }
-    if (!ServiceApiKeyValidator.matches(migrationKey, suppliedKey)) {
-      throw new ResponseStatusException(
-          HttpStatus.UNAUTHORIZED, "A valid migration API key is required.");
-    }
-    return reviews.importLegacy(legacyReviews);
   }
 }

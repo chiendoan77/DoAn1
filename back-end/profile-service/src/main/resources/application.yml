@@ -41,7 +41,6 @@ service:
     identity: ${PROFILE_IDENTITY_API_KEY:}
     booking: ${BOOKING_PROFILE_API_KEY:}
     catalog: ${CATALOG_PROFILE_API_KEY:}
-    review: ${REVIEW_PROFILE_API_KEY:}
 services:
   identity:
     url: ${IDENTITY_SERVICE_URL:http://localhost:8081}

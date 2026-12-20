@@ -29,7 +29,11 @@ function rememberRotation(key: string, outcome: RefreshOutcome) {
   recentlyRotated.set(key, { outcome, expiresAt: now + REUSE_WINDOW_MS });
 }
 
-export function rotateRefreshToken(refreshToken: string, gatewayUrl: string): Promise<RefreshOutcome> {
+export function rotateRefreshToken(
+  refreshToken: string,
+  gatewayUrl: string,
+  extraHeaders: Record<string, string> = {},
+): Promise<RefreshOutcome> {
   const key = createHash("sha256").update(refreshToken).digest("hex");
   const current = inFlight.get(key);
   if (current) return current;
@@ -38,7 +42,7 @@ export function rotateRefreshToken(refreshToken: string, gatewayUrl: string): Pr
 
   const pending = fetch(new URL("/api/auth/refresh", gatewayUrl), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...extraHeaders },
     body: JSON.stringify({ refreshToken }),
     cache: "no-store",
   }).then(async (response): Promise<RefreshOutcome> => {

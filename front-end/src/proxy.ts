@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientForwardedHeaders } from "@/lib/client-ip";
 import { rotateRefreshToken } from "@/lib/refresh-coordinator";
 import { requiredRoleForPath, verifyAccessToken } from "@/lib/auth/verified-session";
 
@@ -25,7 +26,11 @@ export async function proxy(request: NextRequest) {
 
   if ((!session || session.expired) && refreshToken) {
     try {
-      const result = await rotateRefreshToken(refreshToken, process.env.API_GATEWAY_URL ?? "http://localhost:8080");
+      const result = await rotateRefreshToken(
+        refreshToken,
+        process.env.API_GATEWAY_URL ?? "http://localhost:8080",
+        clientForwardedHeaders(request.headers),
+      );
       if (result.ok && result.tokens.accessToken && result.tokens.expiresIn && result.tokens.refreshToken && result.tokens.refreshExpiresIn) {
         session = verifyAccessToken(result.tokens.accessToken, publicKey);
         if (session && !session.expired) {

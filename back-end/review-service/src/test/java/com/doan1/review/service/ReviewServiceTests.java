@@ -2,7 +2,6 @@ package com.doan1.review.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -12,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.ReviewEligibility;
-import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.entity.Review;
 import com.doan1.review.entity.ReviewAdminAuditLog;
 import com.doan1.review.entity.ReviewOutboxEvent;
@@ -20,8 +18,6 @@ import com.doan1.review.repository.ReviewAdminAuditLogRepository;
 import com.doan1.review.repository.ReviewOutboxEventRepository;
 import com.doan1.review.repository.ReviewRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,34 +64,6 @@ class ReviewServiceTests {
     var payload = new ObjectMapper().readTree(savedEvent.getValue().getPayload());
     assertEquals("ReviewSubmitted", payload.get("eventType").asText());
     assertEquals(response.id().toString(), payload.get("reviewId").asText());
-  }
-
-  @Test
-  void legacyImportKeepsModerationState() {
-    UUID id = UUID.randomUUID();
-    when(reviews.existsById(id)).thenReturn(false);
-    when(reviews.save(any(Review.class))).thenAnswer(invocation -> invocation.getArgument(0));
-    var legacy =
-        new ReviewResponse(
-            id,
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            "CUSTOMER",
-            UUID.randomUUID(),
-            "PROVIDER",
-            3,
-            "old comment",
-            true,
-            "spam",
-            Instant.now(),
-            Instant.now());
-
-    assertEquals(1, service.importLegacy(List.of(legacy)));
-
-    var saved = forClass(Review.class);
-    verify(reviews).save(saved.capture());
-    assertTrue(saved.getValue().isHidden());
-    assertEquals("spam", saved.getValue().getHiddenReason());
   }
 
   @Test

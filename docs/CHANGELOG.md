@@ -1,17 +1,37 @@
 # Changelog
 
+## 2026-12-21 — Sửa lỗi Gateway rate limit, khóa đăng nhập và đặt lại mật khẩu
+
+- **Gateway rate limit `/api/auth/**`:** trước đây key là địa chỉ socket nên mọi request qua BFF dùng chung một bucket (10 request/phút cho toàn hệ thống). Nay key là giá trị cuối của `X-Forwarded-For` (BFF ghi đè bằng địa chỉ client mà nginx thêm vào), có dọn key hết hạn để map không phình mãi. BFF (`/api/backend`, `/api/session`, `proxy.ts`, `refresh-coordinator`) chuyển tiếp header này.
+- **Khóa đăng nhập:** bộ đếm sai được tính lại từ đầu khi lần khóa trước đã hết hạn (trước đây một lần gõ sai sau khi hết khóa bị khóa lại ngay); logic chuyển sang `LoginAttemptService` với `REQUIRES_NEW` thật sự có hiệu lực và khóa hàng tài khoản khi cập nhật bộ đếm.
+- **Đặt lại mật khẩu:** thêm kiểm tra tối đa 72 byte như đăng ký (trả 400, token không bị tiêu hao); giới hạn độ dài tối đa thống nhất 128 ký tự.
+- Test thêm: `AuthRateLimitFilterTests`, `AccountLockoutRuleTests`, `AuthLoginAndLockoutTests`, `PasswordResetTests`, `client-ip.test.ts`, `refresh-coordinator.test.ts`. Frontend `vitest` 125/125, `typecheck` và `lint` đạt; test backend mới **chưa được chạy** (cần `mvn -f back-end/pom.xml verify`).
+
+## 2026-12-20 — Đối chiếu code và cập nhật tài liệu
+
+- Đối chiếu tài liệu `docs/` với codebase hiện hành (routes App Router, controllers, surefire reports, Vitest suite, screenshots).
+- Sửa các điểm lệch trong `docs/DEVELOPMENT_STATUS.md`: route provider (`/provider/profile` → `/provider-dashboard/profile`, bổ sung `/provider-dashboard/*` theo `proxy.ts`), tham chiếu cũ `security-common` → `common`, số lượng screenshot (`15` → `17` PNG), bổ sung ghi nhận sidebar Admin/shared UI/PITR restore tab và cập nhật số test.
+- Cập nhật `docs/TESTING_STRATEGY.md`: chạy `npm --prefix front-end test -- --run` xác nhận **121/121 Vitest tests** trên **29 test files**; ghi chi tiết **169 tests pass** trên 9 module từ surefire XML reports hiện có (54 test classes).
+- Cập nhật `docs/KNOWN_LIMITATIONS.md` (ngày 2026-12-20, số backend test 169 và giữ rõ JaCoCo baseline 59.7% đo lần cuối ngày 2026-12-16).
+- Cập nhật `docs/ROADMAP.md` (từ mốc cũ 2026-11-30 sang 2026-12-20), `docs/frontend/README.md` (bổ sung `/admin/backups` và sidebar Admin), và `docs/requirements/open-questions.md` (ngày đối chiếu 2026-12-20).
+- Dọn code frontend dư và cải thiện bố cục responsive (không đổi màu/shadow): xóa 6 file không còn sử dụng (`service-page.tsx`, `service-page.module.css`, `providers-page.module.css`, `auth-form.module.css`, `notifications-page.module.css`, `site-header.module.css`); xóa các class header/tab dư trong `backups-page.module.css`, sửa offset sticky terminal dưới header (`top: 96px`), thêm breakpoint `<= 1439px` và `<= 1279px` để không bị chật cạnh sidebar Admin; đổi nút menu mobile Admin trong `src/app/admin/layout.tsx` thành thanh bar riêng không đè tiêu đề trang. Xác minh `lint`, `typecheck`, `vitest` (121/121 trên 29 files) và `next build` (24/24 routes) đều pass.
+- Dọn code backend dư: xóa field `compare`/constructor 4 tham số/import thừa trong `BackupController` và `SECRET_FIELD` trong `BackupLogBuffer`; xóa endpoint không còn caller `POST /internal/profiles/providers/{providerId}/rating-reviews` (`REVIEW_PROFILE_API_KEY`) và `POST /internal/migration/reviews/import` (`REVIEW_MIGRATION_API_KEY`); đổi tên `MarketplaceCategoryResponse` → `ProviderCategoryResponse` trong `booking-service`. Xác minh `backup-service` (27/27) và `profile-service`/`review-service`/`booking-service` (`BUILD SUCCESS`).
+- Chạy kiểm thử toàn bộ và cập nhật `docs/TEST_CASES.csv` (154 dòng: 92 `PASS`, 20 `UNVERIFIED`, 13 `NOT_RUN`, 27 `PLANNED`, 2 `NOT_IMPLEMENTED`): `mvn -f back-end/pom.xml test` (`BUILD SUCCESS`, 169/169 tests), frontend `lint`, `typecheck`, `vitest` (121/121 trên 29 files), `next build` (24/24 routes) và mock Playwright E2E (2/2 pass). Chưa chạy lại `mvn verify` (JaCoCo), full-stack E2E hoặc `npm audit`.
+
 ## 2026-12-19 — Hệ thiết kế giao diện và sidebar Admin
 
 - Thêm test token tương phản/chặn hex, thành phần shared Tabs/PageHeader/EmptyState/ResponsiveTable/Textarea/Select.
 - Thay điều hướng Admin kéo thả/localStorage bằng sidebar cố định và menu mobile.
 - Chuẩn hóa trang Backup sang PageHeader và Tabs dùng chung.
 - Tăng độ rõ các hộp thoại: nền che tối hơn, blur nhẹ, viền đậm, bóng lớn và nền hộp trắng đục.
+- Hộp thoại đặt lịch vừa chiều cao viewport và cuộn nội dung; trạng thái thiếu ảnh và URL tải lỗi được phân biệt rõ.
 
 ## 2026-12-19 — Nhật ký, diễn tập và so sánh backup
 
 - Thêm khung nhật ký in-memory, diễn tập restore thủ công vào `mysql-recovery` và API so sánh dữ liệu primary/recovery.
 - Hỗ trợ khóa R2 restore tùy chọn; Compose không còn yêu cầu cặp `R2_RESTORE_*` bắt buộc.
 - Cập nhật trang Admin Backup thành bố cục tab và terminal poll 5 giây; không thêm restore ghi đè MySQL chính.
+- Cho Admin chọn Full Backup và thời điểm PITR để khôi phục vào `mysql-recovery`, có giới hạn thời gian và xác nhận riêng.
 - Ghi rõ giới hạn so sánh, che cột nhạy cảm theo tên và runbook dừng hẳn trước restore thủ công.
 - Sửa đọc output MySQL có byte nhị phân để so sánh không trả 503; runtime xác minh diễn tập PASS và so sánh `doan1_identity` trả 200.
 

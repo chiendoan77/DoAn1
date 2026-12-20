@@ -30,6 +30,73 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
     })
 @AutoConfigureMockMvc
 class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
+  private static final String CORRECT_PASSWORD = "CorrectPass123";
+
+  private String savedAccountEmail() {
+    String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    String digits =
+        String.valueOf(
+            java.util.concurrent.ThreadLocalRandom.current().nextLong(10_000_000L, 99_999_999L));
+    String email = "attempt-" + suffix + "@example.com";
+    accounts.save(
+        new Account(
+            email,
+            "+84905" + digits.substring(0, 7),
+            "attempt_" + suffix,
+            "Attempt User",
+            new BCryptPasswordEncoder().encode(CORRECT_PASSWORD),
+            Role.CUSTOMER));
+    return email;
+  }
+
+  private org.springframework.test.web.servlet.ResultActions login(String email, String password)
+      throws Exception {
+    return mockMvc.perform(
+        post("/api/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"identifier\":\"%s\",\"password\":\"%s\"}".formatted(email, password)));
+  }
+
+  @Test
+  void firstWrongPasswordAfterTheLockExpiredIsRejectedWithoutRelocking() throws Exception {
+    String email = savedAccountEmail();
+    for (int i = 0; i < 5; i++) {
+      login(email, "WrongPassword").andExpect(status().isUnauthorized());
+    }
+    login(email, CORRECT_PASSWORD).andExpect(status().isTooManyRequests());
+
+    // Simulate the 15 minute lock running out.
+    Account locked = accounts.findByEmailIgnoreCase(email).orElseThrow();
+    locked.setLockedUntil(java.time.Instant.now().minusSeconds(1));
+    accounts.save(locked);
+
+    // A single typo must be a plain 401 with a fresh counter, not another 15 minute lock.
+    login(email, "WrongPassword").andExpect(status().isUnauthorized());
+    Account afterTypo = accounts.findByEmailIgnoreCase(email).orElseThrow();
+    org.junit.jupiter.api.Assertions.assertEquals(1, afterTypo.getFailedLoginAttempts());
+    org.junit.jupiter.api.Assertions.assertNull(afterTypo.getLockedUntil());
+
+    login(email, CORRECT_PASSWORD).andExpect(status().isOk());
+  }
+
+  @Test
+  void successfulLoginResetsTheFailedAttemptCounter() throws Exception {
+    String email = savedAccountEmail();
+    for (int i = 0; i < 4; i++) {
+      login(email, "WrongPassword").andExpect(status().isUnauthorized());
+    }
+
+    login(email, CORRECT_PASSWORD).andExpect(status().isOk());
+    org.junit.jupiter.api.Assertions.assertEquals(
+        0, accounts.findByEmailIgnoreCase(email).orElseThrow().getFailedLoginAttempts());
+
+    // Four more mistakes are still below the threshold because the counter was reset.
+    for (int i = 0; i < 4; i++) {
+      login(email, "WrongPassword").andExpect(status().isUnauthorized());
+    }
+    login(email, CORRECT_PASSWORD).andExpect(status().isOk());
+  }
+
   @Test
   void accountIsTemporarilyLockedAfterFiveFailedLoginAttempts() throws Exception {
     // Dùng số ngẫu nhiên chỉ có digits để tránh lỗi validate phone
@@ -127,10 +194,10 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                                {"email":"suspend@example.com","phoneNumber":"+84902223344",
-                                 "username":"suspend_user","fullName":"Suspended","password":"StrongPass123",
-                                 "role":"PROVIDER"}
-                                """))
+                    {"email":"suspend@example.com","phoneNumber":"+84902223344",
+                     "username":"suspend_user","fullName":"Suspended","password":"StrongPass123",
+                     "role":"PROVIDER"}
+                    """))
         .andExpect(status().isOk());
     var account = accounts.findByEmailIgnoreCase("suspend@example.com").orElseThrow();
 
@@ -142,8 +209,8 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                                {"status":"SUSPENDED","reason":"Yêu cầu kiểm tra tài khoản"}
-                                """))
+                    {"status":"SUSPENDED","reason":"Yêu cầu kiểm tra tài khoản"}
+                    """))
         .andExpect(status().isOk());
     org.junit.jupiter.api.Assertions.assertEquals(1, statusHistory.count());
 

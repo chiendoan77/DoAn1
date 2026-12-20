@@ -1,6 +1,6 @@
 # Câu hỏi cần xác nhận
 
-Các quyết định đã chốt được ghi rõ; câu hỏi còn mở không được tự suy diễn thành behavior mới. Implementation status được đối chiếu ngày 2026-12-16; xem [yêu cầu tổng hợp](./README.md) và [development status](../DEVELOPMENT_STATUS.md).
+Các quyết định đã chốt được ghi rõ; câu hỏi còn mở không được tự suy diễn thành behavior mới. Implementation status được đối chiếu ngày 2026-12-20; xem [yêu cầu tổng hợp](./README.md) và [development status](../DEVELOPMENT_STATUS.md).
 
 | ID | Câu hỏi | Trạng thái / lý do |
 |---|---|---|

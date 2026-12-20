@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -146,8 +147,19 @@ public class Account {
     return failedLoginAttempts;
   }
 
-  public void incrementFailedLoginAttempts() {
-    this.failedLoginAttempts++;
+  /**
+   * Ghi nhận một lần đăng nhập sai. Nếu lần khóa trước đã hết hạn thì bộ đếm được tính lại từ đầu,
+   * nhờ vậy một lần gõ sai sau khi hết khóa không kích hoạt khóa mới ngay lập tức.
+   */
+  public void registerFailedLogin(Instant now, int maxAttempts, Duration lockDuration) {
+    if (lockedUntil != null && !now.isBefore(lockedUntil)) {
+      failedLoginAttempts = 0;
+      lockedUntil = null;
+    }
+    failedLoginAttempts++;
+    if (failedLoginAttempts >= maxAttempts) {
+      lockedUntil = now.plus(lockDuration);
+    }
   }
 
   public void resetFailedLoginAttempts() {

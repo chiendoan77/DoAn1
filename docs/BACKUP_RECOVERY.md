@@ -119,6 +119,12 @@ docker compose --profile recovery up -d mysql-recovery
 
 Diễn tập không ghi MySQL chính.
 
+## Khôi phục PITR từ Admin
+
+Admin có thể chọn Full Backup và thời điểm đích tại tab **Khôi phục PITR**. Thời điểm phải nằm từ lúc tạo Full Backup đến lần archive Binlog mới nhất; backend vẫn kiểm tra lại metadata, checksum, chuỗi Binlog và thời điểm trước khi chạy.
+
+PITR sẽ xóa và dựng lại dữ liệu trên `mysql-recovery` theo thời điểm đã chọn. Giao diện yêu cầu xác nhận rõ thao tác; MySQL chính không bị ghi đè. Thời gian nhập được hiểu theo múi giờ máy đang dùng.
+
 ## So sánh dữ liệu
 
 Chức năng so sánh đọc primary và recovery, trả số dòng, checksum theo bảng, khóa chính bị mất/thêm/đổi và nội dung dòng bị mất đã che cột nhạy cảm.

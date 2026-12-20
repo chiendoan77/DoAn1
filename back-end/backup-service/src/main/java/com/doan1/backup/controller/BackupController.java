@@ -2,7 +2,6 @@ package com.doan1.backup.controller;
 
 import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
-import com.doan1.backup.service.BackupCompareService;
 import com.doan1.backup.service.BackupLogBuffer;
 import com.doan1.backup.service.BackupService;
 import com.doan1.security.JwtPrincipalService;
@@ -26,7 +25,6 @@ public class BackupController {
   private final BackupService backups;
   private final JwtPrincipalService principals;
   private final BackupLogBuffer logs;
-  private final BackupCompareService compare;
 
   public BackupController(BackupService backups, JwtPrincipalService principals) {
     this(backups, principals, new BackupLogBuffer());
@@ -35,18 +33,9 @@ public class BackupController {
   @Autowired
   public BackupController(
       BackupService backups, JwtPrincipalService principals, BackupLogBuffer logs) {
-    this(backups, principals, logs, null);
-  }
-
-  public BackupController(
-      BackupService backups,
-      JwtPrincipalService principals,
-      BackupLogBuffer logs,
-      BackupCompareService compare) {
     this.backups = backups;
     this.principals = principals;
     this.logs = logs;
-    this.compare = compare;
   }
 
   @GetMapping("/health")

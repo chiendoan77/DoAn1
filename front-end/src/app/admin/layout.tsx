@@ -55,24 +55,27 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={open ? "Đóng menu quản trị" : "Mở menu quản trị"}
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-        className="fixed left-4 top-20 z-50 grid size-11 place-items-center rounded-md border border-border bg-surface text-text shadow-md lg:hidden"
-      >
-        {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </button>
+      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 py-2 lg:hidden">
+        <button
+          type="button"
+          aria-label={open ? "Đóng menu quản trị" : "Mở menu quản trị"}
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          className="grid size-10 place-items-center rounded-md border border-border bg-surface text-text shadow-md"
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+        <span className="text-sm font-semibold text-text">Quản trị</span>
+      </div>
       <aside className="fixed bottom-0 left-0 top-[72px] z-40 hidden w-[240px] border-r border-border bg-surface lg:block">
         {navigation}
       </aside>
       {open && (
-        <aside className="fixed bottom-0 left-0 top-[72px] z-40 w-[240px] border-r border-border bg-surface shadow-lg lg:hidden">
+        <aside className="fixed bottom-0 left-0 top-[64px] z-40 w-[240px] overflow-y-auto border-r border-border bg-surface shadow-lg lg:hidden">
           {navigation}
         </aside>
       )}
-      <div className="lg:ml-[240px]">{children}</div>
+      <div className="min-w-0 lg:ml-[240px]">{children}</div>
     </>
   );
 }

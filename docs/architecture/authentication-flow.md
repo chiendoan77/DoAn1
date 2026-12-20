@@ -6,4 +6,4 @@
 4. Gateway xác minh chữ ký, issuer và audience trên protected routes; service domain tiếp tục kiểm tra role và ownership.
 5. Admin Portal dùng JWT có role `ADMIN`; API keys riêng chỉ dùng cho server-to-server integrations, không đưa vào browser.
 
-**Giới hạn/còn thiếu:** Access JWT stateless còn hiệu lực đến TTL sau logout. API key rotation/expiry, mTLS/service tokens, rate limit ngoài login/refresh ở nginx, central audit, production secret management và CSRF/threat-model review chưa hoàn tất. Compose defaults chỉ dành cho local development, không dùng production.
+**Giới hạn/còn thiếu:** Access JWT stateless còn hiệu lực đến TTL sau logout. API key rotation/expiry, mTLS/service tokens, rate limit toàn cục (Gateway mới giới hạn `/api/auth/**`, 10 request/60 giây theo IP + path), central audit, production secret management và CSRF/threat-model review chưa hoàn tất. Compose defaults chỉ dành cho local development, không dùng production.

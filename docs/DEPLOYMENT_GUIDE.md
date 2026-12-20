@@ -134,7 +134,7 @@ Repository đã cung cấp cấu hình mẫu cho Nginx Reverse Proxy xử lý TL
 
 ## Production — chưa được chứng nhận
 
-Repository chưa cung cấp production domain, TLS termination, secrets manager, network policy, rate limiting đầy đủ (hiện chỉ có login/refresh ở nginx), log aggregation hoặc CI/CD. Trước khi public:
+Repository chưa cung cấp production domain, TLS termination, secrets manager, network policy, rate limiting toàn cục (Gateway chỉ giới hạn `/api/auth/**`), log aggregation hoặc CI/CD. Trước khi public:
 
 1. Chỉ expose reverse proxy/API Gateway bằng HTTPS; không expose MySQL, RabbitMQ hoặc từng service port.
 2. Thay mọi credential local và dùng RSA private key/API key/RabbitMQ/DB secrets được quản lý an toàn.

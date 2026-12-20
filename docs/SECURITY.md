@@ -19,7 +19,7 @@
 - Payment callbacks phải xác minh provider signature, có idempotency và không tin client redirect là bằng chứng thanh toán.
 - Thiết kế CORS, CSRF/cookie-token, rate limiting, TLS và quản lý session sau khi chọn cách triển khai/xác thực.
 
-Refresh token có rotation/revoke theo token family; access JWT stateless vẫn có hiệu lực tới hết TTL sau logout. Rate limit login/refresh chỉ có ở nginx theo IP (chưa có cho các endpoint khác); API key rotation, production TLS/secret store, mTLS/service identity, central audit và threat model còn thiếu. Compose credentials chỉ dành cho local.
+Refresh token có rotation/revoke theo token family; access JWT stateless vẫn có hiệu lực tới hết TTL sau logout. Gateway chỉ có rate limit cho `/api/auth/**` (10 request/60 giây theo IP + path, lưu trong bộ nhớ từng instance); chưa có rate limit toàn cục hoặc phân tán. API key rotation, production TLS/secret store, mTLS/service identity, central audit và threat model còn thiếu. Compose credentials chỉ dành cho local.
 
 ### Cấu hình Compose và MySQL
 

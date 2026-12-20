@@ -32,9 +32,6 @@ public class BackupLogBuffer {
       Pattern.compile(
           "(?i)(password|secret|token|access[_ -]?key|api[_ -]?key|refresh[_ -]?token)"
               + "\\s*[=:]\\s*[^\\s,;]+");
-  private static final Pattern SECRET_FIELD =
-      Pattern.compile(
-          "(?i)\\b(password|secret|token|access[_ -]?key|api[_ -]?key|refresh[_ -]?token)\\b");
 
   private final LinkedList<Entry> entries = new LinkedList<>();
   private long sequence;

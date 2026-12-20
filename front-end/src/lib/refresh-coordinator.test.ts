@@ -49,4 +49,18 @@ describe("BFF refresh coordination", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("forwards the client address headers to the gateway", async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () => ({ ok: true, json: async () => ({}) }) as Response,
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await rotateRefreshToken("another-refresh-token", "http://gateway.test", {
+      "x-forwarded-for": "198.51.100.7",
+    });
+
+    const init = fetchMock.mock.calls[0][1];
+    expect(init?.headers).toMatchObject({ "x-forwarded-for": "198.51.100.7" });
+  });
 });

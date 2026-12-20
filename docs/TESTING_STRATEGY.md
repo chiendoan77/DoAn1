@@ -40,7 +40,7 @@ Test tạo provider và package được duyệt qua API sở hữu tương ứn
 
 ## Coverage
 
-Ngày 2026-12-19, reactor backend đạt 169 tests; frontend Vitest đạt 117 tests. Backup focused tests gồm buffer vòng đệm, so sánh/masking, SHA256, decoder output nhị phân và controller authorization. Compose config đã pass.
+Ngày 2026-12-20, kiểm tra lại surefire XML reports trên máy ghi nhận reactor backend **169 tests pass** (0 failure/error/skip trên 54 test classes, 9 module: `api-gateway` 16, `backup-service` 27, `booking-service` 10, `catalog-service` 12, `common` 30, `identity-service` 24, `notification-service` 15, `profile-service` 29, `review-service` 6). Frontend chạy trực tiếp `npm --prefix front-end test -- --run` đạt **121/121 Vitest tests** trên **29 test files**. Backup focused tests gồm buffer vòng đệm, so sánh/masking, SHA256, decoder output nhị phân và controller authorization. Compose config đã pass.
 
 Runtime Compose ngày 2026-12-19: API Gateway, Backup, Identity, Profile, Catalog, Booking, Review, Notification, Frontend, MySQL, RabbitMQ và MySQL recovery đều healthy. Không token trả 401; Admin logs trả 200 với `Cache-Control: no-store`; schema injection trả 400; schema lạ trả 404. Recovery đang trống, vì vậy so sánh thực tế chưa nạp dữ liệu và trả 503 như cổng chưa sẵn sàng dữ liệu.
 
@@ -57,7 +57,7 @@ JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; C
 - Profile/Catalog: ownership, approval visibility, account/provider eligibility, input validation, idempotent rating projection.
 - Booking: package verification/snapshot, history privacy, assigned provider transitions, review eligibility, repeat quota/Admin hold/approve/reject and Admin-only prior-booking context.
 - Review/Notification: eligibility, duplicate prevention, outbox publishing/consumer idempotency.
-- Payment: adapter registry smoke test; lifecycle/webhook/saga tests chưa áp dụng vì Payment lifecycle được hoãn.
+- Payment: không áp dụng; `payment-service` đã bị loại bỏ (DEC-019).
 - Database/infrastructure: Flyway upgrades trên MySQL backup, RabbitMQ runtime delivery, Compose health, OTEL/Prometheus/Grafana runtime.
 - Client integration: API contract regression và browser flow package → booking → completion → review/notification.
 

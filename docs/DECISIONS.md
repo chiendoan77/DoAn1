@@ -37,7 +37,7 @@
 
 ## DEC-004 — Payment provider adapters
 
-- **Trạng thái:** Người dùng đã chọn ở mức kiến trúc.
+- **Trạng thái:** Đã bị thay thế bởi DEC-019 (payment-service bị loại bỏ).
 - **Quyết định:** Payment service dùng adapter abstraction; có thể bật nhiều provider/method đồng thời. Thêm adapter không yêu cầu tắt toàn bộ module/payment methods đang chạy.
 - **Còn mở:** Provider/gateway cụ thể, callback/signature, refund/settlement và rollout.
 
