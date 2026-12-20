@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clientForwardedHeaders } from "@/lib/client-ip";
 
 const accessCookie = "nhatot_session";
 const refreshCookie = "nhatot_refresh";
@@ -26,7 +27,7 @@ export async function DELETE(request: Request) {
   try {
     const upstream = await fetch(new URL("/api/auth/logout", gatewayUrl), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...clientForwardedHeaders(request.headers) },
       body: JSON.stringify({ refreshToken: decodeURIComponent(refreshToken) }),
       cache: "no-store",
     });
