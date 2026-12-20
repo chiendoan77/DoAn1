@@ -11,9 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.doan1.profile.entity.ProviderProfile;
 import com.doan1.profile.enums.ProviderStatus;
+import com.doan1.profile.service.ProviderProfileService;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -30,11 +32,12 @@ import org.springframework.http.MediaType;
       "app.outbox.enabled=false",
       "service.api-keys.booking=booking-internal-key-for-profile-tests",
       "service.api-keys.catalog=catalog-internal-key-for-profile-tests",
-      "services.catalog.api-key=profile-catalog-internal-key-for-profile-tests",
-      "service.api-keys.review=review-internal-key-for-profile-tests"
+      "services.catalog.api-key=profile-catalog-internal-key-for-profile-tests"
     })
 @AutoConfigureMockMvc
 class ProviderAdministrationTests extends ProfileServiceTestSupport {
+  @Autowired private ProviderProfileService providerProfiles;
+
   @Test
   void adminCanCreateProviderProfileDirectly() throws Exception {
     UUID accountId = UUID.randomUUID();
@@ -173,19 +176,8 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 "Dịch vụ",
                 ProviderStatus.APPROVED));
     UUID reviewId = UUID.randomUUID();
-    String path = "/internal/profiles/providers/" + profile.getId() + "/rating-reviews";
     for (int attempt = 0; attempt < 2; attempt++) {
-      mockMvc
-          .perform(
-              post(path)
-                  .header("X-Service-Api-Key", "review-internal-key-for-profile-tests")
-                  .contentType(MediaType.APPLICATION_JSON)
-                  .content(
-                      """
-                                    {"reviewId":"%s","rating":5}
-                                    """
-                          .formatted(reviewId)))
-          .andExpect(status().isOk());
+      providerProfiles.addRatingReview(reviewId, profile.getId(), 5);
     }
     ProviderProfile updated = providers.findById(profile.getId()).orElseThrow();
     org.junit.jupiter.api.Assertions.assertEquals(1, updated.getReviewCount());

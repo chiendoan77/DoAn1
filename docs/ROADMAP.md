@@ -1,25 +1,27 @@
 # Roadmap
 
-This roadmap was reconciled with implementation status on 2026-11-30. It is not approval to implement unresolved policies.
+This roadmap was reconciled with implementation status on 2026-12-20. It is not approval to implement unresolved policies.
 
 ## Completed slices
 
-- Identity RS256 auth, refresh/revoke, account status/audit and API Gateway public-key validation.
-- Profile customer/provider ownership, rating projection and legacy import path.
-- Catalog provider packages, moderation/history, Flyway and RabbitMQ transactional outbox.
-- Booking package/price snapshots, Flyway, BookingCompleted outbox, slot/quota checks and Admin hold/review for a customer's second open booking.
-- Review service, Booking eligibility check and ReviewSubmitted outbox.
-- Notification in-app inbox for package and BookingCompleted events.
-- Frontend provider/admin package workflows and notification list.
-- Prometheus/Grafana/Jaeger Compose configuration and Booking Flyway migrations.
+- Identity RS256 auth, email verification (8-digit code, BCrypt hash), password reset (SMTP opt-in), account lockout, refresh/revoke and account status/audit.
+- API Gateway public routing, RS256 verification, auth rate limiting, security headers and internal Actuator port separation.
+- Profile customer/provider ownership, approval/suspension, multi-category requests with independent approval, R2 image upload (JPEG/PNG/WebP), rating projection and legacy import path.
+- Catalog dynamic categories, provider packages, moderation/history, Flyway and RabbitMQ transactional outbox.
+- Booking package/price snapshots, Flyway, `BookingCompleted`/`BookingCancelled` outbox, cancellation, slot/quota checks and Admin hold/review for a customer's second open booking.
+- Review service, Booking eligibility check, owner edit, Admin moderation/audit and `ReviewSubmitted` outbox.
+- Notification in-app inbox for package/provider/booking events and opt-in SMTP delivery.
+- Java `backup-service` (full backup, binlog archive, in-memory log buffer, manual restore drill, PITR restore to `mysql-recovery`, and primary/recovery data compare) with Admin UI tabs.
+- Frontend design system tokens/contrast tests, fixed Admin sidebar + mobile menu, shared UI (`PageHeader`, `Tabs`, `EmptyState`, `ResponsiveTable`, `SafeImage`), provider/admin package workflows, notification list and `/admin/backups` PITR UI.
+- Full-stack Playwright smoke E2E (register → Mailpit verify → login → booking) and Prometheus/Grafana/Jaeger Compose configuration.
 
 ## Next, subject to acceptance criteria
 
-1. **Data transition:** rehearse Booking Flyway baseline/migrations against a backup and validate data preservation.
-2. **Tests:** finish cross-service Pact contracts and browser E2E for package → booking → completion → review/notification.
-3. **Operations:** verify Compose runtime, Prometheus scraping and Jaeger traces; add centralized logs, CI/staging and production secrets.
-4. **Booking:** validate repeat-booking review and V6/V7 migrations with Maven/MySQL; confirm interval timezone/boundaries and complaint visibility; define reschedule policy.
-5. **Notification:** add outbound channel adapters and preferences only after consent, templates and delivery requirements are approved.
+1. **Data transition & backup hardening:** verify remaining per-schema MySQL user privileges on existing volumes; evaluate R2 Object Lock/versioning and persistent backup audit/alerting.
+2. **Tests:** finish cross-service Pact contracts; expand browser E2E beyond register→booking (completion → review/notification, admin flows); triage `npm ci` advisories; re-measure JaCoCo coverage after recent backend changes.
+3. **Operations:** verify real R2 upload, production Gmail SMTP, Prometheus scraping, Grafana dashboards, Jaeger traces, centralized logs, CI/staging, production secrets and backend/production k6 benchmarks.
+4. **Booking:** confirm slot interval timezone/boundaries and complaint workflow/context; define reschedule policy and booking status history.
+5. **Notification:** add Push/SMS adapters and preferences/consent only after approval.
 
 Payment methods, slot timezone/boundaries, production infrastructure, notification channels, complaint workflow and reschedule policy remain open. See [DEVELOPMENT_STATUS](./DEVELOPMENT_STATUS.md) and [open questions](./requirements/open-questions.md).
 

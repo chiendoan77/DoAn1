@@ -75,7 +75,7 @@ export function ServiceBookingDialogs({
     <>
       {provider && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-text/70 p-4 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 overflow-y-auto bg-text/70 p-2 backdrop-blur-sm sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) onCloseBooking();
           }}
@@ -87,9 +87,9 @@ export function ServiceBookingDialogs({
             aria-labelledby="booking-dialog-title"
             tabIndex={-1}
             lang="vi-VN"
-            className="mx-auto my-2 grid max-h-[calc(100vh-32px)] w-full max-w-4xl overflow-hidden rounded-xl border-2 border-border-strong bg-surface shadow-lg sm:my-6 sm:max-h-[calc(100vh-48px)] lg:my-auto lg:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]"
+            className="mx-auto my-1 grid h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-4xl grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-xl border-2 border-border-strong bg-surface shadow-lg sm:my-2 sm:h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-2rem)] lg:my-auto lg:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)] lg:grid-rows-1"
           >
-            <aside className="flex min-h-0 flex-col bg-brand-50">
+            <aside className="flex min-h-0 flex-col overflow-y-auto overscroll-y-contain bg-brand-50 [scrollbar-gutter:stable]">
               <SafeImage
                 src={provider.imageUrl}
                 alt={provider.fullName}
@@ -108,7 +108,7 @@ export function ServiceBookingDialogs({
                 )}
               </div>
             </aside>
-            <div className="min-h-0 overflow-y-auto">
+            <div className="min-h-0 overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable]">
               <header className="flex items-start justify-between border-b border-border px-4 py-3">
                 <div>
                   <p className="text-sm font-bold text-brand-600">Gửi yêu cầu</p>

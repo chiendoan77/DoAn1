@@ -188,27 +188,6 @@ public class ReviewService {
         .toList();
   }
 
-  @Transactional
-  public int importLegacy(List<ReviewResponse> legacyReviews) {
-    int imported = 0;
-    for (ReviewResponse source : legacyReviews) {
-      if (reviews.existsById(source.id())) continue;
-      reviews.save(
-          new Review(
-              source.id(),
-              source.bookingId(),
-              source.reviewerAccountId(),
-              source.reviewerRole(),
-              source.targetId(),
-              source.targetRole(),
-              source.rating(),
-              source.comment(),
-              source.createdAt()));
-      imported++;
-    }
-    return imported;
-  }
-
   private static ReviewResponse response(Review review) {
     return new ReviewResponse(
         review.getId(),

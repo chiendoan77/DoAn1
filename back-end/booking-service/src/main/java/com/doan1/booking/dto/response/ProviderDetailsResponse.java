@@ -8,5 +8,5 @@ public record ProviderDetailsResponse(
     UUID identityAccountId,
     String fullName,
     List<String> categoryIds,
-    List<MarketplaceCategoryResponse> categories,
+    List<ProviderCategoryResponse> categories,
     String status) {}

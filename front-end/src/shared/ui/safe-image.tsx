@@ -13,7 +13,8 @@ type Props = {
 
 export function SafeImage({ src, alt, className, placeholderIcon }: Props) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const hasImage = Boolean(src?.trim()) && failedSrc !== src;
+  const hasSource = Boolean(src?.trim());
+  const hasImage = hasSource && failedSrc !== src;
 
   return (
     <div className={`overflow-hidden bg-brand-50 ${className}`}>
@@ -26,8 +27,15 @@ export function SafeImage({ src, alt, className, placeholderIcon }: Props) {
           onError={() => setFailedSrc(src ?? "")}
         />
       ) : (
-        <div aria-hidden="true" className="grid h-full w-full place-items-center text-brand-700">
-          {placeholderIcon ?? <House className="h-10 w-10" />}
+        <div
+          role="img"
+          aria-label={`${alt}: ${hasSource ? "Không tải được ảnh" : "Chưa có ảnh"}`}
+          className="grid h-full w-full content-center justify-items-center gap-2 text-brand-700"
+        >
+          {placeholderIcon ?? <House className="h-10 w-10" aria-hidden="true" />}
+          <span className="text-xs font-medium text-muted">
+            {hasSource ? "Không tải được ảnh" : "Chưa có ảnh"}
+          </span>
         </div>
       )}
     </div>
