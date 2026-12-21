@@ -56,6 +56,22 @@ public class ReviewEventsConfiguration {
   }
 
   @Bean
+  Queue profileReviewVisibilityQueue() {
+    return QueueBuilder.durable("profile.review-visibility")
+        .deadLetterExchange("doan1.events.dlx")
+        .deadLetterRoutingKey("profile.review.failed")
+        .build();
+  }
+
+  @Bean
+  Binding reviewVisibilityBinding(
+      Queue profileReviewVisibilityQueue, TopicExchange domainEventsExchange) {
+    return BindingBuilder.bind(profileReviewVisibilityQueue)
+        .to(domainEventsExchange)
+        .with("review.visibility");
+  }
+
+  @Bean
   Jackson2JsonMessageConverter reviewEventMessageConverter() {
     return new Jackson2JsonMessageConverter();
   }

@@ -43,7 +43,9 @@ public class ReviewOutboxPublisher extends AbstractOutboxPublisher<ReviewOutboxE
 
   @Override
   protected String routingKey(ReviewOutboxEvent event) {
-    return "review.submitted";
+    return "ReviewVisibilityChanged".equals(event.getEventType())
+        ? "review.visibility"
+        : "review.submitted";
   }
 
   @Override

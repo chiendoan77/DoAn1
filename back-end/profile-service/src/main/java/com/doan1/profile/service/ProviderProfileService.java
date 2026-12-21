@@ -4,6 +4,7 @@ import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
 import com.doan1.api.PageResponse;
 import com.doan1.api.PaginationUtils;
+import com.doan1.security.Roles;
 import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
@@ -327,6 +328,10 @@ public class ProviderProfileService {
     if (!identity.isActive(identityAccountId)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không hoạt động.");
     }
+    if (!identity.hasRole(identityAccountId, Roles.PROVIDER)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Tài khoản này không phải tài khoản nhà cung cấp.");
+    }
     if (providers.findByIdentityAccountId(identityAccountId).isPresent()) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Tài khoản này đã có hồ sơ nhà cung cấp.");
@@ -351,6 +356,36 @@ public class ProviderProfileService {
                         && p.getApprovedCategoryIds().contains(normalizedCategoryId),
                     p.getId()))
         .orElse(new ProviderEligibilityResponse(false, null));
+  }
+
+  // A hidden review stops counting; unhiding puts it back. Presence of the stored row is the counted state.
+  @Transactional
+  public void setRatingReviewVisibility(UUID reviewId, UUID providerId, int rating, boolean hidden) {
+    if (hidden) {
+      removeRatingReview(reviewId, providerId);
+    } else {
+      addRatingReview(reviewId, providerId, rating);
+    }
+  }
+
+  private void removeRatingReview(UUID reviewId, UUID providerId) {
+    ProviderProfile profile =
+        providers
+            .findByIdForUpdate(providerId)
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ nhà cung cấp."));
+    java.util.Optional<ProviderRatingReview> counted = ratingReviews.findById(reviewId);
+    if (counted.isEmpty()) return;
+    int count = profile.getReviewCount();
+    ratingReviews.delete(counted.get());
+    if (count <= 1) {
+      profile.setRatingAndReviewCount(0.0, 0);
+      return;
+    }
+    double average = ((profile.getRating() * count) - counted.get().getRating()) / (count - 1);
+    profile.setRatingAndReviewCount(average, count - 1);
   }
 
   @Transactional
