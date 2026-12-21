@@ -54,13 +54,13 @@ export function useAdminProviders() {
       const [pending, providers, users, serviceCategories] = await Promise.all([
         apiRequest<Provider[]>("admin/providers/pending"),
         apiRequest<PageResult<AdminProvider>>(`admin/providers?page=${page}&size=${PAGE_SIZE}`),
-        apiRequest<PageResult<AdminAccount>>("admin/users?page=0&size=100"),
+        fetchAllAccounts(),
         apiRequest<ServiceCategory[]>("catalog/categories"),
       ]);
       setPendingProviders(pending);
       setProviderPage(providers);
       setEligibleAccounts(
-        users.content.filter((user) => user.role === "PROVIDER" && user.status === "ACTIVE"),
+        users.filter((user) => user.role === "PROVIDER" && user.status === "ACTIVE"),
       );
       setCategories(serviceCategories);
     } catch (cause) {
@@ -247,4 +247,13 @@ export function useAdminProviders() {
     handleCreated,
     redirectToLogin: () => router.replace("/login?next=/admin/providers"),
   };
+}
+
+async function fetchAllAccounts(): Promise<AdminAccount[]> {
+  const accounts: AdminAccount[] = [];
+  for (let page = 0; ; page += 1) {
+    const result = await apiRequest<PageResult<AdminAccount>>(`admin/users?page=${page}&size=100`);
+    accounts.push(...result.content);
+    if (result.content.length === 0 || page + 1 >= result.totalPages) return accounts;
+  }
 }

@@ -18,4 +18,6 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
   Page<Review> findByTargetIdAndHiddenFalseOrderByCreatedAtDesc(UUID targetId, Pageable pageable);
 
   Page<Review> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+  Page<Review> findByTargetRoleOrderByIdAsc(String targetRole, Pageable pageable);
 }

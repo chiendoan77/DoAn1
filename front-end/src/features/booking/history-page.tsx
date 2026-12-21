@@ -1,6 +1,7 @@
 "use client";
 
 
+import { formatBookingTime } from "@/shared/lib/booking-time";
 import styles from "./history-page.module.css";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +20,7 @@ const statusLabels: Record<Booking["status"], string> = {
   CANCELLED: "Đã hủy",
 };
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return formatBookingTime(value);
 }
 
 export function HistoryPage() {

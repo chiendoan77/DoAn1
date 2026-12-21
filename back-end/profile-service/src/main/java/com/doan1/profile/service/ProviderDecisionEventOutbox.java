@@ -1,10 +1,12 @@
 package com.doan1.profile.service;
 
 import com.doan1.events.ProviderDecisionEvent;
+import com.doan1.events.ProviderSuspensionChangedEvent;
 import com.doan1.profile.entity.ProfileOutboxEvent;
 import com.doan1.profile.repository.ProfileOutboxEventRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -49,6 +51,27 @@ public class ProviderDecisionEventOutbox {
         reason,
         categoryId,
         "profile.provider.category." + decision);
+  }
+
+  public UUID enqueueSuspensionChanged(UUID providerId, boolean suspended) {
+    UUID eventId = UUID.randomUUID();
+    String eventType = suspended ? "ProviderSuspended" : "ProviderUnsuspended";
+    ProviderSuspensionChangedEvent event =
+        new ProviderSuspensionChangedEvent(
+            eventId, eventType, providerId, suspended, Instant.now());
+    try {
+      events.save(
+          new ProfileOutboxEvent(
+              eventId,
+              eventType,
+              objectMapper.writeValueAsString(event),
+              "doan1.events",
+              "profile.provider.suspension"));
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException(
+          "Could not serialize the provider suspension event.", exception);
+    }
+    return eventId;
   }
 
   private UUID enqueue(

@@ -56,17 +56,29 @@ public class ReviewEventsConfiguration {
   }
 
   @Bean
-  Jackson2JsonMessageConverter reviewEventMessageConverter() {
-    return new Jackson2JsonMessageConverter();
+  Queue profileReviewVisibilityQueue() {
+    return QueueBuilder.durable("profile.review-visibility")
+        .deadLetterExchange("doan1.events.dlx")
+        .deadLetterRoutingKey("profile.review.failed")
+        .build();
   }
 
   @Bean
+  Binding reviewVisibilityBinding(
+      Queue profileReviewVisibilityQueue, TopicExchange domainEventsExchange) {
+    return BindingBuilder.bind(profileReviewVisibilityQueue)
+        .to(domainEventsExchange)
+        .with("review.visibility");
+  }
+
+  // Listener-only converter. It must NOT be a MessageConverter bean: Spring Boot would then also
+  // use it for the outbox RabbitTemplate, which sends String payloads and would double-encode them.
+  @Bean
   SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
-      ConnectionFactory connectionFactory,
-      Jackson2JsonMessageConverter reviewEventMessageConverter) {
+      ConnectionFactory connectionFactory) {
     SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
     factory.setConnectionFactory(connectionFactory);
-    factory.setMessageConverter(reviewEventMessageConverter);
+    factory.setMessageConverter(new Jackson2JsonMessageConverter());
     factory.setDefaultRequeueRejected(false);
     factory.setAdviceChain(reviewEventRetryAdvice());
     return factory;

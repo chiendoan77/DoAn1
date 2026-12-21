@@ -8,10 +8,12 @@ import com.doan1.catalog.dto.request.UpdatePackageRequest;
 import com.doan1.catalog.dto.response.HistoryResponse;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.entity.Category;
+import com.doan1.catalog.entity.ProviderSuspension;
 import com.doan1.catalog.entity.ServicePackage;
 import com.doan1.catalog.enums.HistoryAction;
 import com.doan1.catalog.enums.PackageStatus;
 import com.doan1.catalog.repository.CategoryRepository;
+import com.doan1.catalog.repository.ProviderSuspensionRepository;
 import com.doan1.catalog.repository.ServicePackageRepository;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
@@ -32,16 +34,19 @@ public class PackageWorkflowService {
   private final CategoryRepository categories;
   private final PackageHistoryService packageHistory;
   private final PackageEventOutboxService packageEvents;
+  private final ProviderSuspensionRepository suspensions;
 
   public PackageWorkflowService(
       ServicePackageRepository packages,
       CategoryRepository categories,
       PackageHistoryService packageHistory,
-      PackageEventOutboxService packageEvents) {
+      PackageEventOutboxService packageEvents,
+      ProviderSuspensionRepository suspensions) {
     this.packages = packages;
     this.categories = categories;
     this.packageHistory = packageHistory;
     this.packageEvents = packageEvents;
+    this.suspensions = suspensions;
   }
 
   @Transactional
@@ -159,6 +164,7 @@ public class PackageWorkflowService {
             null,
             null,
             false,
+            false,
             PageableFactory.create(page, size, sort, direction)));
   }
 
@@ -180,6 +186,7 @@ public class PackageWorkflowService {
             query,
             null,
             null,
+            false,
             false,
             PageableFactory.create(page, size, sort, direction)));
   }
@@ -253,6 +260,7 @@ public class PackageWorkflowService {
             minPrice,
             maxPrice,
             true,
+            true,
             pageable));
   }
 
@@ -262,6 +270,7 @@ public class PackageWorkflowService {
         .findById(packageId)
         .filter(item -> item.getStatus() == PackageStatus.APPROVED)
         .filter(item -> item.getCategory().isActive())
+        .filter(item -> !suspensions.existsByProviderIdAndSuspendedTrue(item.getProviderId()))
         .map(this::response)
         .orElseThrow(this::notFound);
   }
@@ -274,6 +283,7 @@ public class PackageWorkflowService {
       BigDecimal minPrice,
       BigDecimal maxPrice,
       boolean activeCategoriesOnly,
+      boolean publicOnly,
       Pageable pageable) {
     Specification<ServicePackage> specification =
         (root, criteriaQuery, builder) -> {
@@ -286,6 +296,15 @@ public class PackageWorkflowService {
           }
           if (activeCategoriesOnly) {
             predicates.add(builder.isTrue(root.get("category").get("active")));
+          }
+          if (publicOnly) {
+            // Packages of providers suspended by Admin are hidden from the public catalog.
+            var suspendedProviders = criteriaQuery.subquery(UUID.class);
+            var suspension = suspendedProviders.from(ProviderSuspension.class);
+            suspendedProviders
+                .select(suspension.get("providerId"))
+                .where(builder.isTrue(suspension.get("suspended")));
+            predicates.add(builder.not(root.get("providerId").in(suspendedProviders)));
           }
           if (providerId != null) {
             predicates.add(builder.equal(root.get("providerId"), providerId));

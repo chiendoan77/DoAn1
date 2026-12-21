@@ -1,5 +1,6 @@
 "use client";
 
+import { formatBookingTime } from "@/shared/lib/booking-time";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Account, Booking, apiRequest } from "@/lib/api";
@@ -119,7 +120,7 @@ export function AdminBookingsPage() {
                   <td className="p-4">{booking.customerName}</td>
                   <td className="p-4">{booking.providerName}</td>
                   <td className="p-4">{booking.packageName ?? booking.categoryName}</td>
-                  <td className="p-4">{new Date(booking.scheduledAt).toLocaleString("vi-VN")}</td>
+                  <td className="p-4">{formatBookingTime(booking.scheduledAt)}</td>
                   <td className="max-w-56 truncate p-4" title={booking.address}>{booking.address}</td>
                   <td className="p-4"><span className="rounded-full border border-border px-3 py-1 text-xs font-semibold">{booking.status === "PENDING_ADMIN_REVIEW" ? "Chờ Admin duyệt" : booking.status}</span></td>
                   <td className="p-4">{booking.status === "PENDING_ADMIN_REVIEW" && <button type="button" disabled={reviewContextLoading || reviewingId === booking.id} onClick={() => void openReviewContext(booking.id)} className="min-h-10 rounded-md border border-brand-600 px-3 text-xs font-semibold text-brand-700 disabled:opacity-50">{reviewContextLoading ? "Đang tải…" : "Xem xét"}</button>}</td>
@@ -145,14 +146,14 @@ export function AdminBookingsPage() {
             <h3 className="font-bold">Yêu cầu đang chờ duyệt</h3>
             <p className="mt-2">{reviewContext?.pendingBooking.customerName} · {reviewContext?.pendingBooking.packageName ?? reviewContext?.pendingBooking.categoryName}</p>
             <p className="mt-1 text-muted">{reviewContext?.pendingBooking.description}</p>
-            <p className="mt-1 text-muted">{reviewContext?.pendingBooking.address} · {reviewContext?.pendingBooking.scheduledAt && new Date(reviewContext.pendingBooking.scheduledAt).toLocaleString("vi-VN")}</p>
+            <p className="mt-1 text-muted">{reviewContext?.pendingBooking.address} · {reviewContext?.pendingBooking.scheduledAt && formatBookingTime(reviewContext.pendingBooking.scheduledAt)}</p>
           </section>
           <section className="rounded-md border border-border p-4">
             <h3 className="font-bold">Booking đang mở trước đó</h3>
             {reviewContext?.previousOpenBooking ? <>
               <p className="mt-2">{reviewContext.previousOpenBooking.packageName ?? reviewContext.previousOpenBooking.categoryName} · {reviewContext.previousOpenBooking.status}</p>
               <p className="mt-1 text-muted">{reviewContext.previousOpenBooking.description}</p>
-              <p className="mt-1 text-muted">{reviewContext.previousOpenBooking.scheduledAt && new Date(reviewContext.previousOpenBooking.scheduledAt).toLocaleString("vi-VN")}</p>
+              <p className="mt-1 text-muted">{reviewContext.previousOpenBooking.scheduledAt && formatBookingTime(reviewContext.previousOpenBooking.scheduledAt)}</p>
             </> : <p className="mt-2 text-muted">Không còn booking mở trước đó để đối chiếu.</p>}
           </section>
           <p className="text-xs text-muted">Hệ thống hiện chưa có hồ sơ khiếu nại riêng; ngữ cảnh trên chỉ gồm thông tin hai booking.</p>

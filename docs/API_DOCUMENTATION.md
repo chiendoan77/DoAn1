@@ -39,7 +39,7 @@ Backup recovery exposes PITR restore to the recovery instance through `POST /api
 | Method | Route | Response |
 |---|---|---|
 | `GET` | `/api/admin/backups/logs?after={seq}` | Nhật ký trong bộ nhớ: `{entries,lastSeq,bufferStartSeq}`; `Cache-Control: no-store`. |
-| `POST` | `/api/admin/backups/drill` | `202` `{drillId}`; body tùy chọn `{backupId}`. |
+| `POST` | `/api/admin/backups/drill` | `202` `{jobId,status}`; body tùy chọn `{backupId}`. Kết quả chi tiết xem `GET /drill/latest`. |
 | `GET` | `/api/admin/backups/drill/latest` | `{drillId,status,startedAt,finishedAt,durationMs,backupFile,steps,failureReason?}`. |
 | `POST` | `/api/admin/backups/restore` | `202` `{jobId,status}`; body `{backupId,targetTime,target:"recovery",confirmed:true}`. |
 | `POST` | `/api/admin/backups/compare` | `200` `{schema,comparedAt,tables}`; body `{schema,tables?}`. |

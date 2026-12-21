@@ -30,7 +30,7 @@ public class InternalCategoryController {
       @RequestHeader(name = "X-Service-Api-Key", required = false) String suppliedKey) {
     if (serviceApiKey == null
         || serviceApiKey.length() < 32
-        || !ServiceApiKeyValidator.isConfigured(serviceApiKey, 0)) {
+        || !ServiceApiKeyValidator.isConfigured(serviceApiKey, 32)) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Internal API key is not configured.");
     }

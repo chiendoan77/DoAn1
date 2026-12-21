@@ -12,11 +12,13 @@ import com.doan1.profile.dto.response.CategoryResponse;
 import com.doan1.profile.dto.response.OwnProviderProfileResponse;
 import com.doan1.profile.dto.response.ProfileImageUploadResponse;
 import com.doan1.profile.dto.response.ProviderResponse;
+import com.doan1.profile.dto.response.RatingReconciliationResponse;
 import com.doan1.profile.enums.ProviderCategoryStatus;
 import com.doan1.profile.service.CustomerProfileService;
 import com.doan1.profile.service.ProfileImageStorage;
 import com.doan1.profile.service.ProviderCategoryService;
 import com.doan1.profile.service.ProviderProfileService;
+import com.doan1.profile.service.RatingReconciliationService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRole;
 import com.doan1.security.Roles;
@@ -36,18 +38,21 @@ public class ProfileController {
   private final ProviderCategoryService providerCategories;
   private final JwtPrincipalService principals;
   private final ProfileImageStorage imageStorage;
+  private final RatingReconciliationService ratingReconciliation;
 
   public ProfileController(
       CustomerProfileService customerProfiles,
       ProviderProfileService providerProfiles,
       ProviderCategoryService providerCategories,
       JwtPrincipalService principals,
-      ProfileImageStorage imageStorage) {
+      ProfileImageStorage imageStorage,
+      RatingReconciliationService ratingReconciliation) {
     this.customerProfiles = customerProfiles;
     this.providerProfiles = providerProfiles;
     this.providerCategories = providerCategories;
     this.principals = principals;
     this.imageStorage = imageStorage;
+    this.ratingReconciliation = ratingReconciliation;
   }
 
   @PostMapping(value = "/customer/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -129,6 +134,7 @@ public class ProfileController {
       HttpServletRequest request, @RequestPart("file") MultipartFile file) {
     var principal = principals.current(request);
     providerProfiles.requireActiveProviderAccount(principal.accountId());
+    providerProfiles.requireNotSuspendedProvider(principal.accountId());
     return new ProfileImageUploadResponse(
         imageStorage.uploadProviderImage(principal.accountId(), file));
   }
@@ -137,14 +143,18 @@ public class ProfileController {
   @RequiresRole(Roles.PROVIDER)
   public OwnProviderProfileResponse updateOwnProfile(
       HttpServletRequest request, @Valid @RequestBody ProviderApplicationRequest input) {
-    return providerProfiles.updateOwnProfile(principals.current(request).accountId(), input);
+    var accountId = principals.current(request).accountId();
+    providerProfiles.requireNotSuspendedProvider(accountId);
+    return providerProfiles.updateOwnProfile(accountId, input);
   }
 
   @PostMapping("/provider/profile/categories")
   @RequiresRole(Roles.PROVIDER)
   public OwnProviderProfileResponse registerCategories(
       HttpServletRequest request, @Valid @RequestBody ProviderCategoryRegistrationRequest input) {
-    return providerCategories.registerCategories(principals.current(request).accountId(), input);
+    var accountId = principals.current(request).accountId();
+    providerProfiles.requireNotSuspendedProvider(accountId);
+    return providerCategories.registerCategories(accountId, input);
   }
 
   @DeleteMapping("/provider/profile/categories/{categoryId}")
@@ -219,6 +229,12 @@ public class ProfileController {
     providerProfiles.requireNewAdminProviderImageTarget(identityAccountId);
     return new ProfileImageUploadResponse(
         imageStorage.uploadProviderImage(identityAccountId, file));
+  }
+
+  @PostMapping("/admin/providers/reconciliation")
+  @RequiresRole(Roles.ADMIN)
+  public RatingReconciliationResponse reconcileRatings() {
+    return ratingReconciliation.reconcile();
   }
 
   @PatchMapping("/admin/providers/{providerId}/suspension")

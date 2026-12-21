@@ -43,22 +43,22 @@ public class BackupController {
     return Map.of("status", "UP");
   }
 
-  @GetMapping({"/api/admin/backups/status", "/status"})
+  @GetMapping("/api/admin/backups/status")
   public Map<String, Object> status(HttpServletRequest request) {
     return backups.status();
   }
 
-  @GetMapping({"/api/admin/backups", "/backups"})
+  @GetMapping("/api/admin/backups")
   public Map<String, Object> backups(HttpServletRequest request) {
     return Map.of("content", backups.listBackups());
   }
 
-  @GetMapping({"/api/admin/backups/binlogs", "/binlogs"})
+  @GetMapping("/api/admin/backups/binlogs")
   public Map<String, Object> binlogs(HttpServletRequest request) {
     return Map.of("content", backups.listBinlogs());
   }
 
-  @GetMapping({"/api/admin/backups/logs", "/logs"})
+  @GetMapping("/api/admin/backups/logs")
   public ResponseEntity<Map<String, Object>> logs(
       jakarta.servlet.http.HttpServletRequest request,
       @org.springframework.web.bind.annotation.RequestParam(required = false) String after) {
@@ -83,13 +83,13 @@ public class BackupController {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
   }
 
-  @PostMapping({"/api/admin/backups", "/backups"})
+  @PostMapping("/api/admin/backups")
   public ResponseEntity<Map<String, Object>> createBackup(HttpServletRequest request) {
     String actor = principals.current(request).accountId().toString();
     return ResponseEntity.accepted().body(backups.startFullBackup(actor));
   }
 
-  @PostMapping({"/api/admin/backups/drill", "/drill"})
+  @PostMapping("/api/admin/backups/drill")
   public ResponseEntity<Map<String, Object>> drill(
       HttpServletRequest request, @RequestBody(required = false) DrillRequest input) {
     String actor = principals.current(request).accountId().toString();
@@ -97,12 +97,12 @@ public class BackupController {
     return ResponseEntity.accepted().body(backups.startDrill(actor, backupId));
   }
 
-  @GetMapping({"/api/admin/backups/drill/latest", "/drill/latest"})
+  @GetMapping("/api/admin/backups/drill/latest")
   public Map<String, Object> latestDrill(HttpServletRequest request) {
     return backups.latestDrill();
   }
 
-  @PostMapping({"/api/admin/backups/compare", "/compare"})
+  @PostMapping("/api/admin/backups/compare")
   public ResponseEntity<Map<String, Object>> compare(
       HttpServletRequest request, @RequestBody CompareRequest input) {
     principals.current(request);
@@ -112,9 +112,12 @@ public class BackupController {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
   }
 
-  @PostMapping({"/api/admin/backups/restore", "/restore"})
+  @PostMapping("/api/admin/backups/restore")
   public ResponseEntity<Map<String, Object>> restore(
-      HttpServletRequest request, @RequestBody RestoreRequest input) {
+      HttpServletRequest request, @RequestBody(required = false) RestoreRequest input) {
+    if (input == null) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu nội dung yêu cầu restore.");
+    }
     String actor = principals.current(request).accountId().toString();
     if (!Boolean.TRUE.equals(input.confirmed())
         || !("recovery".equalsIgnoreCase(input.target() == null ? "recovery" : input.target()))) {

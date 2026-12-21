@@ -42,6 +42,7 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
   void adminCanCreateProviderProfileDirectly() throws Exception {
     UUID accountId = UUID.randomUUID();
     when(identity.isActive(accountId)).thenReturn(true);
+    when(identity.hasRole(accountId, "PROVIDER")).thenReturn(true);
 
     UUID adminId = UUID.randomUUID();
     String adminToken = "Bearer " + token(adminId, "ADMIN");
@@ -182,5 +183,55 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
     ProviderProfile updated = providers.findById(profile.getId()).orElseThrow();
     org.junit.jupiter.api.Assertions.assertEquals(1, updated.getReviewCount());
     org.junit.jupiter.api.Assertions.assertEquals(5.0, updated.getRating());
+  }
+
+  @Test
+  void editedReviewReplacesItsContributionInAverage() throws Exception {
+    UUID owner = UUID.randomUUID();
+    ProviderProfile profile =
+        providers.save(
+            new ProviderProfile(
+                owner,
+                "Provider",
+                Set.of("cleaning"),
+                "Hà Nội",
+                "https://example.com/image.jpg",
+                "Dịch vụ",
+                ProviderStatus.APPROVED));
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    providerProfiles.addRatingReview(first, profile.getId(), 5);
+    providerProfiles.addRatingReview(second, profile.getId(), 3);
+    providerProfiles.addRatingReview(first, profile.getId(), 1);
+    ProviderProfile updated = providers.findById(profile.getId()).orElseThrow();
+    org.junit.jupiter.api.Assertions.assertEquals(2, updated.getReviewCount());
+    org.junit.jupiter.api.Assertions.assertEquals(2.0, updated.getRating());
+  }
+
+  @Test
+  void hiddenReviewStopsCountingAndUnhidingRestoresIt() throws Exception {
+    UUID owner = UUID.randomUUID();
+    ProviderProfile profile =
+        providers.save(
+            new ProviderProfile(
+                owner,
+                "Provider",
+                Set.of("cleaning"),
+                "Hà Nội",
+                "https://example.com/image.jpg",
+                "Dịch vụ",
+                ProviderStatus.APPROVED));
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    providerProfiles.addRatingReview(first, profile.getId(), 5);
+    providerProfiles.addRatingReview(second, profile.getId(), 3);
+    providerProfiles.setRatingReviewVisibility(first, profile.getId(), 5, true);
+    ProviderProfile hidden = providers.findById(profile.getId()).orElseThrow();
+    org.junit.jupiter.api.Assertions.assertEquals(1, hidden.getReviewCount());
+    org.junit.jupiter.api.Assertions.assertEquals(3.0, hidden.getRating());
+    providerProfiles.setRatingReviewVisibility(first, profile.getId(), 5, false);
+    ProviderProfile restored = providers.findById(profile.getId()).orElseThrow();
+    org.junit.jupiter.api.Assertions.assertEquals(2, restored.getReviewCount());
+    org.junit.jupiter.api.Assertions.assertEquals(4.0, restored.getRating());
   }
 }

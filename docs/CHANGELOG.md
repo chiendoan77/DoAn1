@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-21 — Rating theo review, phân quyền tạo provider và đồng bộ lỗi còn lại
+
+- **Ẩn/hiện review cập nhật rating:** review-service phát `ReviewVisibilityChanged` khi Admin đổi trạng thái ẩn; Profile bỏ hoặc cộng lại đóng góp của review vào trung bình. Trước đây review bị ẩn vẫn tính vào rating.
+- **Sửa review cập nhật rating:** sửa rating sau khi gửi thay thế đóng góp cũ trong trung bình, thay vì bị bỏ qua.
+- **Tạo hồ sơ provider bằng tài khoản:** Admin chỉ tạo hồ sơ hoặc tải ảnh cho tài khoản có role `PROVIDER`. Identity trả thêm trường `role` trong `GET /internal/accounts/{id}/status`.
+- **Sửa hồ sơ provider:** category đã được Admin duyệt hoặc từ chối giữ nguyên quyết định; chỉ category mới hoặc đang chờ mới cần duyệt.
+- **Số điện thoại:** Identity chấp nhận cùng định dạng với Profile (8–23 ký tự).
+- **Khác:** Admin xem đủ mọi trang account; API key nội bộ của Catalog tối thiểu 32 ký tự; BFF không trả 500 khi cookie có encoding sai; đăng xuất xóa trạng thái ở UI kể cả khi gọi server lỗi.
+- **Category bị từ chối:** khi provider gửi lại hồ sơ, category đã bị từ chối quay về chờ duyệt; chỉ category đã duyệt được giữ nguyên.
+- **Múi giờ booking:** thời gian đặt lịch và hiển thị dùng cố định `Asia/Ho_Chi_Minh`, không phụ thuộc múi giờ thiết bị. Trước đây giờ mặc định của form là giờ UTC.
+- **Backup:** bỏ các route alias không prefix (`/restore`, `/logs`, ...) vì không có caller nội bộ; `POST /api/admin/backups/restore` thiếu body trả 400 thay vì 503.
+- **Provider bị tạm khóa:** không upload ảnh, không sửa hồ sơ và không đăng ký category mới. Package của provider bị khóa bị ẩn khỏi catalog công khai qua event `ProviderSuspensionChanged` (Catalog giữ bản sao trạng thái khóa; có độ trễ vài giây).
+- **Đối soát sau deploy:** `POST /api/admin/providers/reconciliation` tính lại rating cho review đã ẩn trước khi có event ẩn/hiện, và phát lại trạng thái khóa của provider đang bị khóa cho Catalog. Cần đặt `PROFILE_REVIEW_API_KEY` giống nhau ở Profile và Review. Chạy một lần sau deploy; API idempotent nên chạy lại an toàn.
+- **Chưa xác minh bằng Maven:** các thay đổi backend ngày này chỉ kiểm tra tĩnh bằng `javac` (lỗi duy nhất là thiếu thư viện bên ngoài). Chưa chạy `mvn verify`, chưa chạy `spotless:check`, và chưa có test mới cho consumer Catalog, đối soát và chặn sửa hồ sơ khi bị khóa.
+- Test thêm: `hiddenReviewStopsCountingAndUnhidingRestoresIt`, `editedReviewReplacesItsContributionInAverage` (chưa chạy được ở môi trường này, cần `mvn verify`).
+
 ## 2026-12-21 — Sửa lỗi Gateway rate limit, khóa đăng nhập và đặt lại mật khẩu
 
 - **Gateway rate limit `/api/auth/**`:** trước đây key là địa chỉ socket nên mọi request qua BFF dùng chung một bucket (10 request/phút cho toàn hệ thống). Nay key là giá trị cuối của `X-Forwarded-For` (BFF ghi đè bằng địa chỉ client mà nginx thêm vào), có dọn key hết hạn để map không phình mãi. BFF (`/api/backend`, `/api/session`, `proxy.ts`, `refresh-coordinator`) chuyển tiếp header này.

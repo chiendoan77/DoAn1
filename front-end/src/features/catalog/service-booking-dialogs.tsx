@@ -1,5 +1,6 @@
 "use client";
 
+import { vietnamInputValue } from "@/shared/lib/booking-time";
 import type { FormEvent, RefObject } from "react";
 import { CalendarDays, Check, Clock3, MapPin, Sparkles, X } from "lucide-react";
 import type { Provider, ServicePackage } from "@/lib/api";
@@ -40,9 +41,7 @@ type Props = {
 };
 
 function minimumDateTime() {
-  const date = new Date(Date.now() + 60 * 60 * 1000);
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 16);
+  return vietnamInputValue(new Date(Date.now() + 60 * 60 * 1000));
 }
 
 export function ServiceBookingDialogs({

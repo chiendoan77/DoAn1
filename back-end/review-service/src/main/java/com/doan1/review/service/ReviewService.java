@@ -2,6 +2,7 @@ package com.doan1.review.service;
 
 import com.doan1.api.PaginationUtils;
 import com.doan1.events.ReviewSubmittedEvent;
+import com.doan1.events.ReviewVisibilityChangedEvent;
 import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.PublicReviewResponse;
 import com.doan1.review.dto.ReviewEligibility;
@@ -138,7 +139,11 @@ public class ReviewService {
             .orElseThrow(
                 () ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
+    boolean wasHidden = review.isHidden();
     review.setHidden(hidden, reason != null ? reason.trim() : null);
+    if (wasHidden != hidden) {
+      publishVisibilityChange(review);
+    }
     auditLogs.save(
         new ReviewAdminAuditLog(
             adminId,
@@ -198,6 +203,30 @@ public class ReviewService {
         review.getComment(),
         review.getUpdatedAt(),
         review.getCreatedAt());
+  }
+
+  private void publishVisibilityChange(Review review) {
+    try {
+      UUID eventId = UUID.randomUUID();
+      outbox.save(
+          new ReviewOutboxEvent(
+              eventId,
+              review.getId(),
+              "ReviewVisibilityChanged",
+              objectMapper.writeValueAsString(
+                  new ReviewVisibilityChangedEvent(
+                      eventId,
+                      "ReviewVisibilityChanged",
+                      review.getId(),
+                      review.getTargetId(),
+                      review.getTargetRole(),
+                      review.getRating(),
+                      review.isHidden(),
+                      Instant.now()))));
+    } catch (JsonProcessingException exception) {
+      throw new IllegalStateException(
+          "Could not serialize ReviewVisibilityChanged event.", exception);
+    }
   }
 
   private static ReviewResponse response(Review review) {

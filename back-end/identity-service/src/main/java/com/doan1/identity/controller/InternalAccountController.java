@@ -40,7 +40,8 @@ public class InternalAccountController {
             .orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found."));
     AccountStatus status = account.getStatus();
-    return new InternalAccountStatusResponse(status);
+    return new InternalAccountStatusResponse(
+        status, account.getRole() == null ? null : account.getRole().name());
   }
 
   @GetMapping("/internal/accounts/{accountId}/email")

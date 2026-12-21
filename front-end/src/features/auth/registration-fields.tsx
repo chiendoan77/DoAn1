@@ -141,7 +141,7 @@ export function RegistrationFields({
             required
             type="tel"
             autoComplete="tel"
-            pattern="[+]?[0-9](?:[0-9]| |\\(|\\)|-){6,19}"
+            pattern="\+?[0-9][0-9 \(\)\-]{7,22}"
             placeholder="+84…"
             icon={<Phone />}
             invalid={Boolean(fieldErrors.phoneNumber)}

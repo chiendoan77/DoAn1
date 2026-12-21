@@ -133,6 +133,15 @@ public class ProfileService {
     providerProfiles.addRatingReview(reviewId, providerId, rating);
   }
 
+  public void setRatingReviewVisibility(
+      UUID reviewId, UUID providerId, int rating, boolean hidden) {
+    providerProfiles.setRatingReviewVisibility(reviewId, providerId, rating, hidden);
+  }
+
+  public int republishSuspensionState() {
+    return providerProfiles.republishSuspensionState();
+  }
+
   public void setSuspended(UUID adminId, UUID id, boolean suspended) {
     providerProfiles.setSuspended(adminId, id, suspended);
   }

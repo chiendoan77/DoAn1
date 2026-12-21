@@ -39,6 +39,7 @@ class CustomerProfileTests extends ProfileServiceTestSupport {
   void adminCanUploadImageOnlyForActiveAccountWithoutProviderProfile() throws Exception {
     UUID accountId = UUID.randomUUID();
     when(identity.isActive(accountId)).thenReturn(true);
+    when(identity.hasRole(accountId, "PROVIDER")).thenReturn(true);
     when(imageStorage.uploadProviderImage(eq(accountId), any()))
         .thenReturn("https://images.example.com/providers/profile");
 

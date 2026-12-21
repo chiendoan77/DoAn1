@@ -21,6 +21,7 @@ import com.doan1.profile.mapper.ProfileMapper;
 import com.doan1.profile.repository.AdminAuditLogRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
 import com.doan1.profile.repository.ProviderRatingReviewRepository;
+import com.doan1.security.Roles;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -327,6 +328,10 @@ public class ProviderProfileService {
     if (!identity.isActive(identityAccountId)) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản không hoạt động.");
     }
+    if (!identity.hasRole(identityAccountId, Roles.PROVIDER)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Tài khoản này không phải tài khoản nhà cung cấp.");
+    }
     if (providers.findByIdentityAccountId(identityAccountId).isPresent()) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Tài khoản này đã có hồ sơ nhà cung cấp.");
@@ -335,6 +340,18 @@ public class ProviderProfileService {
 
   public void requireActiveProviderAccount(UUID accountId) {
     requireActiveAccount(accountId);
+  }
+
+  public void requireNotSuspendedProvider(UUID accountId) {
+    providers
+        .findByIdentityAccountId(accountId)
+        .ifPresent(
+            profile -> {
+              if (profile.isSuspended()) {
+                throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Hồ sơ nhà cung cấp đang bị tạm khóa.");
+              }
+            });
   }
 
   public ProviderEligibilityResponse eligibility(UUID accountId, String categoryId) {
@@ -353,9 +370,19 @@ public class ProviderProfileService {
         .orElse(new ProviderEligibilityResponse(false, null));
   }
 
+  // A hidden review stops counting; unhiding puts it back. Presence of the stored row is the
+  // counted state.
   @Transactional
-  public void addRatingReview(UUID reviewId, UUID providerId, int rating) {
-    if (ratingReviews.existsById(reviewId)) return;
+  public void setRatingReviewVisibility(
+      UUID reviewId, UUID providerId, int rating, boolean hidden) {
+    if (hidden) {
+      removeRatingReview(reviewId, providerId);
+    } else {
+      addRatingReview(reviewId, providerId, rating);
+    }
+  }
+
+  private void removeRatingReview(UUID reviewId, UUID providerId) {
     ProviderProfile profile =
         providers
             .findByIdForUpdate(providerId)
@@ -363,7 +390,39 @@ public class ProviderProfileService {
                 () ->
                     new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ nhà cung cấp."));
-    if (ratingReviews.existsById(reviewId)) return;
+    java.util.Optional<ProviderRatingReview> counted = ratingReviews.findById(reviewId);
+    if (counted.isEmpty()) return;
+    int count = profile.getReviewCount();
+    ratingReviews.delete(counted.get());
+    if (count <= 1) {
+      profile.setRatingAndReviewCount(0.0, 0);
+      return;
+    }
+    double average = ((profile.getRating() * count) - counted.get().getRating()) / (count - 1);
+    profile.setRatingAndReviewCount(average, count - 1);
+  }
+
+  @Transactional
+  public void addRatingReview(UUID reviewId, UUID providerId, int rating) {
+    ProviderProfile profile =
+        providers
+            .findByIdForUpdate(providerId)
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ nhà cung cấp."));
+    java.util.Optional<ProviderRatingReview> existing = ratingReviews.findById(reviewId);
+    if (existing.isPresent()) {
+      // Review edited after submission: replace its contribution in the running average.
+      ProviderRatingReview previous = existing.get();
+      int count = profile.getReviewCount();
+      if (previous.getRating() == rating || count <= 0) return;
+      double average = ((profile.getRating() * count) - previous.getRating() + rating) / count;
+      previous.setRating(rating);
+      ratingReviews.save(previous);
+      profile.setRatingAndReviewCount(average, count);
+      return;
+    }
     ratingReviews.save(new ProviderRatingReview(reviewId, providerId, rating));
     int previousCount = profile.getReviewCount();
     double average = ((profile.getRating() * previousCount) + rating) / (previousCount + 1);
@@ -385,6 +444,18 @@ public class ProviderProfileService {
             "PROVIDER_PROFILE",
             id.toString(),
             null));
+    // Catalog keeps its own copy of this flag so public package listings can hide the provider's
+    // packages.
+    decisionEvents.enqueueSuspensionChanged(id, suspended);
+  }
+
+  /** Re-emits the suspension state of every currently suspended provider, for catalog backfill. */
+  @Transactional
+  public int republishSuspensionState() {
+    List<ProviderProfile> suspended =
+        providers.findAll().stream().filter(ProviderProfile::isSuspended).toList();
+    suspended.forEach(profile -> decisionEvents.enqueueSuspensionChanged(profile.getId(), true));
+    return suspended.size();
   }
 
   private void requireActiveAccount(UUID accountId) {

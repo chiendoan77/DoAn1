@@ -4,6 +4,14 @@ import { clientForwardedHeaders } from "@/lib/client-ip";
 const accessCookie = "nhatot_session";
 const refreshCookie = "nhatot_refresh";
 
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export async function GET(request: NextRequest) {
   const hasSession = Boolean(
     request.cookies.get(accessCookie)?.value || request.cookies.get(refreshCookie)?.value,
@@ -28,7 +36,7 @@ export async function DELETE(request: Request) {
     const upstream = await fetch(new URL("/api/auth/logout", gatewayUrl), {
       method: "POST",
       headers: { "content-type": "application/json", ...clientForwardedHeaders(request.headers) },
-      body: JSON.stringify({ refreshToken: decodeURIComponent(refreshToken) }),
+      body: JSON.stringify({ refreshToken: safeDecode(refreshToken) }),
       cache: "no-store",
     });
     status = upstream.status;
