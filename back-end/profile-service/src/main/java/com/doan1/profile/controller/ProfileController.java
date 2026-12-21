@@ -129,6 +129,7 @@ public class ProfileController {
       HttpServletRequest request, @RequestPart("file") MultipartFile file) {
     var principal = principals.current(request);
     providerProfiles.requireActiveProviderAccount(principal.accountId());
+    providerProfiles.requireNotSuspendedProvider(principal.accountId());
     return new ProfileImageUploadResponse(
         imageStorage.uploadProviderImage(principal.accountId(), file));
   }

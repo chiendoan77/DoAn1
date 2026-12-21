@@ -342,6 +342,18 @@ public class ProviderProfileService {
     requireActiveAccount(accountId);
   }
 
+  public void requireNotSuspendedProvider(UUID accountId) {
+    providers
+        .findByIdentityAccountId(accountId)
+        .ifPresent(
+            profile -> {
+              if (profile.isSuspended()) {
+                throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, "Hồ sơ nhà cung cấp đang bị tạm khóa.");
+              }
+            });
+  }
+
   public ProviderEligibilityResponse eligibility(UUID accountId, String categoryId) {
     boolean active = identity.isActive(accountId);
     String normalizedCategoryId = providerCategories.normalizeCategory(categoryId);

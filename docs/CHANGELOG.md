@@ -10,6 +10,8 @@
 - **Khác:** Admin xem đủ mọi trang account; API key nội bộ của Catalog tối thiểu 32 ký tự; BFF không trả 500 khi cookie có encoding sai; đăng xuất xóa trạng thái ở UI kể cả khi gọi server lỗi.
 - **Category bị từ chối:** khi provider gửi lại hồ sơ, category đã bị từ chối quay về chờ duyệt; chỉ category đã duyệt được giữ nguyên.
 - **Múi giờ booking:** thời gian đặt lịch và hiển thị dùng cố định `Asia/Ho_Chi_Minh`, không phụ thuộc múi giờ thiết bị. Trước đây giờ mặc định của form là giờ UTC.
+- **Backup:** bỏ các route alias không prefix (`/restore`, `/logs`, ...) vì không có caller nội bộ; `POST /api/admin/backups/restore` thiếu body trả 400 thay vì 503.
+- **Provider bị tạm khóa:** không upload được ảnh hồ sơ.
 - Test thêm: `hiddenReviewStopsCountingAndUnhidingRestoresIt`, `editedReviewReplacesItsContributionInAverage` (chưa chạy được ở môi trường này, cần `mvn verify`).
 
 ## 2026-12-21 — Sửa lỗi Gateway rate limit, khóa đăng nhập và đặt lại mật khẩu
