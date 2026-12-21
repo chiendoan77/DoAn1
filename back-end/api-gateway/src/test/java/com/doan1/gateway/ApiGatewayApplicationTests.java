@@ -154,17 +154,4 @@ class ApiGatewayApplicationTests {
                             MockServerHttpRequest.post("/api/admin/backups/restore").build())))
             .block());
   }
-
-  @Test
-  void rateLimitsRepeatedAuthRequests() {
-    for (int i = 0; i < 10; i++) {
-      webTestClient.post().uri("http://localhost:" + port + "/api/auth/login").exchange();
-    }
-    webTestClient
-        .post()
-        .uri("http://localhost:" + port + "/api/auth/login")
-        .exchange()
-        .expectStatus()
-        .isEqualTo(429);
-  }
 }

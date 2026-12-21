@@ -3,6 +3,7 @@ package com.doan1.review.service;
 import com.doan1.api.PaginationUtils;
 import com.doan1.events.ReviewSubmittedEvent;
 import com.doan1.review.client.BookingReviewEligibilityClient;
+import com.doan1.review.dto.PublicReviewResponse;
 import com.doan1.review.dto.ReviewEligibility;
 import com.doan1.review.dto.ReviewResponse;
 import com.doan1.review.entity.Review;
@@ -149,14 +150,14 @@ public class ReviewService {
   }
 
   @Transactional(readOnly = true)
-  public List<ReviewResponse> targetReviews(UUID targetId, int page, int size) {
+  public List<PublicReviewResponse> targetReviews(UUID targetId, int page, int size) {
     return reviews
         .findByTargetIdAndHiddenFalseOrderByCreatedAtDesc(
             targetId,
             PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size)))
         .getContent()
         .stream()
-        .map(ReviewService::response)
+        .map(ReviewService::publicResponse)
         .toList();
   }
 
@@ -186,6 +187,17 @@ public class ReviewService {
         .stream()
         .map(ReviewService::response)
         .toList();
+  }
+
+  private static PublicReviewResponse publicResponse(Review review) {
+    return new PublicReviewResponse(
+        review.getId(),
+        review.getReviewerRole(),
+        review.getTargetRole(),
+        review.getRating(),
+        review.getComment(),
+        review.getUpdatedAt(),
+        review.getCreatedAt());
   }
 
   private static ReviewResponse response(Review review) {

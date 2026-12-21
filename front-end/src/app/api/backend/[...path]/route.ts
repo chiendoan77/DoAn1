@@ -43,6 +43,10 @@ async function proxy(
   if (contentType) {
     headers.set("content-type", contentType);
   }
+  const ifMatch = request.headers.get("if-match");
+  if (ifMatch) {
+    headers.set("if-match", ifMatch);
+  }
   const forwardedHeaders = clientForwardedHeaders(request.headers);
   for (const [name, value] of Object.entries(forwardedHeaders)) {
     headers.set(name, value);
