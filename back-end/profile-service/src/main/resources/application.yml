@@ -47,6 +47,9 @@ services:
   catalog:
     url: ${CATALOG_SERVICE_URL:http://localhost:8086}
     api-key: ${PROFILE_CATALOG_API_KEY:}
+  review:
+    url: ${REVIEW_SERVICE_URL:http://localhost:8088}
+    api-key: ${PROFILE_REVIEW_API_KEY:}
 profile:
   images:
     r2:

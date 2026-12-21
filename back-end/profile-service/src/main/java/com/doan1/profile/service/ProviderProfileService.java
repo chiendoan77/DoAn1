@@ -442,6 +442,17 @@ public class ProviderProfileService {
             "PROVIDER_PROFILE",
             id.toString(),
             null));
+    // Catalog keeps its own copy of this flag so public package listings can hide the provider's packages.
+    decisionEvents.enqueueSuspensionChanged(id, suspended);
+  }
+
+  /** Re-emits the suspension state of every currently suspended provider, for catalog backfill. */
+  @Transactional
+  public int republishSuspensionState() {
+    List<ProviderProfile> suspended =
+        providers.findAll().stream().filter(ProviderProfile::isSuspended).toList();
+    suspended.forEach(profile -> decisionEvents.enqueueSuspensionChanged(profile.getId(), true));
+    return suspended.size();
   }
 
   private void requireActiveAccount(UUID accountId) {

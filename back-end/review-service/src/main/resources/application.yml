@@ -35,6 +35,7 @@ security:
 service:
   api-keys:
     booking: ${REVIEW_BOOKING_API_KEY:}
+    profile: ${PROFILE_REVIEW_API_KEY:}
 
 services:
   booking:

@@ -26,12 +26,13 @@ Catalog sở hữu schema `doan1_catalog`, quản lý bằng Flyway; Hibernate `
 | `categories`, `category_history` | Category codes/metadata, activation và Admin history. |
 | `service_packages`, `package_history` | Package, giá, status/version và workflow history. |
 | `outbox_events` | Package event JSON, routing metadata, retry/publish state. |
+| `provider_suspensions` | Bản sao trạng thái khóa provider, cập nhật từ event của Profile. |
 
 Provider/account IDs là tham chiếu; không có foreign key tới Profile.
 
 ## Sự kiện
 
-Package lifecycle được ghi vào outbox cùng transaction với thay đổi package. Catalog phát `PackageEvent` qua durable exchange `doan1.events`; publisher confirm/mandatory return dùng để quyết định publish state. Notification deduplicates theo event ID; delivery là at-least-once.
+Package lifecycle được ghi vào outbox cùng transaction với thay đổi package. Catalog tiêu thụ `ProviderSuspensionChanged` từ queue `catalog.provider-suspension` và giữ bản sao trạng thái khóa trong bảng `provider_suspensions`; package của provider đang bị khóa không hiển thị ở API công khai. Catalog phát `PackageEvent` qua durable exchange `doan1.events`; publisher confirm/mandatory return dùng để quyết định publish state. Notification deduplicates theo event ID; delivery là at-least-once.
 
 ## Quy tắc nghiệp vụ riêng
 

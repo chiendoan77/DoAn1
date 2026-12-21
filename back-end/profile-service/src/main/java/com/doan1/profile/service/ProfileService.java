@@ -137,6 +137,10 @@ public class ProfileService {
     providerProfiles.setRatingReviewVisibility(reviewId, providerId, rating, hidden);
   }
 
+  public int republishSuspensionState() {
+    return providerProfiles.republishSuspensionState();
+  }
+
   public void setSuspended(UUID adminId, UUID id, boolean suspended) {
     providerProfiles.setSuspended(adminId, id, suspended);
   }

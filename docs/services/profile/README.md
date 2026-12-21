@@ -12,7 +12,7 @@ Profile sở hữu hồ sơ customer/provider, duyệt và suspension provider, 
 | `POST /api/provider/applications`, `GET/PUT /api/provider/profile` | PROVIDER | Tạo/cập nhật hồ sơ; thay đổi hồ sơ cần duyệt lại. |
 | `POST/DELETE /api/provider/profile/categories` | PROVIDER | Yêu cầu thêm category hoặc rút yêu cầu đang PENDING. |
 | `GET/PUT /api/customer/profile`, `POST /api/customer/profile/avatar` | CUSTOMER | Profile customer và ảnh đại diện. |
-| `/api/admin/providers/**` | ADMIN | Duyệt/suspend provider, xử lý category requests và tạo hồ sơ hộ. |
+| `/api/admin/providers/**` | ADMIN | Duyệt/suspend provider, xử lý category requests, tạo hồ sơ hộ và `POST /api/admin/providers/reconciliation` để đối soát sau deploy. |
 | `/internal/providers/**`, `/internal/profiles/providers/**` | Service API key | Eligibility cho Booking/Catalog; không qua Gateway. |
 
 Chi tiết route/permission và OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
@@ -34,7 +34,9 @@ ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key h
 ## Sự kiện
 
 - Tiêu thụ `ReviewSubmitted` để cập nhật rating projection idempotent theo review ID.
+- Tiêu thụ `ReviewVisibilityChanged` (queue `profile.review-visibility`): review bị ẩn thì bỏ khỏi trung bình rating, hiện lại thì cộng lại.
 - Phát `ProviderDecisionEvent` qua transactional outbox cho quyết định hồ sơ/category; Notification tiêu thụ event.
+- Phát `ProviderSuspensionChanged` (routing key `profile.provider.suspension`) khi Admin khóa hoặc mở khóa provider; Catalog tiêu thụ để ẩn package công khai.
 
 ## Quy tắc nghiệp vụ riêng
 

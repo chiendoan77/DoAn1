@@ -3,6 +3,8 @@
 Cập nhật ngày 2026-12-20 theo source, cấu hình và kết quả kiểm thử local. Đây không phải xác nhận production-ready.
 
 - **Truy vấn N+1 & Clock / Retry:** Truy vấn N+1 tại `ProviderProfile.categories`, việc tiêm `Clock` thay thế `Instant.now()`, bộ retry giới hạn cho lời gọi giữa các service, và structured logging traceId chưa được ưu tiên đóng gói trong bản refactor này mà được xếp vào backlog cải thiện tiếp theo.
+- **Đồng bộ suspend Profile → Catalog:** Catalog nhận trạng thái khóa qua event, nên có độ trễ ngắn; trong khoảng đó package của provider vừa bị khóa vẫn hiển thị. Provider đã khóa trước khi có event cần được đối soát bằng `POST /api/admin/providers/reconciliation` một lần sau deploy.
+- **Duyệt hồ sơ provider theo lô category:** khi Admin duyệt hồ sơ, mọi category đang `PENDING` được duyệt cùng lúc, không có quyết định hay audit riêng cho từng category. Đã chốt giữ nguyên và ghi nhận tại đây.
 - **Suspend và access token:** Access JWT là stateless. Khi Admin suspend account, access token đang có hiệu lực vẫn dùng được tối đa 15 phút (TTL 900 giây); refresh bị chặn ngay. Chấp nhận có chủ đích, chưa có kiểm tra trạng thái theo từng request hay danh sách thu hồi token.
 - **Review công khai:** Endpoint đọc review theo provider chỉ trả nội dung đánh giá và vai trò; không trả `reviewerAccountId` hay `bookingId`. Đường quản trị và `mine` vẫn trả đầy đủ.
 - **API key service-to-service:** API key tĩnh, xoay thủ công và không đại diện danh tính riêng của từng service. Khi lộ key, các luồng dùng key đó có thể bị ảnh hưởng; chưa triển khai service JWT hoặc mTLS. Xem [hướng dẫn bảo mật](./SECURITY.md).
