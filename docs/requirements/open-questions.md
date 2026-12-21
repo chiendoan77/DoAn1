@@ -8,7 +8,7 @@ Các quyết định đã chốt được ghi rõ; câu hỏi còn mở không �
 | OQ-002 | Modular monolith hay microservices? | **Đã trả lời:** API Gateway cùng Identity, Profile, Catalog, Booking, Review, Notification; Backup là service vận hành. Marketplace và Payment đã bị loại khỏi backend theo DEC-018/019. |
 | OQ-003 | Provider là account riêng hay account có thể kiêm customer? | Implementation hiện gán một role cho account; chính sách cho phép một người có nhiều role/account hay không vẫn cần chốt. |
 | OQ-004 | Khách chọn provider hay hệ thống phân công? | Chỉ slot overlap gây conflict đã chốt; assignment method còn mở. |
-| OQ-005 | Slot duration, timezone và interval boundary là gì? | Source dùng interval `[scheduledAt, endAt)` và package duration; timezone, DST và các boundary rules vẫn cần chốt. |
+| OQ-005 | Slot duration, timezone và interval boundary là gì? | Source dùng interval `[scheduledAt, endAt)` và package duration; timezone đã chốt là `Asia/Ho_Chi_Minh`; DST và các boundary rules vẫn cần chốt. |
 | OQ-006 | Giá cố định, quote, phí/thuế và currency ra sao? | Package price là VND nguyên số và Booking lưu snapshot; quote, tax/fee và payment amount chưa được chốt. |
 | OQ-007 | Payment provider/method/callback nào sẽ cần trong tương lai? | Không có Payment service/API trong backend. Chỉ xem xét lại khi được yêu cầu rõ; provider, method, callback/signature và lifecycle đều còn mở. |
 | OQ-008 | Chính sách accept/reject, đổi/hủy booking và refund ra sao? | State transition và cancel endpoint đã có; khoảng thời gian/điều kiện hủy và reschedule policy còn mở. Refund thuộc payment plan deferred. |

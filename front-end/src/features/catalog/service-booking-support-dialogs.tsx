@@ -1,5 +1,6 @@
 "use client";
 
+import { formatBookingTime } from "@/shared/lib/booking-time";
 import Link from "next/link";
 import type { Provider, ServicePackage } from "@/lib/api";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
@@ -46,7 +47,7 @@ export function ServiceBookingConfirmation({
         <div>
           <dt className="text-muted">Thời gian</dt>
           <dd className="mt-1">
-            {scheduledAt ? new Date(scheduledAt).toLocaleString("vi-VN") : ""}
+            {scheduledAt ? formatBookingTime(scheduledAt) : ""}
           </dd>
         </div>
         <div>

@@ -303,7 +303,7 @@ public class ProviderProfile {
         .forEach(category -> category.approve(reviewerId));
   }
 
-  // Categories already decided by an admin keep their decision; new or still-pending ones wait for review.
+  // Approved categories stay approved; new, pending or rejected ones wait for review again.
   private Set<ProviderProfileCategory> retainedCategories(Set<String> categoryIds) {
     Map<String, ProviderProfileCategory> previous = new HashMap<>();
     if (categories != null) {
@@ -312,7 +312,7 @@ public class ProviderProfile {
     Set<ProviderProfileCategory> next = new HashSet<>();
     for (String id : categoryIds) {
       ProviderProfileCategory old = previous.get(id);
-      boolean decided = old != null && old.getStatus() != ProviderCategoryStatus.PENDING;
+      boolean decided = old != null && old.getStatus() == ProviderCategoryStatus.APPROVED;
       next.add(decided ? old : new ProviderProfileCategory(id, ProviderCategoryStatus.PENDING));
     }
     return next;

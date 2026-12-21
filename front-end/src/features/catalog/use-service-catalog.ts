@@ -1,5 +1,6 @@
 "use client";
 
+import { vietnamInputToIso } from "@/shared/lib/booking-time";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
@@ -156,7 +157,7 @@ export function useServiceCatalog(category: ServiceCategory) {
         method: "POST",
         body: JSON.stringify({
           packageId: selectedPackage.id,
-          scheduledAt: new Date(scheduledAt).toISOString(),
+          scheduledAt: vietnamInputToIso(scheduledAt),
           address: address.trim(),
           description: description.trim().slice(0, 1000),
         }),
