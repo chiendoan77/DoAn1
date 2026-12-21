@@ -8,11 +8,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * One-off catch-up after deploying the visibility and suspension events:
- * 1) re-applies review visibility from review-service to provider rating averages, for reviews
- *    hidden before the event existed;
- * 2) re-emits suspension state so catalog-service knows which providers are already suspended.
- * Both steps are idempotent, so the job can be re-run safely.
+ * One-off catch-up after deploying the visibility and suspension events: 1) re-applies review
+ * visibility from review-service to provider rating averages, for reviews hidden before the event
+ * existed; 2) re-emits suspension state so catalog-service knows which providers are already
+ * suspended. Both steps are idempotent, so the job can be re-run safely.
  */
 @Service
 public class RatingReconciliationService {

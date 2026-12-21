@@ -4,7 +4,6 @@ import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
 import com.doan1.api.PageResponse;
 import com.doan1.api.PaginationUtils;
-import com.doan1.security.Roles;
 import com.doan1.profile.client.CatalogCategoryClient;
 import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.dto.request.ProviderApplicationRequest;
@@ -22,6 +21,7 @@ import com.doan1.profile.mapper.ProfileMapper;
 import com.doan1.profile.repository.AdminAuditLogRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
 import com.doan1.profile.repository.ProviderRatingReviewRepository;
+import com.doan1.security.Roles;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -370,9 +370,11 @@ public class ProviderProfileService {
         .orElse(new ProviderEligibilityResponse(false, null));
   }
 
-  // A hidden review stops counting; unhiding puts it back. Presence of the stored row is the counted state.
+  // A hidden review stops counting; unhiding puts it back. Presence of the stored row is the
+  // counted state.
   @Transactional
-  public void setRatingReviewVisibility(UUID reviewId, UUID providerId, int rating, boolean hidden) {
+  public void setRatingReviewVisibility(
+      UUID reviewId, UUID providerId, int rating, boolean hidden) {
     if (hidden) {
       removeRatingReview(reviewId, providerId);
     } else {
@@ -442,7 +444,8 @@ public class ProviderProfileService {
             "PROVIDER_PROFILE",
             id.toString(),
             null));
-    // Catalog keeps its own copy of this flag so public package listings can hide the provider's packages.
+    // Catalog keeps its own copy of this flag so public package listings can hide the provider's
+    // packages.
     decisionEvents.enqueueSuspensionChanged(id, suspended);
   }
 

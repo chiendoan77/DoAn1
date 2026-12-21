@@ -133,7 +133,8 @@ public class ProfileService {
     providerProfiles.addRatingReview(reviewId, providerId, rating);
   }
 
-  public void setRatingReviewVisibility(UUID reviewId, UUID providerId, int rating, boolean hidden) {
+  public void setRatingReviewVisibility(
+      UUID reviewId, UUID providerId, int rating, boolean hidden) {
     providerProfiles.setRatingReviewVisibility(reviewId, providerId, rating, hidden);
   }
 

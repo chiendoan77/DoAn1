@@ -224,7 +224,8 @@ public class ReviewService {
                       review.isHidden(),
                       Instant.now()))));
     } catch (JsonProcessingException exception) {
-      throw new IllegalStateException("Could not serialize ReviewVisibilityChanged event.", exception);
+      throw new IllegalStateException(
+          "Could not serialize ReviewVisibilityChanged event.", exception);
     }
   }
 
