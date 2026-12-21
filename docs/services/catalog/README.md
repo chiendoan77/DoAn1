@@ -10,7 +10,7 @@ Catalog sở hữu category codes/metadata/active state, category history, servi
 |---|---|---|
 | `GET /api/catalog/categories`, `/api/services/categories` | Public | Category đang active; alias giữ tương thích. |
 | `/api/catalog/packages`, `/api/catalog/packages/{id}` | Public | Browse/detail package APPROVED. |
-| `/api/provider/packages/**` | PROVIDER owner | Tạo, sửa, archive và submit package. |
+| `/api/provider/packages/**` | PROVIDER owner | Tạo, sửa, xóa package `DRAFT`/`REJECTED` và submit package. |
 | `/api/admin/categories/**`, `/api/admin/packages/**` | ADMIN | Category CRUD/history và package moderation. |
 | `GET /internal/catalog/packages/{id}` | Booking API key | Package hợp lệ cho booking. |
 | `GET /internal/categories/{id}` | Profile API key | Category metadata/active state. |
@@ -36,7 +36,7 @@ Package lifecycle được ghi vào outbox cùng transaction với thay đổi p
 ## Quy tắc nghiệp vụ riêng
 
 - Category ID là code/slug 3–40 ký tự, không phải UUID. Category inactive bị ẩn khỏi browse và chặn package/booking mới; dữ liệu cũ không bị đổi.
-- Package mới là `DRAFT`; submit đưa vào moderation. Sửa package APPROVED cần duyệt lại; provider delete archive thành `INACTIVE`.
+- Package mới là `DRAFT`; submit đưa vào moderation. Sửa package APPROVED cần duyệt lại; provider chỉ xóa được package `DRAFT` hoặc `REJECTED`; package đã duyệt chỉ được Admin deactivate thành `INACTIVE`.
 - Chỉ package APPROVED được browse và booking. `expectedVersion`/`If-Match` ngăn ghi đè dữ liệu cũ; giá lưu VND nguyên số.
 - Catalog xác nhận provider eligibility qua Profile API.
 

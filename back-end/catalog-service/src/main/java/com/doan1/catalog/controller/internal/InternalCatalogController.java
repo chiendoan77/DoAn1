@@ -30,7 +30,7 @@ public class InternalCatalogController {
   public PackageResponse getApprovedPackage(
       @PathVariable UUID id,
       @RequestHeader(name = "X-Service-Api-Key", required = false) String suppliedKey) {
-    if (!ServiceApiKeyValidator.isConfigured(serviceApiKey, 0)) {
+    if (!ServiceApiKeyValidator.isConfigured(serviceApiKey, 32)) {
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Internal API key is not configured.");
     }

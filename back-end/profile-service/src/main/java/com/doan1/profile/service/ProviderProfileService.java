@@ -355,7 +355,6 @@ public class ProviderProfileService {
 
   @Transactional
   public void addRatingReview(UUID reviewId, UUID providerId, int rating) {
-    if (ratingReviews.existsById(reviewId)) return;
     ProviderProfile profile =
         providers
             .findByIdForUpdate(providerId)
@@ -363,7 +362,18 @@ public class ProviderProfileService {
                 () ->
                     new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ nhà cung cấp."));
-    if (ratingReviews.existsById(reviewId)) return;
+    java.util.Optional<ProviderRatingReview> existing = ratingReviews.findById(reviewId);
+    if (existing.isPresent()) {
+      // Review edited after submission: replace its contribution in the running average.
+      ProviderRatingReview previous = existing.get();
+      int count = profile.getReviewCount();
+      if (previous.getRating() == rating || count <= 0) return;
+      double average = ((profile.getRating() * count) - previous.getRating() + rating) / count;
+      previous.setRating(rating);
+      ratingReviews.save(previous);
+      profile.setRatingAndReviewCount(average, count);
+      return;
+    }
     ratingReviews.save(new ProviderRatingReview(reviewId, providerId, rating));
     int previousCount = profile.getReviewCount();
     double average = ((profile.getRating() * previousCount) + rating) / (previousCount + 1);

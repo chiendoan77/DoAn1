@@ -108,7 +108,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function signOut() {
-    await fetch("/api/session", { method: "DELETE" });
+    try {
+      await fetch("/api/session", { method: "DELETE" });
+    } catch {
+      // Network failure: still clear local state; the server cookies are removed on the next successful call.
+    }
     setAccount(null);
     setCustomerProfile(null);
     setProviderProfile(null);

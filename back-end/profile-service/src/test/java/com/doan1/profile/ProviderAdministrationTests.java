@@ -183,4 +183,27 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
     org.junit.jupiter.api.Assertions.assertEquals(1, updated.getReviewCount());
     org.junit.jupiter.api.Assertions.assertEquals(5.0, updated.getRating());
   }
+
+  @Test
+  void editedReviewReplacesItsContributionInAverage() throws Exception {
+    UUID owner = UUID.randomUUID();
+    ProviderProfile profile =
+        providers.save(
+            new ProviderProfile(
+                owner,
+                "Provider",
+                Set.of("cleaning"),
+                "Hà Nội",
+                "https://example.com/image.jpg",
+                "Dịch vụ",
+                ProviderStatus.APPROVED));
+    UUID first = UUID.randomUUID();
+    UUID second = UUID.randomUUID();
+    providerProfiles.addRatingReview(first, profile.getId(), 5);
+    providerProfiles.addRatingReview(second, profile.getId(), 3);
+    providerProfiles.addRatingReview(first, profile.getId(), 1);
+    ProviderProfile updated = providers.findById(profile.getId()).orElseThrow();
+    org.junit.jupiter.api.Assertions.assertEquals(2, updated.getReviewCount());
+    org.junit.jupiter.api.Assertions.assertEquals(2.0, updated.getRating());
+  }
 }

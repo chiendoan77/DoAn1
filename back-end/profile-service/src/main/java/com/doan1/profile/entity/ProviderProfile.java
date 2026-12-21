@@ -14,7 +14,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -220,7 +222,7 @@ public class ProviderProfile {
       String description) {
     this.fullName = fullName;
     this.phoneNumber = phoneNumber;
-    this.categories = categoryAssociations(categoryIds, ProviderStatus.PENDING);
+    this.categories = retainedCategories(categoryIds);
     this.address = address;
     this.imageUrl = imageUrl;
     this.description = description;
@@ -299,6 +301,21 @@ public class ProviderProfile {
     categories.stream()
         .filter(category -> category.getStatus() == ProviderCategoryStatus.PENDING)
         .forEach(category -> category.approve(reviewerId));
+  }
+
+  // Categories already decided by an admin keep their decision; new or still-pending ones wait for review.
+  private Set<ProviderProfileCategory> retainedCategories(Set<String> categoryIds) {
+    Map<String, ProviderProfileCategory> previous = new HashMap<>();
+    if (categories != null) {
+      categories.forEach(category -> previous.put(category.getCategoryId(), category));
+    }
+    Set<ProviderProfileCategory> next = new HashSet<>();
+    for (String id : categoryIds) {
+      ProviderProfileCategory old = previous.get(id);
+      boolean decided = old != null && old.getStatus() != ProviderCategoryStatus.PENDING;
+      next.add(decided ? old : new ProviderProfileCategory(id, ProviderCategoryStatus.PENDING));
+    }
+    return next;
   }
 
   private static Set<ProviderProfileCategory> categoryAssociations(

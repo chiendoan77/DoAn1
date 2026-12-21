@@ -12,7 +12,7 @@ public record RegisterRequest(
         String email,
     @NotBlank(message = "Số điện thoại không được để trống.")
         @Pattern(
-            regexp = "^\\+?[0-9][0-9 ()-]{6,19}$",
+            regexp = "^\\+?[0-9][0-9\\s()-]{7,22}$",
             message = "Số điện thoại không đúng định dạng.")
         String phoneNumber,
     @NotBlank(message = "Tên đăng nhập không được để trống.")
