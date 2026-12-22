@@ -8,8 +8,8 @@ Ngày đối chiếu source/configuration: 2026-12-22.
 - **Backend CI** trên `fix/review-gateway-auth-fixes` (PR #37, đang ở trạng thái draft): `100bdfe` (run 51005727587) và `27c098f` (run 51010667949) đều `success`, gồm kiểm tra spotless. Các test mới đã chạy và pass:
   - `profile-service`: `ProviderSuspensionTests` 3/3 (khóa chỉnh sửa hồ sơ và xin category khi bị đình chỉ, phát sự kiện đình chỉ cho Catalog, reconciliation áp lại review ẩn).
   - `catalog-service`: `CatalogProviderSuspensionTests` 2/2 (ẩn gói của provider bị đình chỉ; sự kiện cũ không ghi đè trạng thái mới hơn).
-  - `review-service`: `InternalReviewControllerTests` 2/2 (từ chối service key thiếu hoặc sai; trả visibility không có trường reviewer).
-- Bảy test mới này cộng thêm vào mốc 169 của 2026-12-20. Tổng số toàn reactor chưa được đếm lại, nên không ghi tổng mới.
+  - `review-service`: `InternalReviewControllerTests` 2/2 (từ chối service key thiếu hoặc sai; trả visibility không có trường reviewer) và `InternalReviewControllerUnconfiguredKeyTests` 1/1 (503 khi `service.api-keys.profile` rỗng), CI run 51012338972 trên `2afba01`.
+- Tám test mới này cộng thêm vào mốc 169 của 2026-12-20. Tổng số toàn reactor chưa được đếm lại, nên không ghi tổng mới.
 - **Frontend CI** trên `20c7df2` (run 50736477019) `success`. Commit này sửa `front-end/e2e/booking-flow.spec.ts` để tạo giờ theo `Asia/Ho_Chi_Minh` thay vì múi giờ của runner.
 - **Đình chỉ provider đã đồng bộ sang Catalog:** Profile phát `ProviderSuspended`/`ProviderUnsuspended` qua outbox với routing key `profile.provider.suspension`. Catalog lưu trạng thái trong bảng `provider_suspensions` (migration V3) và ẩn gói công khai của provider bị đình chỉ.
 - **Reconciliation:** `POST /api/admin/providers/reconciliation` (ADMIN) lấy review visibility từ Review qua endpoint nội bộ `GET /internal/reviews/provider-visibility`, áp lại trạng thái ẩn lên rating của Profile, rồi phát lại trạng thái đình chỉ.
@@ -20,7 +20,6 @@ Ngày đối chiếu source/configuration: 2026-12-22.
   - Sau khi deploy, gọi `POST /api/admin/providers/reconciliation` một lần bằng token ADMIN.
 - **Chưa xử lý:**
   - Bean `rabbitJsonMessageConverter` của Notification vẫn còn nguyên. Notification hiện không phát sự kiện nào nên chưa gây lỗi.
-  - Nhánh `InternalReviewController` khi key chưa cấu hình (503) chưa có test.
   - Việc duyệt hàng loạt danh mục của Admin không có audit theo từng danh mục. Quyết định đã chọn là giữ nguyên và ghi nhận trong `KNOWN_LIMITATIONS.md`.
   - PR #37 còn ở trạng thái draft, chờ quyết định của người phụ trách.
 
