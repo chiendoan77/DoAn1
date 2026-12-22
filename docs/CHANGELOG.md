@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — Xác minh CI, test endpoint nội bộ và sửa converter Notification
+
+- **Xác minh bằng CI:** Backend CI thành công trên `100bdfe`, `27c098f` và `2afba01`, gồm spotless. Frontend CI thành công trên `20c7df2`. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số test lấy từ log CI.
+- **Test mới:** `ProviderSuspensionTests` (profile, 3), `CatalogProviderSuspensionTests` (catalog, 2), `InternalReviewControllerTests` (review, 2) và `InternalReviewControllerUnconfiguredKeyTests` (review, 1, kiểm tra 503 khi key rỗng).
+- **Notification:** bỏ bean `rabbitJsonMessageConverter`; converter JSON chỉ gắn vào listener factory, giống Profile.
+- **Tài liệu:** cập nhật `DEVELOPMENT_STATUS.md` với kết quả CI, số test và các bước triển khai (`PROFILE_REVIEW_API_KEY`, migration V3 của Catalog, gọi reconciliation một lần sau deploy).
+- **PR:** [#37](https://github.com/chiendoan77/DoAn1/pull/37) đã chuyển từ nháp sang sẵn sàng review.
+
 ## 2026-12-21 — Rating theo review, phân quyền tạo provider và đồng bộ lỗi còn lại
 
 - **Ẩn/hiện review cập nhật rating:** review-service phát `ReviewVisibilityChanged` khi Admin đổi trạng thái ẩn; Profile bỏ hoặc cộng lại đóng góp của review vào trung bình. Trước đây review bị ẩn vẫn tính vào rating.
