@@ -13,13 +13,13 @@ Ngày đối chiếu source/configuration: 2026-12-22.
 - **Frontend CI** trên `20c7df2` (run 50736477019) `success`. Commit này sửa `front-end/e2e/booking-flow.spec.ts` để tạo giờ theo `Asia/Ho_Chi_Minh` thay vì múi giờ của runner.
 - **Đình chỉ provider đã đồng bộ sang Catalog:** Profile phát `ProviderSuspended`/`ProviderUnsuspended` qua outbox với routing key `profile.provider.suspension`. Catalog lưu trạng thái trong bảng `provider_suspensions` (migration V3) và ẩn gói công khai của provider bị đình chỉ.
 - **Reconciliation:** `POST /api/admin/providers/reconciliation` (ADMIN) lấy review visibility từ Review qua endpoint nội bộ `GET /internal/reviews/provider-visibility`, áp lại trạng thái ẩn lên rating của Profile, rồi phát lại trạng thái đình chỉ.
+- **Notification:** bỏ bean `rabbitJsonMessageConverter`; converter JSON chỉ gắn vào listener factory, giống Profile, để không ảnh hưởng RabbitTemplate nếu sau này Notification có outbox.
 - **Việc cần làm khi triển khai:**
   - Đặt `PROFILE_REVIEW_API_KEY` trong `.env` (tối thiểu 32 ký tự). Compose sẽ từ chối khởi động nếu thiếu biến này.
   - Deploy `identity-service` trước `profile-service`.
   - Chạy migration V3 của Catalog trước khi nhận sự kiện đình chỉ.
   - Sau khi deploy, gọi `POST /api/admin/providers/reconciliation` một lần bằng token ADMIN.
 - **Chưa xử lý:**
-  - Bean `rabbitJsonMessageConverter` của Notification vẫn còn nguyên. Notification hiện không phát sự kiện nào nên chưa gây lỗi.
   - Việc duyệt hàng loạt danh mục của Admin không có audit theo từng danh mục. Quyết định đã chọn là giữ nguyên và ghi nhận trong `KNOWN_LIMITATIONS.md`.
   - PR #37 còn ở trạng thái draft, chờ quyết định của người phụ trách.
 
