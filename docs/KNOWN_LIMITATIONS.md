@@ -2,7 +2,7 @@
 
 Cập nhật ngày 2026-12-20 theo source, cấu hình và kết quả kiểm thử local. Đây không phải xác nhận production-ready.
 
-- **Clock / Retry / Tracing:** Việc tiêm `Clock` thay thế `Instant.now()` (khoảng 35 chỗ trong logic service, và một số trong entity) chưa làm; các thay đổi này chưa được compile cục bộ. Bộ retry giới hạn cho lời gọi giữa các service và structured logging traceId vẫn nằm trong backlog. N+1 tại `ProviderProfile.categories` đã xử lý bằng `@BatchSize(50)`, xác nhận bằng CI sau khi push.
+- **Clock / Retry / Tracing:** Việc tiêm `Clock` thay thế `Instant.now()` (khoảng 35 chỗ trong logic service, và một số trong entity) chưa làm; các thay đổi này chưa được compile cục bộ. Bộ retry giới hạn cho lời gọi giữa các service và structured logging traceId vẫn nằm trong backlog. N+1 tại `ProviderProfile.categories` đã xử lý bằng `@BatchSize(50)` (commit `5584c6a`, chưa có CI vì nhánh không có PR mở).
 - **Đồng bộ suspend Profile → Catalog:** Catalog nhận trạng thái khóa qua event, nên có độ trễ ngắn; trong khoảng đó package của provider vừa bị khóa vẫn hiển thị. Provider đã khóa trước khi có event cần được đối soát bằng `POST /api/admin/providers/reconciliation` một lần sau deploy.
 - **Duyệt hồ sơ provider theo lô category:** khi Admin duyệt hồ sơ, mọi category đang `PENDING` được duyệt cùng lúc, không có quyết định hay audit riêng cho từng category. Đã chốt giữ nguyên và ghi nhận tại đây.
 - **Suspend và access token:** Access JWT là stateless. Khi Admin suspend account, access token đang có hiệu lực vẫn dùng được tối đa 15 phút (TTL 900 giây); refresh bị chặn ngay. Chấp nhận có chủ đích, chưa có kiểm tra trạng thái theo từng request hay danh sách thu hồi token.

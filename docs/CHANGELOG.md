@@ -6,7 +6,8 @@
 - **Test mới:** `ProviderSuspensionTests` (profile, 3), `CatalogProviderSuspensionTests` (catalog, 2), `InternalReviewControllerTests` (review, 2) và `InternalReviewControllerUnconfiguredKeyTests` (review, 1, kiểm tra 503 khi key rỗng).
 - **Notification:** bỏ bean `rabbitJsonMessageConverter`; converter JSON chỉ gắn vào listener factory, giống Profile.
 - **Tài liệu:** cập nhật `DEVELOPMENT_STATUS.md` với kết quả CI, số test và các bước triển khai (`PROFILE_REVIEW_API_KEY`, migration V3 của Catalog, gọi reconciliation một lần sau deploy).
-- **PR:** [#37](https://github.com/chiendoan77/DoAn1/pull/37) đã chuyển từ nháp sang sẵn sàng review.
+- **PR:** [#37](https://github.com/chiendoan77/DoAn1/pull/37) đã chuyển từ nháp sang sẵn sàng review và đã được merge vào `main` lúc 16:05Z (merge commit `475094c`; Backend CI `push` trên `main` thành công).
+- **Hiệu năng Profile:** thêm `@BatchSize(50)` cho `ProviderProfile.categories` để bỏ N+1 khi liệt kê provider (commit `5584c6a`, chưa có CI).
 
 ## 2026-12-21 — Rating theo review, phân quyền tạo provider và đồng bộ lỗi còn lại
 
