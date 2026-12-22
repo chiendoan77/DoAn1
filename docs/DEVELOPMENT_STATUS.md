@@ -1,6 +1,27 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration: 2026-12-20.
+Ngày đối chiếu source/configuration: 2026-12-22.
+
+## Cập nhật đối chiếu 2026-12-22
+
+- **Nguồn xác minh:** Maven không chạy được trên máy phát triển vì `repo1.maven.org` bị proxy chặn (403), nên các số test dưới đây lấy từ log GitHub Actions, không từ lần chạy cục bộ.
+- **Backend CI** trên `fix/review-gateway-auth-fixes` (PR #37, đang ở trạng thái draft): `100bdfe` (run 51005727587) và `27c098f` (run 51010667949) đều `success`, gồm kiểm tra spotless. Các test mới đã chạy và pass:
+  - `profile-service`: `ProviderSuspensionTests` 3/3 (khóa chỉnh sửa hồ sơ và xin category khi bị đình chỉ, phát sự kiện đình chỉ cho Catalog, reconciliation áp lại review ẩn).
+  - `catalog-service`: `CatalogProviderSuspensionTests` 2/2 (ẩn gói của provider bị đình chỉ; sự kiện cũ không ghi đè trạng thái mới hơn).
+  - `review-service`: `InternalReviewControllerTests` 2/2 (từ chối service key thiếu hoặc sai; trả visibility không có trường reviewer) và `InternalReviewControllerUnconfiguredKeyTests` 1/1 (503 khi `service.api-keys.profile` rỗng), CI run 51012338972 trên `2afba01`.
+- Tám test mới này cộng thêm vào mốc 169 của 2026-12-20. Tổng số toàn reactor chưa được đếm lại, nên không ghi tổng mới.
+- **Frontend CI** trên `20c7df2` (run 50736477019) `success`. Commit này sửa `front-end/e2e/booking-flow.spec.ts` để tạo giờ theo `Asia/Ho_Chi_Minh` thay vì múi giờ của runner.
+- **Đình chỉ provider đã đồng bộ sang Catalog:** Profile phát `ProviderSuspended`/`ProviderUnsuspended` qua outbox với routing key `profile.provider.suspension`. Catalog lưu trạng thái trong bảng `provider_suspensions` (migration V3) và ẩn gói công khai của provider bị đình chỉ.
+- **Reconciliation:** `POST /api/admin/providers/reconciliation` (ADMIN) lấy review visibility từ Review qua endpoint nội bộ `GET /internal/reviews/provider-visibility`, áp lại trạng thái ẩn lên rating của Profile, rồi phát lại trạng thái đình chỉ.
+- **Notification:** bỏ bean `rabbitJsonMessageConverter`; converter JSON chỉ gắn vào listener factory, giống Profile, để không ảnh hưởng RabbitTemplate nếu sau này Notification có outbox.
+- **Việc cần làm khi triển khai:**
+  - Đặt `PROFILE_REVIEW_API_KEY` trong `.env` (tối thiểu 32 ký tự). Compose sẽ từ chối khởi động nếu thiếu biến này.
+  - Deploy `identity-service` trước `profile-service`.
+  - Chạy migration V3 của Catalog trước khi nhận sự kiện đình chỉ.
+  - Sau khi deploy, gọi `POST /api/admin/providers/reconciliation` một lần bằng token ADMIN.
+- **Chưa xử lý:**
+  - Việc duyệt hàng loạt danh mục của Admin không có audit theo từng danh mục. Quyết định đã chọn là giữ nguyên và ghi nhận trong `KNOWN_LIMITATIONS.md`.
+  - PR #37 còn ở trạng thái draft, chờ quyết định của người phụ trách.
 
 ## Cập nhật đối chiếu 2026-12-20
 
@@ -57,7 +78,7 @@ Ngày đối chiếu source/configuration: 2026-12-20.
 
 - **Docker Compose runtime & RabbitMQ:** Project cô lập G5 được build và khởi động cùng profile `mail`: 14 containers chạy; mọi container có healthcheck đều healthy. Gateway health, frontend và Mailpit trả HTTP 200. Đã kiểm thử gửi/nhận message qua RabbitMQ topic exchange `doan1.events` thành công vào database (MAN-003). RabbitMQ management và Grafana dùng credential cấu hình trong `.env`.
 - **Profile V7 runtime (2026-12-02):** Rebuild Compose áp dụng migration `add_provider_phone_number` lên schema MySQL hiện tại; Profile và frontend healthy, homepage HTTP 200. Không xóa database volume.
-- Service API keys: thay 7 khóa ngẫu nhiên local bằng chuỗi 32 ký tự (8 biến môi trường, trong đó Catalog–Booking dùng chung một khóa); xác minh khớp ở Profile–Identity, Booking–Profile, Catalog–Profile, Catalog–Booking, Review–Booking và Notification–Identity. Khóa Review→Profile được cấu hình 32 ký tự nhưng chưa có caller đang hoạt động; migration key không bật.
+- Service API keys: thay 7 khóa ngẫu nhiên local bằng chuỗi 32 ký tự (8 biến môi trường, trong đó Catalog–Booking dùng chung một khóa); xác minh khớp ở Profile–Identity, Booking–Profile, Catalog–Profile, Catalog–Booking, Review–Booking và Notification–Identity. Khóa `PROFILE_REVIEW_API_KEY` (Profile→Review, 32 ký tự) đã có caller đang hoạt động từ 2026-12-22 qua endpoint reconciliation của Profile; migration key không bật.
 - Recreate Identity, Profile, Catalog, Booking, Review và Notification; tất cả healthy. Probe endpoint nội bộ với UUID không tồn tại xác nhận các khóa vượt qua authentication (404/400 ở các endpoint thử). Probe Catalog→Profile trả 503 do Identity client ánh xạ lỗi account không tồn tại; cùng endpoint trả 401 với khóa sai, xác nhận khóa hợp lệ đã qua kiểm tra. Không thay database/volume; SMTP delivery chưa kiểm chứng.
 - Đã cài Apache Maven 3.10.2 ở phạm vi user trên máy phát triển; JDK đang dùng là 25.0.3. `mvn test` toàn reactor mới nhất (2026-12-04): BUILD SUCCESS, 73 tests pass trên 7 service/API Gateway modules; `security-common` và parent không có test. Báo cáo nằm trong `back-end/<module>/target/surefire-reports/`.
 - Backup migration focused verification (2026-12-09): Maven `backup-service` + API Gateway chạy 19 tests, không failure/error/skip; `docker compose config -q`, Docker image build, Java 21, `mysqldump`, `mysqlbinlog`, `curl` và `gosu` trong image đều pass. Java container healthy; scheduled full backup và binlog archive thành công, không có binlog gap. Đã sửa entrypoint để nhận quyền sở hữu các file cũ trong state volume. PITR runtime bằng Java chưa được xác minh.
