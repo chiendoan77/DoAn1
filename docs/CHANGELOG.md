@@ -13,8 +13,8 @@
 - **Backup:** bỏ các route alias không prefix (`/restore`, `/logs`, ...) vì không có caller nội bộ; `POST /api/admin/backups/restore` thiếu body trả 400 thay vì 503.
 - **Provider bị tạm khóa:** không upload ảnh, không sửa hồ sơ và không đăng ký category mới. Package của provider bị khóa bị ẩn khỏi catalog công khai qua event `ProviderSuspensionChanged` (Catalog giữ bản sao trạng thái khóa; có độ trễ vài giây).
 - **Đối soát sau deploy:** `POST /api/admin/providers/reconciliation` tính lại rating cho review đã ẩn trước khi có event ẩn/hiện, và phát lại trạng thái khóa của provider đang bị khóa cho Catalog. Cần đặt `PROFILE_REVIEW_API_KEY` giống nhau ở Profile và Review. Chạy một lần sau deploy; API idempotent nên chạy lại an toàn.
-- **Chưa xác minh bằng Maven:** các thay đổi backend ngày này chỉ kiểm tra tĩnh bằng `javac` (lỗi duy nhất là thiếu thư viện bên ngoài). Chưa chạy `mvn verify`, chưa chạy `spotless:check`, và chưa có test mới cho consumer Catalog, đối soát và chặn sửa hồ sơ khi bị khóa.
-- Test thêm: `hiddenReviewStopsCountingAndUnhidingRestoresIt`, `editedReviewReplacesItsContributionInAverage` (chưa chạy được ở môi trường này, cần `mvn verify`).
+- **Xác minh bằng CI:** Backend CI (`mvn verify`, gồm `spotless:check`) pass trên commit thêm test cho đồng bộ suspend ở Catalog, đối soát rating và chặn sửa hồ sơ khi bị khóa (`ProviderSuspensionTests` ở Profile, `CatalogProviderSuspensionTests` ở Catalog). Maven không chạy được trực tiếp trong môi trường phát triển, nên CI là nguồn xác nhận chính.
+- Test thêm: `hiddenReviewStopsCountingAndUnhidingRestoresIt`, `editedReviewReplacesItsContributionInAverage` (đã pass trên Backend CI của PR #34).
 
 ## 2026-12-21 — Sửa lỗi Gateway rate limit, khóa đăng nhập và đặt lại mật khẩu
 
