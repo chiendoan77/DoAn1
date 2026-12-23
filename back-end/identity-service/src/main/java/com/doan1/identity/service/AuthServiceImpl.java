@@ -146,7 +146,8 @@ public class AuthServiceImpl implements AuthService {
     if (account != null
         && !account.isEmailVerified()
         && (account.getEmailVerificationSentAt() == null
-            || !clock.instant()
+            || !clock
+                .instant()
                 .isBefore(
                     account.getEmailVerificationSentAt().plus(EMAIL_VERIFICATION_RESEND_DELAY)))) {
       String code = newEmailVerificationCode();
