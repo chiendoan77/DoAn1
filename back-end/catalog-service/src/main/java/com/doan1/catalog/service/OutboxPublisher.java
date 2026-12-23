@@ -19,8 +19,7 @@ import org.springframework.stereotype.Component;
 public class OutboxPublisher extends AbstractOutboxPublisher<OutboxEvent> {
   private final OutboxEventRepository outbox;
 
-  public OutboxPublisher(
-      OutboxEventRepository outbox, RabbitTemplate rabbitTemplate, Clock clock) {
+  public OutboxPublisher(OutboxEventRepository outbox, RabbitTemplate rabbitTemplate, Clock clock) {
     super(rabbitTemplate, clock, "Catalog");
     this.outbox = outbox;
   }
