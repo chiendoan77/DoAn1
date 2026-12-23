@@ -44,7 +44,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/active.jpg",
                 "Mô tả",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     ProviderProfile suspended =
         new ProviderProfile(
             UUID.randomUUID(),
@@ -53,7 +54,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
             "Hồ Chí Minh",
             "https://example.com/suspended.jpg",
             "Mô tả",
-            ProviderStatus.APPROVED);
+            ProviderStatus.APPROVED,
+            java.time.Instant.now());
     suspended.setSuspended(true);
     providers.save(suspended);
 
@@ -88,8 +90,9 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
-    profile.requestCategory("repair");
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
+    profile.requestCategory("repair", java.time.Instant.now());
     providers.save(profile);
     when(identity.isActive(owner)).thenReturn(true);
     String path = "/internal/profiles/providers/" + owner + "/eligibility";
@@ -117,7 +120,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     when(identity.isActive(owner)).thenReturn(true);
     mockMvc
         .perform(
@@ -141,7 +145,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.PENDING));
+                ProviderStatus.PENDING,
+                java.time.Instant.now()));
     mockMvc
         .perform(get("/api/services/cleaning/providers"))
         .andExpect(status().isOk())
@@ -167,7 +172,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
               "Hà Nội",
               "https://example.com/image.jpg",
               "Dịch vụ",
-              ProviderStatus.APPROVED));
+              ProviderStatus.APPROVED,
+              java.time.Instant.now()));
     }
 
     mockMvc
@@ -198,7 +204,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
               "Hà Nội",
               "https://example.com/image.jpg",
               "Dịch vụ",
-              ProviderStatus.APPROVED));
+              ProviderStatus.APPROVED,
+              java.time.Instant.now()));
     }
 
     mockMvc
@@ -227,7 +234,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
             "Hà Nội",
             "https://example.com/a.jpg",
             "Sửa chữa",
-            ProviderStatus.APPROVED);
+            ProviderStatus.APPROVED,
+            java.time.Instant.now());
     higherRated.setRatingAndReviewCount(5.0, 10);
     ProviderProfile moreReviewed =
         new ProviderProfile(
@@ -237,7 +245,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
             "Hà Nội",
             "https://example.com/b.jpg",
             "Sửa chữa",
-            ProviderStatus.APPROVED);
+            ProviderStatus.APPROVED,
+            java.time.Instant.now());
     moreReviewed.setRatingAndReviewCount(4.8, 20);
     providers.saveAll(List.of(higherRated, moreReviewed));
 
@@ -270,7 +279,8 @@ class ProviderDiscoveryTests extends ProfileServiceTestSupport {
             "Hà Nội",
             "https://example.com/p1.jpg",
             "Chuyên sửa máy giặt điều hòa",
-            ProviderStatus.APPROVED);
+            ProviderStatus.APPROVED,
+            java.time.Instant.now());
     p1.setRatingAndReviewCount(5.0, 10);
     providers.save(p1);
 

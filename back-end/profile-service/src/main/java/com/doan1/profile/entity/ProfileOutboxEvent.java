@@ -44,14 +44,19 @@ public class ProfileOutboxEvent {
   protected ProfileOutboxEvent() {}
 
   public ProfileOutboxEvent(
-      UUID id, String eventType, String payload, String exchangeName, String routingKey) {
+      UUID id,
+      String eventType,
+      String payload,
+      String exchangeName,
+      String routingKey,
+      Instant createdAt) {
     this.id = id;
     this.eventType = eventType;
     this.payload = payload;
     this.exchangeName = exchangeName;
     this.routingKey = routingKey;
     this.status = ProfileOutboxStatus.PENDING;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

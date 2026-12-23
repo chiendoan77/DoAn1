@@ -16,6 +16,7 @@ import com.doan1.review.repository.ReviewRepository;
 import com.doan1.security.Roles;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,18 +33,21 @@ public class ReviewService {
   private final BookingReviewEligibilityClient booking;
   private final ObjectMapper objectMapper;
   private final ReviewAdminAuditLogRepository auditLogs;
+  private final Clock clock;
 
   public ReviewService(
       ReviewRepository reviews,
       ReviewOutboxEventRepository outbox,
       BookingReviewEligibilityClient booking,
       ObjectMapper objectMapper,
-      ReviewAdminAuditLogRepository auditLogs) {
+      ReviewAdminAuditLogRepository auditLogs,
+      Clock clock) {
     this.reviews = reviews;
     this.outbox = outbox;
     this.booking = booking;
     this.objectMapper = objectMapper;
     this.auditLogs = auditLogs;
+    this.clock = clock;
   }
 
   @Transactional
@@ -69,7 +73,7 @@ public class ReviewService {
                 eligibility.targetRole(),
                 rating,
                 comment == null ? "" : comment.trim(),
-                Instant.now()));
+                clock.instant()));
     try {
       UUID eventId = UUID.randomUUID();
       outbox.save(
@@ -85,7 +89,8 @@ public class ReviewService {
                       review.getTargetId(),
                       review.getTargetRole(),
                       review.getRating(),
-                      review.getCreatedAt()))));
+                      review.getCreatedAt())),
+              clock.instant()));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Could not serialize ReviewSubmitted event.", exception);
     }
@@ -108,7 +113,8 @@ public class ReviewService {
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN, "Đánh giá này đã bị ẩn bởi quản trị viên.");
     }
-    review.update(rating, comment == null ? "" : comment.trim());
+    Instant now = clock.instant();
+    review.update(rating, comment == null ? "" : comment.trim(), now);
     try {
       UUID eventId = UUID.randomUUID();
       outbox.save(
@@ -124,7 +130,8 @@ public class ReviewService {
                       review.getTargetId(),
                       review.getTargetRole(),
                       review.getRating(),
-                      review.getCreatedAt()))));
+                      review.getCreatedAt())),
+              clock.instant()));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Could not serialize ReviewSubmitted event.", exception);
     }
@@ -140,7 +147,7 @@ public class ReviewService {
                 () ->
                     new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đánh giá."));
     boolean wasHidden = review.isHidden();
-    review.setHidden(hidden, reason != null ? reason.trim() : null);
+    review.setHidden(hidden, reason != null ? reason.trim() : null, clock.instant());
     if (wasHidden != hidden) {
       publishVisibilityChange(review);
     }
@@ -150,7 +157,8 @@ public class ReviewService {
             hidden ? "REVIEW_HIDDEN" : "REVIEW_UNHIDDEN",
             "REVIEW",
             reviewId.toString(),
-            reason != null ? reason.trim() : null));
+            reason != null ? reason.trim() : null,
+            clock.instant()));
     return response(review);
   }
 
@@ -206,6 +214,7 @@ public class ReviewService {
   }
 
   private void publishVisibilityChange(Review review) {
+    Instant now = clock.instant();
     try {
       UUID eventId = UUID.randomUUID();
       outbox.save(
@@ -222,7 +231,8 @@ public class ReviewService {
                       review.getTargetRole(),
                       review.getRating(),
                       review.isHidden(),
-                      Instant.now()))));
+                      now)),
+              now));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException(
           "Could not serialize ReviewVisibilityChanged event.", exception);

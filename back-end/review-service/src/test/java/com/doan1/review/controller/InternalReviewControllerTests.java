@@ -59,7 +59,7 @@ class InternalReviewControllerTests {
             "PROVIDER",
             5,
             "Rất tốt",
-            null);
+            java.time.Instant.now());
     Review hidden =
         new Review(
             null,
@@ -70,8 +70,8 @@ class InternalReviewControllerTests {
             "PROVIDER",
             2,
             "Nội dung bị ẩn",
-            null);
-    hidden.setHidden(true, "spam");
+            java.time.Instant.now());
+    hidden.setHidden(true, "spam", java.time.Instant.now());
     when(reviews.findByTargetRoleOrderByIdAsc(eq("PROVIDER"), any()))
         .thenReturn(new PageImpl<>(List.of(visible, hidden)));
 

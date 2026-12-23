@@ -99,7 +99,8 @@ public class Booking {
       int packageDurationMinutes,
       OffsetDateTime scheduledAt,
       String address,
-      String description) {
+      String description,
+      Instant now) {
     this.id = UUID.randomUUID();
     this.customerAccountId = customerAccountId;
     this.providerProfileId = providerProfileId;
@@ -117,7 +118,7 @@ public class Booking {
     this.address = address;
     this.description = description;
     this.status = BookingStatus.REQUESTED;
-    this.createdAt = Instant.now();
+    this.createdAt = now;
   }
 
   public UUID getId() {
@@ -212,8 +213,8 @@ public class Booking {
     return adminReviewedAt;
   }
 
-  public void markAdminReviewed(UUID adminAccountId) {
+  public void markAdminReviewed(UUID adminAccountId, Instant now) {
     this.adminReviewedByAccountId = adminAccountId;
-    this.adminReviewedAt = Instant.now();
+    this.adminReviewedAt = now;
   }
 }

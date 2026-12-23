@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.doan1.backup.config.BackupProperties;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,8 @@ class BackupCompareServiceTests {
                 new BackupProperties.R2("", "", "", "", "", "", "", "auto"),
                 new BackupProperties.Schedule(86400, 60)),
             mysql,
-            new BackupLogBuffer());
+            new BackupLogBuffer(Clock.systemUTC()),
+            Clock.systemUTC());
 
     Map<String, Object> result = compare.compare("doan1_identity", List.of("users"));
     @SuppressWarnings("unchecked")
@@ -81,7 +83,8 @@ class BackupCompareServiceTests {
                 new BackupProperties.R2("", "", "", "", "", "", "", "auto"),
                 new BackupProperties.Schedule(86400, 60)),
             mysql,
-            new BackupLogBuffer());
+            new BackupLogBuffer(Clock.systemUTC()),
+            Clock.systemUTC());
 
     ResponseStatusException failure =
         assertThrows(

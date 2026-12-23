@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -21,7 +22,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 class AbstractOutboxPublisherTests {
   private final RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
   private final TestEvent event = new TestEvent(UUID.randomUUID());
-  private final TestPublisher publisher = new TestPublisher(rabbitTemplate, event);
+  private final TestPublisher publisher =
+      new TestPublisher(rabbitTemplate, Clock.systemUTC(), event);
 
   @BeforeEach
   void setUp() {
@@ -88,8 +90,8 @@ class AbstractOutboxPublisherTests {
     private CorrelationData correlation;
     private boolean saved;
 
-    private TestPublisher(RabbitTemplate rabbitTemplate, TestEvent event) {
-      super(rabbitTemplate, "Test");
+    private TestPublisher(RabbitTemplate rabbitTemplate, Clock clock, TestEvent event) {
+      super(rabbitTemplate, clock, "Test");
       this.event = event;
     }
 

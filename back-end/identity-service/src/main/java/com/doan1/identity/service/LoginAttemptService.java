@@ -1,8 +1,8 @@
 package com.doan1.identity.service;
 
 import com.doan1.identity.repository.AccountRepository;
+import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -21,9 +21,11 @@ public class LoginAttemptService {
   static final Duration LOCKOUT_DURATION = Duration.ofMinutes(15);
 
   private final AccountRepository accounts;
+  private final Clock clock;
 
-  public LoginAttemptService(AccountRepository accounts) {
+  public LoginAttemptService(AccountRepository accounts, Clock clock) {
     this.accounts = accounts;
+    this.clock = clock;
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -32,7 +34,8 @@ public class LoginAttemptService {
         .findByIdForUpdate(accountId)
         .ifPresent(
             account ->
-                account.registerFailedLogin(Instant.now(), MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION));
+                account.registerFailedLogin(
+                    clock.instant(), MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION));
   }
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)

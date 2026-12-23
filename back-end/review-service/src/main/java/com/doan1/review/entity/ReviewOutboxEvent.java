@@ -32,13 +32,14 @@ public class ReviewOutboxEvent {
 
   protected ReviewOutboxEvent() {}
 
-  public ReviewOutboxEvent(UUID id, UUID aggregateId, String eventType, String payload) {
+  public ReviewOutboxEvent(
+      UUID id, UUID aggregateId, String eventType, String payload, Instant createdAt) {
     this.id = id;
     this.aggregateId = aggregateId;
     this.eventType = eventType;
     this.payload = payload;
     this.status = "PENDING";
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

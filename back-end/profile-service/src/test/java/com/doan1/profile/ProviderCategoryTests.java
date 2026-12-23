@@ -52,7 +52,8 @@ class ProviderCategoryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     String providerToken = "Bearer " + token(owner, "PROVIDER");
     String adminToken = "Bearer " + token(UUID.randomUUID(), "ADMIN");
 
@@ -117,7 +118,8 @@ class ProviderCategoryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     String providerToken = "Bearer " + token(owner, "PROVIDER");
     String path = "/api/provider/profile/categories";
 
@@ -190,7 +192,8 @@ class ProviderCategoryTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     String providerToken = "Bearer " + token(owner, "PROVIDER");
     String adminToken = "Bearer " + token(UUID.randomUUID(), "ADMIN");
 

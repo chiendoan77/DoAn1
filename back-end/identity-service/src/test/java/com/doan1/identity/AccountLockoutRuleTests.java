@@ -17,7 +17,7 @@ class AccountLockoutRuleTests {
 
   private static Account account() {
     return new Account(
-        "rule@example.com", "+84900000001", "rule_user", "Rule", "hash", Role.CUSTOMER);
+        "rule@example.com", "+84900000001", "rule_user", "Rule", "hash", Role.CUSTOMER, true, T0);
   }
 
   @Test
@@ -72,6 +72,6 @@ class AccountLockoutRuleTests {
 
     assertEquals(0, account.getFailedLoginAttempts());
     assertNull(account.getLockedUntil());
-    assertFalse(account.isTemporarilyLocked());
+    assertFalse(account.isTemporarilyLocked(T0));
   }
 }

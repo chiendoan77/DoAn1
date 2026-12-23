@@ -32,22 +32,26 @@ public class CustomerProfile {
   protected CustomerProfile() {}
 
   public CustomerProfile(
-      UUID accountId, String displayName, String phoneNumber, String defaultAddress) {
+      UUID accountId, String displayName, String phoneNumber, String defaultAddress, Instant now) {
     this.accountId = accountId;
-    update(displayName, phoneNumber, defaultAddress);
+    update(displayName, phoneNumber, defaultAddress, now);
   }
 
-  public void update(String displayName, String phoneNumber, String defaultAddress) {
-    update(displayName, phoneNumber, defaultAddress, avatarUrl);
+  public void update(String displayName, String phoneNumber, String defaultAddress, Instant now) {
+    update(displayName, phoneNumber, defaultAddress, avatarUrl, now);
   }
 
   public void update(
-      String displayName, String phoneNumber, String defaultAddress, String avatarUrl) {
+      String displayName,
+      String phoneNumber,
+      String defaultAddress,
+      String avatarUrl,
+      Instant now) {
     this.displayName = displayName;
     this.phoneNumber = phoneNumber;
     this.defaultAddress = defaultAddress;
     this.avatarUrl = avatarUrl;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
   public UUID getAccountId() {

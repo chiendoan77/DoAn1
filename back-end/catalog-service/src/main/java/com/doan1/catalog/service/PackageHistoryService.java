@@ -6,6 +6,7 @@ import com.doan1.catalog.entity.ServicePackage;
 import com.doan1.catalog.enums.HistoryAction;
 import com.doan1.catalog.repository.PackageHistoryRepository;
 import com.doan1.catalog.repository.ServicePackageRepository;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -17,11 +18,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class PackageHistoryService {
   private final PackageHistoryRepository history;
   private final ServicePackageRepository packages;
+  private final Clock clock;
 
   public PackageHistoryService(
-      PackageHistoryRepository history, ServicePackageRepository packages) {
+      PackageHistoryRepository history, ServicePackageRepository packages, Clock clock) {
     this.history = history;
     this.packages = packages;
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
@@ -48,7 +51,12 @@ public class PackageHistoryService {
       ServicePackage servicePackage, UUID actorId, HistoryAction action, String reason) {
     history.save(
         new PackageHistory(
-            servicePackage.getId(), actorId, action, reason, servicePackage.getVersion()));
+            servicePackage.getId(),
+            actorId,
+            action,
+            reason,
+            servicePackage.getVersion(),
+            clock.instant()));
   }
 
   private boolean isAdminAction(HistoryAction action) {

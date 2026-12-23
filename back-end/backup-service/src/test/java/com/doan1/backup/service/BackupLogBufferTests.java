@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -13,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class BackupLogBufferTests {
   @Test
   void keepsOnly500NewestEntriesAndAfterFiltersMonotonically() {
-    BackupLogBuffer buffer = new BackupLogBuffer();
+    BackupLogBuffer buffer = new BackupLogBuffer(Clock.systemUTC());
     for (int index = 0; index < 510; index++) {
       buffer.append(BackupLogBuffer.Source.BACKUP, BackupLogBuffer.Level.INFO, "line-" + index);
     }
@@ -28,7 +29,7 @@ class BackupLogBufferTests {
 
   @Test
   void mergesConsecutiveRepeatsWithoutCreatingNewSequence() {
-    BackupLogBuffer buffer = new BackupLogBuffer();
+    BackupLogBuffer buffer = new BackupLogBuffer(Clock.systemUTC());
     buffer.append(BackupLogBuffer.Source.DRILL, BackupLogBuffer.Level.WARN, "Không kết nối");
     buffer.append(BackupLogBuffer.Source.DRILL, BackupLogBuffer.Level.WARN, "Không kết nối");
     buffer.append(BackupLogBuffer.Source.DRILL, BackupLogBuffer.Level.WARN, "Không kết nối");
@@ -41,7 +42,7 @@ class BackupLogBufferTests {
 
   @Test
   void sanitizesLinesNewlinesAndSecrets() {
-    BackupLogBuffer buffer = new BackupLogBuffer();
+    BackupLogBuffer buffer = new BackupLogBuffer(Clock.systemUTC());
     String secret = "password=supersecret token=abc123 secret=hidden\naccess_key=KEY";
     buffer.append(BackupLogBuffer.Source.SYSTEM, BackupLogBuffer.Level.FAIL, secret);
 
@@ -55,7 +56,7 @@ class BackupLogBufferTests {
 
   @Test
   void handlesConcurrentWritesWithUniqueMonotonicSequence() throws Exception {
-    BackupLogBuffer buffer = new BackupLogBuffer();
+    BackupLogBuffer buffer = new BackupLogBuffer(Clock.systemUTC());
     ExecutorService pool = Executors.newFixedThreadPool(8);
     for (int thread = 0; thread < 8; thread++) {
       final int threadNumber = thread;

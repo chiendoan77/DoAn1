@@ -83,7 +83,8 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Sửa chữa",
-                ProviderStatus.PENDING));
+                ProviderStatus.PENDING,
+                java.time.Instant.now()));
 
     UUID adminId = UUID.randomUUID();
     String adminToken = "Bearer " + token(adminId, "ADMIN");
@@ -143,7 +144,8 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Sửa chữa",
-                ProviderStatus.PENDING));
+                ProviderStatus.PENDING,
+                java.time.Instant.now()));
     String adminToken = "Bearer " + token(UUID.randomUUID(), "ADMIN");
 
     mockMvc
@@ -175,7 +177,8 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     UUID reviewId = UUID.randomUUID();
     for (int attempt = 0; attempt < 2; attempt++) {
       providerProfiles.addRatingReview(reviewId, profile.getId(), 5);
@@ -197,7 +200,8 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     UUID first = UUID.randomUUID();
     UUID second = UUID.randomUUID();
     providerProfiles.addRatingReview(first, profile.getId(), 5);
@@ -220,7 +224,8 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     UUID first = UUID.randomUUID();
     UUID second = UUID.randomUUID();
     providerProfiles.addRatingReview(first, profile.getId(), 5);

@@ -26,10 +26,6 @@ public class BackupController {
   private final JwtPrincipalService principals;
   private final BackupLogBuffer logs;
 
-  public BackupController(BackupService backups, JwtPrincipalService principals) {
-    this(backups, principals, new BackupLogBuffer());
-  }
-
   @Autowired
   public BackupController(
       BackupService backups, JwtPrincipalService principals, BackupLogBuffer logs) {

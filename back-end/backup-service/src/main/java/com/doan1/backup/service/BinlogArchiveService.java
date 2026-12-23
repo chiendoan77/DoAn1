@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -22,15 +22,7 @@ final class BinlogArchiveService {
   private final ObjectMapper objectMapper;
   private final BackupStateOperations state;
   private final BackupLogBuffer logs;
-
-  BinlogArchiveService(
-      BackupStateStore stateStore,
-      MysqlClient mysql,
-      R2Storage r2,
-      ObjectMapper objectMapper,
-      BackupStateOperations state) {
-    this(stateStore, mysql, r2, objectMapper, state, new BackupLogBuffer());
-  }
+  private final Clock clock;
 
   BinlogArchiveService(
       BackupStateStore stateStore,
@@ -38,11 +30,13 @@ final class BinlogArchiveService {
       R2Storage r2,
       ObjectMapper objectMapper,
       BackupStateOperations state,
-      BackupLogBuffer logs) {
+      BackupLogBuffer logs,
+      Clock clock) {
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
     this.objectMapper = objectMapper;
+    this.clock = clock;
     this.state = state;
     this.logs = logs;
   }
@@ -79,7 +73,7 @@ final class BinlogArchiveService {
                   path.getFileName().toString(),
                   checksum,
                   Files.size(path),
-                  Instant.now().toString()));
+                  clock.instant().toString()));
           logs.append(
               BackupLogBuffer.Source.BINLOG,
               BackupLogBuffer.Level.OK,
@@ -96,7 +90,7 @@ final class BinlogArchiveService {
           missing.addAll(missingSequences);
         }
         Map<String, Object> manifest = new LinkedHashMap<>();
-        manifest.put("createdAt", Instant.now().toString());
+        manifest.put("createdAt", clock.instant().toString());
         manifest.put("archived", archivedEntries);
         manifest.put("missingSequences", missingSequences);
         Path manifestPath = stateStore.workDir().resolve("binlog-manifest.json");

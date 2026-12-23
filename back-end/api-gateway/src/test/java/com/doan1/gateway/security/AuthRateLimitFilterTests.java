@@ -16,7 +16,7 @@ import reactor.core.publisher.Mono;
 class AuthRateLimitFilterTests {
   @Test
   void rejectsEleventhAuthRequestWithTooManyRequests() {
-    AuthRateLimitFilter filter = new AuthRateLimitFilter();
+    AuthRateLimitFilter filter = new AuthRateLimitFilter(java.time.Clock.systemUTC());
     List<MockServerWebExchange> exchanges = new ArrayList<>();
     GatewayFilterChain chain = exchange -> Mono.empty();
 
@@ -42,7 +42,7 @@ class AuthRateLimitFilterTests {
 
   @Test
   void eachForwardedClientHasItsOwnBucket() {
-    AuthRateLimitFilter filter = new AuthRateLimitFilter();
+    AuthRateLimitFilter filter = new AuthRateLimitFilter(java.time.Clock.systemUTC());
     for (int i = 0; i < 10; i++) {
       filter.filter(loginFrom("203.0.113.1"), CHAIN).block();
     }
@@ -58,7 +58,7 @@ class AuthRateLimitFilterTests {
 
   @Test
   void usesTheLastForwardedAddressSoClientCannotSpoofIt() {
-    AuthRateLimitFilter filter = new AuthRateLimitFilter();
+    AuthRateLimitFilter filter = new AuthRateLimitFilter(java.time.Clock.systemUTC());
     for (int i = 0; i < 10; i++) {
       // The client rotates the leading (spoofable) value; the trusted proxy appends the real one.
       filter.filter(loginFrom("10.0." + i + ".1, 198.51.100.7"), CHAIN).block();

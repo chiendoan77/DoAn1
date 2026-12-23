@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — Tiêm Clock thay cho Instant.now()
+
+- **Clock bean:** `com.doan1.time.ClockConfiguration` (common) cung cấp `Clock.systemUTC()`. Mỗi `@SpringBootApplication` của service import cấu hình này.
+- **Quy ước:** service nhận `Clock` qua constructor và gọi `clock.instant()`. Entity không đọc đồng hồ; thời điểm được truyền vào constructor hoặc method như tham số `Instant`.
+- **Phạm vi:** Outbox base class và các publisher (Profile, Catalog, Booking, Review); Identity (`Account`, `RefreshToken`, `PasswordResetToken`, `AccountStatusHistory`, `AuthServiceImpl`, `RefreshTokenService`, `LoginAttemptService`, `JwtTokenService`, `AdminBootstrapConfiguration`, `AccountAdminController`); Profile (entity và service); Catalog (entity và service); Booking; Review; Notification; Backup (`BackupLogBuffer`, `BackupStateStore`, `BackupCompareService`, `BackupService`, `FullBackupService`, `BinlogArchiveService`, `BackupController`); API Gateway (`AuthRateLimitFilter`).
+- **Giữ nguyên có chủ ý:** `System.nanoTime()` trong `BackupCompareService` dùng để tính timeout đơn điệu, không phải thời điểm wall-clock nên `Clock` không thay thế được. `JwtTestKeys` trong common vẫn dùng `Instant.now()` vì là helper test.
+- **Test:** các test đã cập nhật theo constructor mới. Không có test mới cho hành vi thời gian.
+- **Xác minh bằng CI:** Backend CI pass trên commit `37e8877` (run 51273525401): compile, toàn bộ test và `spotless:check` ở cả 9 module. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số liệu dựa trên log CI. Hai lần CI trước đó thất bại: spotless ở `AuthServiceImpl` (cách xuống dòng chuỗi `clock.instant()`) và lỗi compile ở `ProviderProfile` (constructor còn gọi `categoryAssociations` thiếu tham số). Cả hai đã sửa; thứ tự import `Clock` và chữ ký `OutboxPublisher` được sửa trước khi CI chạy.
+- **PR:** [#38](https://github.com/chiendoan77/DoAn1/pull/38) (draft) từ `refactor/inject-clock` vào `main`.
+
 ## 2026-12-22 — Xác minh CI, test endpoint nội bộ và sửa converter Notification
 
 - **Xác minh bằng CI:** Backend CI thành công trên `100bdfe`, `27c098f` và `2afba01`, gồm spotless. Frontend CI thành công trên `20c7df2`. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số test lấy từ log CI.

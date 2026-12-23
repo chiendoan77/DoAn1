@@ -1,10 +1,12 @@
 package com.doan1.backup.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -34,11 +36,17 @@ public class BackupLogBuffer {
               + "\\s*[=:]\\s*[^\\s,;]+");
 
   private final LinkedList<Entry> entries = new LinkedList<>();
+  private final Clock clock;
   private long sequence;
   private Source lastSource;
   private Level lastLevel;
   private String lastBaseMessage;
   private int lastRepeatCount;
+
+  @Autowired
+  public BackupLogBuffer(Clock clock) {
+    this.clock = clock;
+  }
 
   public synchronized void append(Source source, Level level, String message) {
     String sanitized = sanitize(message);
@@ -51,7 +59,7 @@ public class BackupLogBuffer {
       entries.addLast(
           new Entry(
               previous.seq(),
-              Instant.now(),
+              clock.instant(),
               level,
               source,
               lastBaseMessage + " (lặp lại x" + lastRepeatCount + ")"));
@@ -59,7 +67,7 @@ public class BackupLogBuffer {
     }
 
     sequence++;
-    entries.addLast(new Entry(sequence, Instant.now(), level, source, sanitized));
+    entries.addLast(new Entry(sequence, clock.instant(), level, source, sanitized));
     while (entries.size() > LIMIT) {
       entries.removeFirst();
     }

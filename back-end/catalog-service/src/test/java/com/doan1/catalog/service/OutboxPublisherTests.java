@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 import com.doan1.catalog.entity.OutboxEvent;
 import com.doan1.catalog.enums.OutboxStatus;
 import com.doan1.catalog.repository.OutboxEventRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,10 +43,11 @@ class OutboxPublisherTests {
             "PackageApproved",
             "{}",
             "doan1.events",
-            "catalog.package.approved");
+            "catalog.package.approved",
+            Instant.now());
     when(outbox.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
         .thenReturn(List.of(event));
-    publisher = new OutboxPublisher(outbox, rabbitTemplate);
+    publisher = new OutboxPublisher(outbox, rabbitTemplate, Clock.systemUTC());
   }
 
   @Test

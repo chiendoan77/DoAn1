@@ -57,11 +57,13 @@ class PasswordResetTests extends IdentityServiceTestSupport {
                 "bytes_" + identity,
                 "Bytes User",
                 new BCryptPasswordEncoder().encode("OldPassword123"),
-                Role.CUSTOMER));
+                Role.CUSTOMER,
+                true,
+                Instant.now()));
     String rawToken = UUID.randomUUID().toString().replace("-", "");
     resetTokens.save(
         new PasswordResetToken(
-            account.getId(), sha256Hex(rawToken), Instant.now().plusSeconds(3600)));
+            account.getId(), sha256Hex(rawToken), Instant.now().plusSeconds(3600), Instant.now()));
 
     // 25 characters but 75 UTF-8 bytes (U+1EC7 takes 3 bytes): valid length, over BCrypt's limit.
     String tooManyBytes = "\\u1ec7".repeat(25);
@@ -104,7 +106,9 @@ class PasswordResetTests extends IdentityServiceTestSupport {
             "reset_" + identity,
             "Reset User",
             new BCryptPasswordEncoder().encode(oldPassword),
-            Role.CUSTOMER));
+            Role.CUSTOMER,
+            true,
+            Instant.now()));
 
     when(mailSender.createMimeMessage())
         .thenReturn(new MimeMessage(Session.getInstance(new Properties())));

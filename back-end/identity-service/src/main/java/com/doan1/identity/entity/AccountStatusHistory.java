@@ -42,13 +42,14 @@ public class AccountStatusHistory {
       UUID adminId,
       AccountStatus previousStatus,
       AccountStatus newStatus,
-      String reason) {
+      String reason,
+      Instant createdAt) {
     this.id = UUID.randomUUID();
     this.accountId = accountId;
     this.adminId = adminId;
     this.previousStatus = previousStatus;
     this.newStatus = newStatus;
     this.reason = reason;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 }
