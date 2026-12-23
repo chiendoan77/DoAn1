@@ -130,7 +130,7 @@ public class ProviderProfile {
     this.id = id;
     this.identityAccountId = identityAccountId;
     this.fullName = fullName;
-    this.categories = categoryAssociations(categoryIds, status);
+    this.categories = categoryAssociations(categoryIds, status, createdAt);
     this.address = address;
     this.imageUrl = imageUrl;
     this.description = description;
