@@ -6,6 +6,7 @@ import com.doan1.profile.entity.ProfileOutboxEvent;
 import com.doan1.profile.repository.ProfileOutboxEventRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -14,11 +15,13 @@ import org.springframework.stereotype.Service;
 public class ProviderDecisionEventOutbox {
   private final ProfileOutboxEventRepository events;
   private final ObjectMapper objectMapper;
+  private final Clock clock;
 
   public ProviderDecisionEventOutbox(
-      ProfileOutboxEventRepository events, ObjectMapper objectMapper) {
+      ProfileOutboxEventRepository events, ObjectMapper objectMapper, Clock clock) {
     this.events = events;
     this.objectMapper = objectMapper;
+    this.clock = clock;
   }
 
   public UUID enqueueProviderDecision(
@@ -56,9 +59,9 @@ public class ProviderDecisionEventOutbox {
   public UUID enqueueSuspensionChanged(UUID providerId, boolean suspended) {
     UUID eventId = UUID.randomUUID();
     String eventType = suspended ? "ProviderSuspended" : "ProviderUnsuspended";
+    Instant now = clock.instant();
     ProviderSuspensionChangedEvent event =
-        new ProviderSuspensionChangedEvent(
-            eventId, eventType, providerId, suspended, Instant.now());
+        new ProviderSuspensionChangedEvent(eventId, eventType, providerId, suspended, now);
     try {
       events.save(
           new ProfileOutboxEvent(
@@ -66,7 +69,8 @@ public class ProviderDecisionEventOutbox {
               eventType,
               objectMapper.writeValueAsString(event),
               "doan1.events",
-              "profile.provider.suspension"));
+              "profile.provider.suspension",
+              now));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException(
           "Could not serialize the provider suspension event.", exception);
@@ -91,7 +95,8 @@ public class ProviderDecisionEventOutbox {
               eventType,
               objectMapper.writeValueAsString(event),
               "doan1.events",
-              routingKey));
+              routingKey,
+              clock.instant()));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException(
           "Could not serialize the provider decision event.", exception);

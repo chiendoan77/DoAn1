@@ -72,7 +72,7 @@ public class Review {
     this.rating = rating;
     this.comment = comment;
     this.hidden = false;
-    this.createdAt = createdAt == null ? Instant.now() : createdAt;
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {
@@ -123,15 +123,15 @@ public class Review {
     return createdAt;
   }
 
-  public void update(int rating, String comment) {
+  public void update(int rating, String comment, Instant now) {
     this.rating = rating;
     this.comment = comment;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
-  public void setHidden(boolean hidden, String hiddenReason) {
+  public void setHidden(boolean hidden, String hiddenReason, Instant now) {
     this.hidden = hidden;
     this.hiddenReason = hiddenReason;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 }

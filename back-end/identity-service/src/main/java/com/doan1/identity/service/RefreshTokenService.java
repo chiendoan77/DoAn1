@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
@@ -24,18 +25,21 @@ public class RefreshTokenService {
   private final RefreshTokenRepository refreshTokens;
   private final AccountRepository accounts;
   private final long ttlDays;
+  private final Clock clock;
   private final SecureRandom random = new SecureRandom();
 
   public RefreshTokenService(
       RefreshTokenRepository refreshTokens,
       AccountRepository accounts,
-      @Value("${security.jwt.refresh-ttl-days:30}") long ttlDays) {
+      @Value("${security.jwt.refresh-ttl-days:30}") long ttlDays,
+      Clock clock) {
     this.refreshTokens = refreshTokens;
     this.accounts = accounts;
     if (ttlDays < 1) {
       throw new IllegalArgumentException("JWT_REFRESH_TTL_DAYS must be positive.");
     }
     this.ttlDays = ttlDays;
+    this.clock = clock;
   }
 
   @Transactional
@@ -45,16 +49,17 @@ public class RefreshTokenService {
 
   @Transactional(noRollbackFor = TokenReuseException.class)
   public IssuedToken rotate(String rawToken) {
+    Instant now = clock.instant();
     RefreshToken current =
         refreshTokens
             .findByTokenHashForUpdate(hash(rawToken))
             .orElseThrow(RefreshTokenService::invalidToken);
     if (current.isRevoked()) {
-      refreshTokens.revokeActiveFamily(current.getFamilyId(), Instant.now());
+      refreshTokens.revokeActiveFamily(current.getFamilyId(), now);
       throw new TokenReuseException();
     }
-    if (!current.getExpiresAt().isAfter(Instant.now())) {
-      current.revoke();
+    if (!current.getExpiresAt().isAfter(now)) {
+      current.revoke(now);
       throw invalidToken();
     }
 
@@ -63,7 +68,7 @@ public class RefreshTokenService {
             .findById(current.getAccountId())
             .filter(item -> item.getStatus() == com.doan1.identity.enums.AccountStatus.ACTIVE)
             .orElseThrow(RefreshTokenService::invalidToken);
-    current.revoke();
+    current.revoke(now);
     return create(account.getId(), current.getFamilyId());
   }
 
@@ -73,7 +78,7 @@ public class RefreshTokenService {
     RefreshToken token = refreshTokens.findByTokenHashForUpdate(hash(rawToken)).orElse(null);
     if (token == null) return Optional.empty();
 
-    Instant now = Instant.now();
+    Instant now = clock.instant();
     boolean validSession = !token.isRevoked() && token.getExpiresAt().isAfter(now);
     refreshTokens.revokeActiveFamily(token.getFamilyId(), now);
     return validSession ? Optional.of(token.getAccountId()) : Optional.empty();
@@ -81,7 +86,7 @@ public class RefreshTokenService {
 
   @Transactional
   public void revokeAndDeleteAllForAccount(UUID accountId) {
-    refreshTokens.revokeActiveForAccount(accountId, Instant.now());
+    refreshTokens.revokeActiveForAccount(accountId, clock.instant());
     refreshTokens.deleteAllForAccount(accountId);
   }
 
@@ -89,8 +94,9 @@ public class RefreshTokenService {
     byte[] bytes = new byte[32];
     random.nextBytes(bytes);
     String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    Instant expiresAt = Instant.now().plus(Duration.ofDays(ttlDays));
-    refreshTokens.save(new RefreshToken(accountId, familyId, hash(rawToken), expiresAt));
+    Instant now = clock.instant();
+    Instant expiresAt = now.plus(Duration.ofDays(ttlDays));
+    refreshTokens.save(new RefreshToken(accountId, familyId, hash(rawToken), expiresAt, now));
     return new IssuedToken(accountId, rawToken, Math.multiplyExact(ttlDays, 24 * 60 * 60));
   }
 

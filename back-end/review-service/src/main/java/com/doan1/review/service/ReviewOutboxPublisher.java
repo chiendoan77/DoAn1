@@ -3,6 +3,7 @@ package com.doan1.review.service;
 import com.doan1.outbox.AbstractOutboxPublisher;
 import com.doan1.review.entity.ReviewOutboxEvent;
 import com.doan1.review.repository.ReviewOutboxEventRepository;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -15,8 +16,9 @@ import org.springframework.stereotype.Component;
 public class ReviewOutboxPublisher extends AbstractOutboxPublisher<ReviewOutboxEvent> {
   private final ReviewOutboxEventRepository events;
 
-  public ReviewOutboxPublisher(ReviewOutboxEventRepository events, RabbitTemplate rabbit) {
-    super(rabbit, "Review");
+  public ReviewOutboxPublisher(
+      ReviewOutboxEventRepository events, RabbitTemplate rabbit, Clock clock) {
+    super(rabbit, clock, "Review");
     this.events = events;
   }
 

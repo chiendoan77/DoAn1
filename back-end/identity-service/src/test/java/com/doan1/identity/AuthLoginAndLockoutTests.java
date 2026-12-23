@@ -45,7 +45,9 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
             "attempt_" + suffix,
             "Attempt User",
             new BCryptPasswordEncoder().encode(CORRECT_PASSWORD),
-            Role.CUSTOMER));
+            Role.CUSTOMER,
+            true,
+            java.time.Instant.now()));
     return email;
   }
 
@@ -116,7 +118,9 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
             username,
             "Lockout User",
             new BCryptPasswordEncoder().encode(correctPassword),
-            Role.CUSTOMER));
+            Role.CUSTOMER,
+            true,
+            java.time.Instant.now()));
 
     // Đăng nhập sai 5 lần
     for (int i = 0; i < 5; i++) {
@@ -150,7 +154,9 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
             "list_customer_" + customerId,
             "Customer Example",
             "secret-hash",
-            Role.CUSTOMER));
+            Role.CUSTOMER,
+            true,
+            java.time.Instant.now()));
     String providerId = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     accounts.save(
         new Account(
@@ -159,7 +165,9 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
             "list_provider_" + providerId,
             "Provider Example",
             "secret-hash",
-            Role.PROVIDER));
+            Role.PROVIDER,
+            true,
+            java.time.Instant.now()));
 
     String response =
         mockMvc
@@ -236,7 +244,9 @@ class AuthLoginAndLockoutTests extends IdentityServiceTestSupport {
                 "notification_recipient",
                 "Notification Recipient",
                 "test-hash",
-                Role.CUSTOMER));
+                Role.CUSTOMER,
+                true,
+                java.time.Instant.now()));
 
     mockMvc
         .perform(get("/internal/accounts/" + account.getId() + "/email"))

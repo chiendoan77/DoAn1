@@ -35,7 +35,8 @@ class ProviderSuspensionTests extends ProfileServiceTestSupport {
             "Hà Nội",
             "https://example.com/image.jpg",
             "Dịch vụ",
-            ProviderStatus.APPROVED));
+            ProviderStatus.APPROVED,
+            java.time.Instant.now()));
   }
 
   private ProviderProfile suspendedProfile(UUID owner) {

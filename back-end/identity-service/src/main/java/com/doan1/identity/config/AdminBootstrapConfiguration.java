@@ -3,6 +3,7 @@ package com.doan1.identity.config;
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.enums.Role;
 import com.doan1.identity.repository.AccountRepository;
+import java.time.Clock;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -17,6 +18,7 @@ public class AdminBootstrapConfiguration {
   @Bean
   CommandLineRunner bootstrapAdmin(
       AccountRepository accounts,
+      Clock clock,
       @Value("${app.bootstrap-admin.email}") String email,
       @Value("${app.bootstrap-admin.phone}") String phone,
       @Value("${app.bootstrap-admin.username}") String username,
@@ -38,7 +40,9 @@ public class AdminBootstrapConfiguration {
               username.trim(),
               fullName.trim(),
               new BCryptPasswordEncoder().encode(password),
-              Role.ADMIN));
+              Role.ADMIN,
+              true,
+              clock.instant()));
     };
   }
 }

@@ -3,7 +3,7 @@ package com.doan1.backup.service;
 import com.doan1.api.CodedResponseStatusException;
 import com.doan1.api.ErrorCode;
 import com.doan1.backup.config.BackupProperties;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,11 +34,13 @@ public class BackupCompareService {
 
   private final MysqlClient mysql;
   private final BackupLogBuffer logs;
+  private final Clock clock;
 
   public BackupCompareService(
-      BackupProperties properties, MysqlClient mysql, BackupLogBuffer logs) {
+      BackupProperties properties, MysqlClient mysql, BackupLogBuffer logs, Clock clock) {
     this.mysql = mysql;
     this.logs = logs;
+    this.clock = clock;
   }
 
   public Map<String, Object> compare(String schema, List<String> tables) {
@@ -79,7 +81,7 @@ public class BackupCompareService {
 
     Map<String, Object> response = new LinkedHashMap<>();
     response.put("schema", schema);
-    response.put("comparedAt", Instant.now().toString());
+    response.put("comparedAt", clock.instant().toString());
     response.put("tables", tableResults);
     return response;
   }

@@ -3,6 +3,7 @@ package com.doan1.booking.service;
 import com.doan1.booking.entity.BookingOutboxEvent;
 import com.doan1.booking.repository.BookingOutboxEventRepository;
 import com.doan1.outbox.AbstractOutboxPublisher;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -17,8 +18,9 @@ import org.springframework.stereotype.Component;
 public class BookingOutboxPublisher extends AbstractOutboxPublisher<BookingOutboxEvent> {
   private final BookingOutboxEventRepository events;
 
-  public BookingOutboxPublisher(BookingOutboxEventRepository events, RabbitTemplate rabbit) {
-    super(rabbit, "Booking");
+  public BookingOutboxPublisher(
+      BookingOutboxEventRepository events, RabbitTemplate rabbit, Clock clock) {
+    super(rabbit, clock, "Booking");
     this.events = events;
   }
 

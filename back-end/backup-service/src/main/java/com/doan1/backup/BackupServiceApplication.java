@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @EnableScheduling
 @EnableConfigurationProperties(BackupProperties.class)
+@org.springframework.context.annotation.Import(com.doan1.time.ClockConfiguration.class)
 public class BackupServiceApplication {
   public static void main(String[] args) {
     SpringApplication.run(BackupServiceApplication.class, args);

@@ -53,7 +53,8 @@ public class OutboxEvent {
       String eventType,
       String payload,
       String exchangeName,
-      String routingKey) {
+      String routingKey,
+      Instant createdAt) {
     this.id = id;
     this.aggregateId = aggregateId;
     this.eventType = eventType;
@@ -61,7 +62,7 @@ public class OutboxEvent {
     this.exchangeName = exchangeName;
     this.routingKey = routingKey;
     this.status = OutboxStatus.PENDING;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

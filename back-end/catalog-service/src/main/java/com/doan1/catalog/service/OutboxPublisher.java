@@ -4,6 +4,7 @@ import com.doan1.catalog.entity.OutboxEvent;
 import com.doan1.catalog.enums.OutboxStatus;
 import com.doan1.catalog.repository.OutboxEventRepository;
 import com.doan1.outbox.AbstractOutboxPublisher;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -18,8 +19,9 @@ import org.springframework.stereotype.Component;
 public class OutboxPublisher extends AbstractOutboxPublisher<OutboxEvent> {
   private final OutboxEventRepository outbox;
 
-  public OutboxPublisher(OutboxEventRepository outbox, RabbitTemplate rabbitTemplate) {
-    super(rabbitTemplate, "Catalog");
+  public OutboxPublisher(
+      OutboxEventRepository outbox, RabbitTemplate rabbitTemplate, Clock clock) {
+    super(rabbitTemplate, clock, "Catalog");
     this.outbox = outbox;
   }
 

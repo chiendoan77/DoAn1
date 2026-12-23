@@ -16,6 +16,7 @@ import com.doan1.backup.service.BackupService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRoleInterceptor;
 import java.security.KeyPairGenerator;
+import java.time.Clock;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 class BackupControllerTests {
   private final BackupService backups = mock(BackupService.class);
   private final JwtPrincipalService principals = mock(JwtPrincipalService.class);
-  private final BackupLogBuffer logs = new BackupLogBuffer();
+  private final BackupLogBuffer logs = new BackupLogBuffer(Clock.systemUTC());
   private MockMvc mockMvc;
 
   @BeforeEach
@@ -155,7 +156,7 @@ class BackupControllerTests {
 
   @Test
   void doesNotRegisterRemovedRestoreRoutes() throws Exception {
-    MockMvc unadvised = standaloneSetup(new BackupController(backups, principals)).build();
+    MockMvc unadvised = standaloneSetup(new BackupController(backups, principals, logs)).build();
     unadvised
         .perform(
             post("/api/admin/backups/restore/" + "preview")

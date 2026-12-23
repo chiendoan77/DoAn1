@@ -1,13 +1,14 @@
 package com.doan1.gateway.security;
 
 import java.net.InetSocketAddress;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -34,8 +35,9 @@ public class AuthRateLimitFilter implements GlobalFilter, Ordered {
   private final LongSupplier epochSeconds;
   private final AtomicLong lastSweep;
 
-  public AuthRateLimitFilter() {
-    this(() -> Instant.now().getEpochSecond());
+  @Autowired
+  public AuthRateLimitFilter(Clock clock) {
+    this(() -> clock.instant().getEpochSecond());
   }
 
   AuthRateLimitFilter(LongSupplier epochSeconds) {

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.enums.Role;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,9 @@ class RefreshTokenTests extends IdentityServiceTestSupport {
             "admin_" + identity,
             "Admin",
             new BCryptPasswordEncoder().encode(password),
-            Role.ADMIN));
+            Role.ADMIN,
+            true,
+            Instant.now()));
     String otherAdminIdentity = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     Account otherAdmin =
         accounts.save(
@@ -51,7 +54,9 @@ class RefreshTokenTests extends IdentityServiceTestSupport {
                 "admin_" + otherAdminIdentity,
                 "Other Admin",
                 "unused-hash",
-                Role.ADMIN));
+                Role.ADMIN,
+                true,
+                Instant.now()));
 
     String firstLogin =
         mockMvc
@@ -108,7 +113,9 @@ class RefreshTokenTests extends IdentityServiceTestSupport {
                 "customer_" + identity,
                 "Customer",
                 new BCryptPasswordEncoder().encode(password),
-                Role.CUSTOMER));
+                Role.CUSTOMER,
+                true,
+                Instant.now()));
     String login =
         mockMvc
             .perform(
@@ -150,7 +157,9 @@ class RefreshTokenTests extends IdentityServiceTestSupport {
                 "admin_" + identity,
                 "Admin",
                 "unused-hash",
-                Role.ADMIN));
+                Role.ADMIN,
+                true,
+                Instant.now()));
     String unknownToken = Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[32]);
 
     mockMvc
@@ -172,7 +181,9 @@ class RefreshTokenTests extends IdentityServiceTestSupport {
             "rotation_user",
             "Rotation",
             new BCryptPasswordEncoder().encode("StrongPass123"),
-            Role.CUSTOMER));
+            Role.CUSTOMER,
+            true,
+            Instant.now()));
 
     String login =
         mockMvc

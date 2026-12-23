@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
@@ -43,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
   private final PasswordResetEmailSender resetEmail;
   private final EmailVerificationEmailSender emailVerificationEmail;
   private final LoginAttemptService loginAttempts;
+  private final Clock clock;
 
   public AuthServiceImpl(
       AccountRepository accounts,
@@ -51,7 +53,8 @@ public class AuthServiceImpl implements AuthService {
       com.doan1.identity.repository.PasswordResetTokenRepository resetTokens,
       PasswordResetEmailSender resetEmail,
       EmailVerificationEmailSender emailVerificationEmail,
-      LoginAttemptService loginAttempts) {
+      LoginAttemptService loginAttempts,
+      Clock clock) {
     this.accounts = accounts;
     this.tokens = tokens;
     this.refreshTokens = refreshTokens;
@@ -59,6 +62,7 @@ public class AuthServiceImpl implements AuthService {
     this.resetEmail = resetEmail;
     this.emailVerificationEmail = emailVerificationEmail;
     this.loginAttempts = loginAttempts;
+    this.clock = clock;
   }
 
   @Override
@@ -86,9 +90,10 @@ public class AuthServiceImpl implements AuthService {
                 request.fullName().trim(),
                 passwordEncoder.encode(request.password()),
                 role,
-                false));
+                false,
+                clock.instant()));
     String code = newEmailVerificationCode();
-    Instant now = Instant.now();
+    Instant now = clock.instant();
     account.issueEmailVerificationCode(
         passwordEncoder.encode(code), now.plus(EMAIL_VERIFICATION_TTL), now);
     try {
@@ -114,7 +119,7 @@ public class AuthServiceImpl implements AuthService {
       return true;
     }
 
-    Instant now = Instant.now();
+    Instant now = clock.instant();
     if (account.getEmailVerificationCodeHash() == null
         || account.getEmailVerificationExpiresAt() == null
         || !now.isBefore(account.getEmailVerificationExpiresAt())) {
@@ -141,13 +146,13 @@ public class AuthServiceImpl implements AuthService {
     if (account != null
         && !account.isEmailVerified()
         && (account.getEmailVerificationSentAt() == null
-            || !Instant.now()
+            || !clock.instant()
                 .isBefore(
                     account.getEmailVerificationSentAt().plus(EMAIL_VERIFICATION_RESEND_DELAY)))) {
       String code = newEmailVerificationCode();
       try {
         emailVerificationEmail.send(account.getEmail(), account.getFullName(), code);
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         account.issueEmailVerificationCode(
             passwordEncoder.encode(code), now.plus(EMAIL_VERIFICATION_TTL), now);
       } catch (RuntimeException exception) {
@@ -173,7 +178,7 @@ public class AuthServiceImpl implements AuthService {
           HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
     }
 
-    if (account.isTemporarilyLocked()) {
+    if (account.isTemporarilyLocked(clock.instant())) {
       throw new CodedResponseStatusException(
           HttpStatus.TOO_MANY_REQUESTS,
           "Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau.",
@@ -269,10 +274,12 @@ public class AuthServiceImpl implements AuthService {
 
     String rawToken = UUID.randomUUID().toString().replace("-", "");
     String tokenHash = hashToken(rawToken);
-    java.time.Instant expiresAt = java.time.Instant.now().plus(java.time.Duration.ofHours(1));
+    Instant now = clock.instant();
+    Instant expiresAt = now.plus(java.time.Duration.ofHours(1));
 
     resetTokens.save(
-        new com.doan1.identity.entity.PasswordResetToken(account.getId(), tokenHash, expiresAt));
+        new com.doan1.identity.entity.PasswordResetToken(
+            account.getId(), tokenHash, expiresAt, now));
     try {
       resetEmail.send(account.getEmail(), account.getFullName(), rawToken);
     } catch (RuntimeException exception) {
@@ -296,7 +303,7 @@ public class AuthServiceImpl implements AuthService {
                         HttpStatus.BAD_REQUEST,
                         "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
 
-    if (resetToken.isUsed() || resetToken.getExpiresAt().isBefore(java.time.Instant.now())) {
+    if (resetToken.isUsed() || resetToken.getExpiresAt().isBefore(clock.instant())) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
     }

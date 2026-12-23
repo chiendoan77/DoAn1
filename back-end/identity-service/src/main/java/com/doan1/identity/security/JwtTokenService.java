@@ -9,6 +9,7 @@ import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
@@ -22,18 +23,21 @@ public class JwtTokenService {
   private final PrivateKey signingKey;
   private final PublicKey verificationKey;
   private final long ttlSeconds;
+  private final Clock clock;
 
   public JwtTokenService(
       @Value("${security.jwt.private-key-base64}") String privateKey,
       @Value("${security.jwt.public-key-base64}") String publicKey,
-      @Value("${security.jwt.ttl-seconds:3600}") long ttlSeconds) {
+      @Value("${security.jwt.ttl-seconds:3600}") long ttlSeconds,
+      Clock clock) {
     this.signingKey = RsaJwtKeyLoader.privateKey(privateKey);
     this.verificationKey = RsaJwtKeyLoader.publicKey(publicKey);
     this.ttlSeconds = ttlSeconds;
+    this.clock = clock;
   }
 
   public String issue(Account account) {
-    Instant now = Instant.now();
+    Instant now = clock.instant();
     return Jwts.builder()
         .subject(account.getId().toString())
         .issuer("doan1-identity")

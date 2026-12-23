@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-23 — Tiêm Clock thay cho Instant.now() (chưa có CI)
+
+- **Clock bean:** `com.doan1.time.ClockConfiguration` (common) cung cấp `Clock.systemUTC()`. Mỗi `@SpringBootApplication` của service import cấu hình này.
+- **Quy ước:** service nhận `Clock` qua constructor và gọi `clock.instant()`. Entity không đọc đồng hồ; thời điểm được truyền vào constructor hoặc method như tham số `Instant`.
+- **Phạm vi:** Outbox base class và các publisher (Profile, Catalog, Booking, Review); Identity (`Account`, `RefreshToken`, `PasswordResetToken`, `AccountStatusHistory`, `LoginAttemptService`, `JwtTokenService`, `AdminBootstrapConfiguration`); Profile (entity và service); Catalog (entity và service); Booking; Review; Notification; Backup (`BackupLogBuffer`, `BackupStateStore`, `BackupCompareService`, `BackupService`, `FullBackupService`, `BinlogArchiveService`); API Gateway (`AuthRateLimitFilter`).
+- **Giữ nguyên có chủ ý:** `System.nanoTime()` trong `BackupCompareService` dùng để tính timeout đơn điệu, không phải thời điểm wall-clock nên `Clock` không thay thế được. `JwtTestKeys` trong common vẫn dùng `Instant.now()` vì là helper test.
+- **Test:** các test đã cập nhật theo constructor mới. Không có test mới cho hành vi thời gian.
+- **Xác minh:** chưa biên dịch và chưa chạy test đầy đủ. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`. Kiểm tra cục bộ: không còn `Instant.now()` trong `src/main` ngoài `JwtTestKeys`; không dòng thêm nào vượt 100 ký tự; `javac` không báo lỗi cú pháp trên các file đã đổi. Spotless (google-java-format) chưa được chạy, nên định dạng cần CI xác nhận.
+- **Trạng thái:** nhánh `refactor/inject-clock` chưa có PR nên Backend CI chưa chạy.
+
 ## 2026-12-22 — Xác minh CI, test endpoint nội bộ và sửa converter Notification
 
 - **Xác minh bằng CI:** Backend CI thành công trên `100bdfe`, `27c098f` và `2afba01`, gồm spotless. Frontend CI thành công trên `20c7df2`. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số test lấy từ log CI.

@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import com.doan1.notification.entity.Notification;
 import com.doan1.notification.repository.NotificationRepository;
 import com.doan1.notification.service.NotificationService;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,8 @@ class NotificationChannelTests {
     when(disabledChannel.isEnabled()).thenReturn(false);
 
     NotificationService service =
-        new NotificationService(repository, List.of(enabledChannel, disabledChannel));
+        new NotificationService(
+            repository, List.of(enabledChannel, disabledChannel), Clock.systemUTC());
 
     UUID eventId = UUID.randomUUID();
     UUID recipientId = UUID.randomUUID();
@@ -53,7 +55,8 @@ class NotificationChannelTests {
     NotificationRepository repository = mock(NotificationRepository.class);
     NotificationChannel enabledChannel = mock(NotificationChannel.class);
     when(enabledChannel.isEnabled()).thenReturn(true);
-    NotificationService service = new NotificationService(repository, List.of(enabledChannel));
+    NotificationService service =
+        new NotificationService(repository, List.of(enabledChannel), Clock.systemUTC());
     UUID eventId = UUID.randomUUID();
     UUID recipientId = UUID.randomUUID();
     when(repository.existsByEventId(eventId)).thenReturn(false);
@@ -84,7 +87,8 @@ class NotificationChannelTests {
     doThrow(new IllegalStateException("delivery failed"))
         .when(failingChannel)
         .send(any(), any(), any(), any());
-    NotificationService service = new NotificationService(repository, List.of(failingChannel));
+    NotificationService service =
+        new NotificationService(repository, List.of(failingChannel), Clock.systemUTC());
     UUID eventId = UUID.randomUUID();
 
     when(repository.existsByEventId(eventId)).thenReturn(false);

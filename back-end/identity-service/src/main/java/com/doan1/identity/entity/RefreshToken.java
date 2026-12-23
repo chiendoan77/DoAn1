@@ -32,13 +32,14 @@ public class RefreshToken {
 
   protected RefreshToken() {}
 
-  public RefreshToken(UUID accountId, UUID familyId, String tokenHash, Instant expiresAt) {
+  public RefreshToken(
+      UUID accountId, UUID familyId, String tokenHash, Instant expiresAt, Instant createdAt) {
     this.id = UUID.randomUUID();
     this.accountId = accountId;
     this.familyId = familyId;
     this.tokenHash = tokenHash;
     this.expiresAt = expiresAt;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getAccountId() {
@@ -61,7 +62,7 @@ public class RefreshToken {
     return revokedAt != null;
   }
 
-  public void revoke() {
-    this.revokedAt = Instant.now();
+  public void revoke(Instant revokedAt) {
+    this.revokedAt = revokedAt;
   }
 }

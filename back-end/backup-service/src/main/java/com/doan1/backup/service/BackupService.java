@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -77,6 +78,7 @@ public class BackupService {
   private final Path lockFile;
   private final BackupLogBuffer logs;
   private final BackupCompareService compare;
+  private final Clock clock;
 
   public BackupService(
       BackupProperties properties,
@@ -86,7 +88,8 @@ public class BackupService {
       ObjectMapper objectMapper,
       @Qualifier("backupExecutor") ExecutorService backupExecutor,
       BackupLogBuffer logs,
-      BackupCompareService compare) {
+      BackupCompareService compare,
+      Clock clock) {
     this.properties = properties;
     this.stateStore = stateStore;
     this.mysql = mysql;
@@ -95,11 +98,12 @@ public class BackupService {
     this.backupExecutor = backupExecutor;
     this.logs = logs;
     this.compare = compare;
+    this.clock = clock;
     this.stateOperations = new BackupStateOperations(stateStore);
     this.fullBackups =
-        new FullBackupService(stateStore, mysql, r2, objectMapper, stateOperations, logs);
+        new FullBackupService(stateStore, mysql, r2, objectMapper, stateOperations, logs, clock);
     this.binlogs =
-        new BinlogArchiveService(stateStore, mysql, r2, objectMapper, stateOperations, logs);
+        new BinlogArchiveService(stateStore, mysql, r2, objectMapper, stateOperations, logs, clock);
     this.restores =
         new BackupRestoreService(
             properties, stateStore, mysql, r2, objectMapper, binlogs, stateOperations);
@@ -283,7 +287,7 @@ public class BackupService {
               "operationPhase",
               "QUEUED",
               "operationStartedAt",
-              Instant.now().toString(),
+              clock.instant().toString(),
               "operationError",
               null));
       audit(actor, action, "started", Map.of("jobId", jobId));
@@ -307,7 +311,7 @@ public class BackupService {
               "operationPhase",
               "COMPLETE",
               "operationCompletedAt",
-              Instant.now().toString(),
+              clock.instant().toString(),
               "operationResult",
               result,
               "operationError",
@@ -320,7 +324,7 @@ public class BackupService {
             fields(
                 "operationStatus", "FAILED",
                 "operationPhase", "FAILED",
-                "operationCompletedAt", Instant.now().toString(),
+                "operationCompletedAt", clock.instant().toString(),
                 "operationError",
                     "Thao tác thất bại. Kiểm tra log backup-service để biết chi tiết."));
       } catch (RuntimeException statusFailure) {
@@ -377,7 +381,7 @@ public class BackupService {
   }
 
   private Map<String, Object> performDrill(String requestedBackupId) {
-    Instant startedAt = Instant.now();
+    Instant startedAt = clock.instant();
     String drillId = UUID.randomUUID().toString();
     List<Map<String, Object>> steps = new ArrayList<>();
     String backupFile = null;
@@ -459,7 +463,7 @@ public class BackupService {
           "Diễn tập restore thất bại: " + failureReason);
     }
 
-    Instant finishedAt = Instant.now();
+    Instant finishedAt = clock.instant();
     Map<String, Object> result = new LinkedHashMap<>();
     result.put("drillId", drillId);
     result.put("status", status);

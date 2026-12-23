@@ -4,6 +4,7 @@ import com.doan1.outbox.AbstractOutboxPublisher;
 import com.doan1.profile.entity.ProfileOutboxEvent;
 import com.doan1.profile.enums.ProfileOutboxStatus;
 import com.doan1.profile.repository.ProfileOutboxEventRepository;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -19,8 +20,8 @@ public class ProfileOutboxPublisher extends AbstractOutboxPublisher<ProfileOutbo
   private final ProfileOutboxEventRepository events;
 
   public ProfileOutboxPublisher(
-      ProfileOutboxEventRepository events, RabbitTemplate rabbitTemplate) {
-    super(rabbitTemplate, "Profile");
+      ProfileOutboxEventRepository events, RabbitTemplate rabbitTemplate, Clock clock) {
+    super(rabbitTemplate, clock, "Profile");
     this.events = events;
   }
 
