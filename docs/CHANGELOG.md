@@ -1,14 +1,14 @@
 # Changelog
 
-## 2026-12-23 — Tiêm Clock thay cho Instant.now() (chưa có CI)
+## 2026-12-23 — Tiêm Clock thay cho Instant.now()
 
 - **Clock bean:** `com.doan1.time.ClockConfiguration` (common) cung cấp `Clock.systemUTC()`. Mỗi `@SpringBootApplication` của service import cấu hình này.
 - **Quy ước:** service nhận `Clock` qua constructor và gọi `clock.instant()`. Entity không đọc đồng hồ; thời điểm được truyền vào constructor hoặc method như tham số `Instant`.
 - **Phạm vi:** Outbox base class và các publisher (Profile, Catalog, Booking, Review); Identity (`Account`, `RefreshToken`, `PasswordResetToken`, `AccountStatusHistory`, `LoginAttemptService`, `JwtTokenService`, `AdminBootstrapConfiguration`); Profile (entity và service); Catalog (entity và service); Booking; Review; Notification; Backup (`BackupLogBuffer`, `BackupStateStore`, `BackupCompareService`, `BackupService`, `FullBackupService`, `BinlogArchiveService`); API Gateway (`AuthRateLimitFilter`).
 - **Giữ nguyên có chủ ý:** `System.nanoTime()` trong `BackupCompareService` dùng để tính timeout đơn điệu, không phải thời điểm wall-clock nên `Clock` không thay thế được. `JwtTestKeys` trong common vẫn dùng `Instant.now()` vì là helper test.
 - **Test:** các test đã cập nhật theo constructor mới. Không có test mới cho hành vi thời gian.
-- **Xác minh:** chưa biên dịch và chưa chạy test đầy đủ. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`. Kiểm tra cục bộ: không còn `Instant.now()` trong `src/main` ngoài `JwtTestKeys`; không dòng thêm nào vượt 100 ký tự; `javac` không báo lỗi cú pháp trên các file đã đổi. Spotless (google-java-format) chưa được chạy, nên định dạng cần CI xác nhận.
-- **Trạng thái:** nhánh `refactor/inject-clock` chưa có PR nên Backend CI chưa chạy.
+- **Xác minh bằng CI:** Backend CI pass trên commit `37e8877` (run 51273525401): compile, toàn bộ test và `spotless:check` ở cả 9 module. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số liệu dựa trên log CI. Ba lỗi CI bắt được sau khi commit đầu (thứ tự import `Clock`, một constructor `ProviderProfile` còn gọi thiếu tham số, chữ ký `OutboxPublisher`) đã được sửa.
+- **PR:** [#38](https://github.com/chiendoan77/DoAn1/pull/38) (draft) từ `refactor/inject-clock` vào `main`.
 
 ## 2026-12-22 — Xác minh CI, test endpoint nội bộ và sửa converter Notification
 
