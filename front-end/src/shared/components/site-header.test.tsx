@@ -27,7 +27,7 @@ vi.mock("@/shared/state/session", () => ({
   useSession: mocks.useSession,
 }));
 
-vi.mock("@/shared/hooks/use-categories", () => ({
+vi.mock("@/shared/view-model/use-categories", () => ({
   useCategories: () => ({
     categories: [
       { id: "home-care", name: "Chăm sóc nhà cửa", icon: "sparkles" },

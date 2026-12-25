@@ -1,0 +1,109 @@
+@reference "../../../app/globals.css";
+
+.pageRoot {
+  @apply min-h-screen bg-bg;
+}
+
+.sectionBlock {
+  @apply mx-auto max-w-[1328px] px-4 py-8 sm:px-6 sm:py-10;
+}
+
+.supportingText {
+  @apply mt-6 text-xs font-bold uppercase tracking-[0.18em] text-brand-500;
+}
+
+.pageTitle {
+  @apply mt-2 text-3xl font-semibold text-brand-700;
+}
+
+.supportingTextPrimary {
+  @apply mt-2 text-sm text-muted;
+}
+
+.supportingTextSecondary {
+  @apply mt-6 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
+}
+
+.sectionBlockPrimary {
+  @apply min-w-0 rounded-lg shadow-md border border-border bg-surface p-5 sm:p-7;
+}
+
+.workspace {
+  @apply mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)];
+}
+
+.sectionTitle {
+  @apply text-lg font-semibold text-brand-700;
+}
+
+.form {
+  @apply mt-6 grid gap-5 sm:grid-cols-2;
+}
+
+.fieldLabel {
+  @apply text-sm font-medium text-text-secondary;
+}
+
+.selectInput {
+  @apply mt-2 w-full rounded-md border border-border bg-surface px-4 py-3;
+}
+
+.fieldLabelPrimary {
+  @apply text-sm font-medium text-text-secondary sm:col-span-2;
+}
+
+.textArea {
+  @apply w-full resize-y rounded-md border border-border bg-surface px-4 py-3;
+}
+
+.container {
+  @apply flex flex-wrap gap-3 sm:col-span-2;
+}
+
+.sectionBlockSecondary {
+  @apply min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto;
+}
+
+.sectionTitlePrimary {
+  @apply text-xl font-semibold text-brand-700;
+}
+
+.supportingTextTertiary {
+  @apply mt-5 text-sm text-muted;
+}
+
+.supportingTextCompact {
+  @apply mt-5 rounded-lg shadow-md border border-dashed border-border-strong bg-surface p-7 text-center text-sm text-muted;
+}
+
+.containerPrimary {
+  @apply mt-5 space-y-4;
+}
+
+.card {
+  @apply rounded-lg shadow-md border border-border bg-surface p-5 sm:p-6;
+}
+
+.containerSecondary {
+  @apply flex flex-col justify-between gap-3 sm:flex-row;
+}
+
+.supportingTextMuted {
+  @apply text-xs font-semibold uppercase tracking-wide text-brand-500;
+}
+
+.cardTitle {
+  @apply mt-1 text-lg font-semibold text-brand-700;
+}
+
+.supportingTextWide {
+  @apply mt-2 text-sm font-semibold text-brand-600;
+}
+
+.supportingTextNarrow {
+  @apply mt-3 rounded-xl bg-danger-bg p-3 text-sm text-danger;
+}
+
+.containerTertiary {
+  @apply mt-4 flex flex-wrap gap-2;
+}

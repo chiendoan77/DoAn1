@@ -6,6 +6,38 @@ test('anonymous visitors are redirected from Admin pages to login', async ({ pag
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Faccounts/)
 })
 
+test('guest filters providers on mobile and keeps the service link when signing in', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/session', route => route.fulfill({ json: { hasSession: false } }))
+  await page.route('**/api/backend/services/**', route => {
+    const query = new URL(route.request().url()).searchParams
+    const matched = query.get('q') === 'Hà Nội' && query.get('minRating') === '4.5'
+    const content = matched ? [{
+      id: 'provider-2', fullName: 'An Trần', categoryIds: ['cleaning'], rating: 4.9,
+      reviewCount: 17, address: 'Hà Nội', description: 'Vệ sinh nhà ở', imageUrl: null,
+    }] : []
+    return route.fulfill({ json: { content, totalPages: 1, totalElements: content.length, size: 12, number: 0 } })
+  })
+
+  await page.goto('/')
+  await page.getByRole('link', { name: /^Dọn dẹp nhà:/ }).click()
+  await page.getByRole('searchbox', { name: 'Tìm nhà cung cấp' }).fill('  Hà Nội  ')
+  await page.getByLabel('Đánh giá tối thiểu').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Từ 4,5 sao' }).click()
+  await page.getByRole('button', { name: 'Tìm kiếm' }).click()
+  await page.getByRole('button', { name: /An Trần/ }).click()
+  const prompt = page.getByRole('dialog', { name: 'Đăng nhập để đặt lịch' })
+  await prompt.getByRole('link', { name: 'Đăng nhập' }).click()
+  await expect(page).toHaveURL(/\/login\?next=%2Fservices%2Fcleaning/)
+  await page.getByRole('button', { name: 'Hiện mật khẩu' }).click()
+  await expect(page.locator('#password')).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: 'Ẩn mật khẩu' }).click()
+  await expect(page.locator('#password')).toHaveAttribute('type', 'password')
+  expect(errors).toEqual([])
+})
+
 test('customer selects a provider package and submits a booking', async ({ page }) => {
   let bookingBody: Record<string, unknown> | undefined
   await page.route('**/*', async (route) => {
@@ -35,12 +67,12 @@ test('customer selects a provider package and submits a booking', async ({ page 
   await expect.poll(async () => {
     const grid = providerCard.locator('..')
     return grid.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length)
-  }).toBe(5)
+  }).toBe(2)
   await providerCard.click()
   await page.setViewportSize({ width: 375, height: 480 })
   const bookingDialog = page.getByRole('dialog', { name: 'Đặt lịch dịch vụ' })
   await expect(bookingDialog).toBeVisible()
-  expect(await bookingDialog.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThanOrEqual(464)
+  expect(await bookingDialog.evaluate((element) => element.getBoundingClientRect().height)).toBe(480)
   const bookingContent = bookingDialog.locator('div.min-h-0.overflow-y-auto')
   expect(await bookingContent.evaluate((element) => getComputedStyle(element).overflowY)).toBe('auto')
   expect(await bookingContent.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
@@ -48,11 +80,56 @@ test('customer selects a provider package and submits a booking', async ({ page 
   await packageOption.click()
   await expect(packageOption).toHaveAttribute('aria-pressed', 'true')
   // The booking form reads its time as Vietnam time (see shared/lib/booking-time), not the runner's zone.
-  await page.getByLabel('Thời gian hẹn').fill(vietnamInputValue(new Date(Date.now() + 2 * 60 * 60 * 1000)))
+  const appointment = page.getByLabel('Thời gian hẹn')
+  const value = vietnamInputValue(new Date(Date.now() + 2 * 60 * 60 * 1000))
+  await appointment.fill(value)
+  await page.getByText('Chỉnh giờ bằng đồng hồ').click()
+  await bookingDialog.getByRole('button', { name: 'PM', exact: true }).click()
+  expect(Number((await appointment.inputValue()).slice(11, 13))).toBeGreaterThanOrEqual(12)
+  await bookingDialog.getByRole('button', { name: 'AM', exact: true }).click()
+  expect(Number((await appointment.inputValue()).slice(11, 13))).toBeLessThan(12)
+  const face = bookingDialog.locator('[data-pm]')
+  await face.scrollIntoViewIfNeeded()
+  const box = (await face.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + 16)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 16, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  expect((await appointment.inputValue()).slice(11, 13)).toBe('03')
+  await bookingDialog.getByRole('button', { name: 'Chỉnh phút' }).click()
+  await face.click({ position: { x: 86, y: 150 } })
+  expect(await appointment.inputValue()).toBe(value.slice(0, 11) + '03:30')
+  await appointment.fill(value)
   await page.getByLabel('Địa chỉ thực hiện').fill('12 Lê Lợi, Hà Nội')
   await page.getByLabel('Mô tả công việc').fill('Dọn dẹp căn hộ hai phòng ngủ')
   await page.getByRole('button', { name: 'Tiếp tục' }).click()
   await page.getByRole('button', { name: 'Gửi yêu cầu' }).click()
   await expect(page.getByRole('dialog', { name: /Đặt lịch dịch vụ/ })).toHaveCount(0)
   expect(bookingBody).toMatchObject({ packageId: 'package-1', address: '12 Lê Lợi, Hà Nội' })
+})
+
+
+test('home grid, dark mode and left navigation adapt to the viewport', async ({ page }) => {
+  await page.route('**/api/session', route => route.fulfill({ json: { hasSession: false } }))
+  await page.goto('/')
+  const cards = page.locator('#services a')
+  await expect(cards.first()).toBeVisible()
+  for (const [width, columns] of [[1440, 4], [768, 3], [375, 2]]) {
+    await page.setViewportSize({ width, height: 860 })
+    await expect.poll(() => cards.first().evaluate(card =>
+      getComputedStyle(card.parentElement!).gridTemplateColumns.split(' ').length
+    )).toBe(columns)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+  const menu = page.locator('#mobile-navigation')
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion })
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+    await page.getByRole('button', { name: 'Mở menu' }).click()
+    await expect(menu).toBeVisible()
+    // The drawer can be visible before its first animation frame finishes.
+    await expect.poll(() => menu.evaluate(element => element.getBoundingClientRect().left)).toBe(0)
+    await menu.getByRole('button', { name: 'Đóng điều hướng' }).click()
+    await expect(menu).toBeHidden()
+  }
 })

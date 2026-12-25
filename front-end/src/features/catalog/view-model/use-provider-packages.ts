@@ -1,0 +1,163 @@
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ApiRequestError, OwnProviderProfile, ServiceCategory, ServicePackage } from "@/lib/api";
+import { useToast } from "@/shared/ui/toast";
+import { getCurrentAccount } from "@/shared/model/session";
+import { getProviderProfile } from "@/shared/model/profiles";
+import { getCategories } from "@/shared/model/categories";
+import {
+  type PackageForm,
+  listMyPackages,
+  savePackage,
+  submitPackage,
+  archivePackageRequest,
+} from "../model/provider-packages";
+
+const emptyForm: PackageForm = {
+  categoryId: "",
+  name: "",
+  description: "",
+  price: "",
+  durationMinutes: "",
+};
+
+export function useProviderPackagesViewModel() {
+  const router = useRouter();
+  const toast = useToast();
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [packages, setPackages] = useState<ServicePackage[]>([]);
+  const [providerProfile, setProviderProfile] = useState<OwnProviderProfile | null>(null);
+  const [accountPhone, setAccountPhone] = useState("");
+  const [editing, setEditing] = useState<ServicePackage | null>(null);
+  const [form, setForm] = useState<PackageForm>(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [archivePackage, setArchivePackage] = useState<ServicePackage | null>(null);
+  const [archiving, setArchiving] = useState(false);
+
+  const load = useCallback(async () => {
+    setError("");
+    try {
+      const account = await getCurrentAccount();
+      if (account.role !== "PROVIDER") {
+        router.replace(account.role === "CUSTOMER" ? "/account" : "/admin/providers");
+        return;
+      }
+      setAccountPhone(account.phoneNumber);
+      const [categoryList, result, profile] = await Promise.all([
+        getCategories(),
+        listMyPackages(),
+        getProviderProfile().catch((cause) => {
+          if (cause instanceof ApiRequestError && cause.status === 404) {
+            return null;
+          }
+          throw cause;
+        }),
+      ]);
+      setCategories(categoryList);
+      setPackages(result.content);
+      setProviderProfile(profile);
+      setForm((current) => current.categoryId || !categoryList.length
+        ? current
+        : { ...current, categoryId: categoryList[0].id });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không tải được gói dịch vụ.");
+      if (cause instanceof ApiRequestError && cause.status === 401) {
+        router.replace("/login?next=/provider-dashboard/packages");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  const providerPhone = providerProfile?.phoneNumber?.trim() || accountPhone.trim();
+
+  function startEdit(servicePackage: ServicePackage) {
+    setEditing(servicePackage);
+    setForm({
+      categoryId: servicePackage.categoryId,
+      name: servicePackage.name,
+      description: servicePackage.description,
+      price: String(servicePackage.price),
+      durationMinutes: String(servicePackage.durationMinutes),
+    });
+  }
+
+  function resetForm() {
+    setEditing(null);
+    setForm({ ...emptyForm, categoryId: categories[0]?.id ?? "" });
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (!providerProfile || !providerPhone) {
+      setError("Không tìm thấy số điện thoại trong hồ sơ hoặc tài khoản nhà cung cấp.");
+      return;
+    }
+    if ((!editing || editing.status === "APPROVED") && providerProfile.status !== "APPROVED") {
+      setError("Hồ sơ nhà cung cấp cần được Admin duyệt trước khi tạo hoặc cập nhật gói.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await savePackage(form, providerPhone, editing);
+      resetForm();
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không lưu được gói dịch vụ.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function submitForApproval(servicePackage: ServicePackage) {
+    setError("");
+    try {
+      await submitPackage(servicePackage);
+      toast.success("Đã gửi gói để Admin duyệt.");
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không gửi duyệt được gói dịch vụ.");
+    }
+  }
+
+  async function archive(servicePackage: ServicePackage) {
+    setArchiving(true);
+    setError("");
+    try {
+      await archivePackageRequest(servicePackage);
+      toast.success("Đã ngừng hoạt động gói.");
+      setArchivePackage(null);
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không ngừng hoạt động được gói dịch vụ.");
+    } finally {
+      setArchiving(false);
+    }
+  }
+
+  return {
+    categories,
+    packages,
+    providerProfile,
+    editing,
+    form,
+    setForm,
+    loading,
+    saving,
+    error,
+    archivePackage,
+    setArchivePackage,
+    archiving,
+    providerPhone,
+    startEdit,
+    resetForm,
+    save,
+    submitForApproval,
+    archive,
+  };
+}

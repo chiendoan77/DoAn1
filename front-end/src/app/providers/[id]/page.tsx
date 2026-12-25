@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ProviderDetailPage } from "@/features/provider/provider-detail-page";
+import { ProviderDetailPage } from "@/features/provider/view/provider-detail-page";
 
 type Props = { params: Promise<{ id: string }> };
 

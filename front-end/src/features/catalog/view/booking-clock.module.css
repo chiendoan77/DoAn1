@@ -1,0 +1,24 @@
+.clock { margin-top: -10px; }
+.clock summary { display: flex; align-items: center; gap: 6px; color: var(--color-brand-600); font-size: 14px; font-weight: 600; }
+.panel { display: flex; margin-top: 12px; align-items: center; justify-content: space-evenly; flex-wrap: wrap; gap: 8px; }
+.face {
+  width: 172px;
+  height: 172px;
+  background: rgb(253 234 199);
+  color: rgb(60 36 22);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: background .2s;
+}
+.face[data-pm=true] { background: rgb(42 49 75); color: white; }
+.face:active { cursor: grabbing; }
+.face span { position: absolute; font-size: 13px; font-weight: 600; }
+.face i { position: absolute; bottom: 50%; height: 54px; width: 3px; transform-origin: center bottom; background: currentColor; border-radius: 8px; }
+.face::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.panel button { width: 44px; height: 42px; border-radius: 8px; background: var(--color-surface-muted); font-weight: 600; }
+.panel button[aria-pressed=true] { background: var(--action); color: white; }

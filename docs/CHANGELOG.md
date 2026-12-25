@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-26 — Giao diện NhàTốt
+
+- Áp dụng Be Vietnam Pro, minh họa lưu cục bộ, màu nâu be và chế độ tối theo thiết bị cho tám nhóm tính năng.
+- Cập nhật thẻ danh mục, thẻ nhà cung cấp, biểu mẫu đặt lịch trượt từ phải, hồ sơ, dòng thời gian lịch hẹn, thông báo và hai khu vực quản lý.
+- Bổ sung bộ chọn dạng hộp thoại và đồng hồ xoay. Cả hai truyền giá trị vào trường biểu mẫu hiện có. Giữ nguyên luồng MVVM, API và kiểm tra dữ liệu.
+- Mở rộng kiểm thử Chromium cho lưới responsive, menu, chế độ tối, bộ lọc và thao tác chỉnh giờ.
+
+## 2026-12-25 — Chuyển frontend sang MVVM theo tính năng
+
+- Tách Model, ViewModel và View theo [DEC-032](./DECISIONS.md#dec-032--tổ-chức-frontend-theo-mvvm-trong-từng-tính-năng). Giữ các route và hợp đồng API hiện có.
+- Sửa lỗi hộp thoại đặt lịch chặn thao tác trên trang đăng nhập khi Next.js giữ màn hình cũ trong DOM.
+- Thêm kiểm tra ranh giới giữa các lớp bằng ESLint, test tìm kiếm, thông báo, vòng đời hộp thoại và luồng khách dùng trình duyệt di động.
+
 ## 2026-12-23 — Tiêm Clock thay cho Instant.now()
 
 - **Clock bean:** `com.doan1.time.ClockConfiguration` (common) cung cấp `Clock.systemUTC()`. Mỗi `@SpringBootApplication` của service import cấu hình này.
@@ -16,7 +29,8 @@
 - **Test mới:** `ProviderSuspensionTests` (profile, 3), `CatalogProviderSuspensionTests` (catalog, 2), `InternalReviewControllerTests` (review, 2) và `InternalReviewControllerUnconfiguredKeyTests` (review, 1, kiểm tra 503 khi key rỗng).
 - **Notification:** bỏ bean `rabbitJsonMessageConverter`; converter JSON chỉ gắn vào listener factory, giống Profile.
 - **Tài liệu:** cập nhật `DEVELOPMENT_STATUS.md` với kết quả CI, số test và các bước triển khai (`PROFILE_REVIEW_API_KEY`, migration V3 của Catalog, gọi reconciliation một lần sau deploy).
-- **PR:** [#37](https://github.com/chiendoan77/DoAn1/pull/37) đã chuyển từ nháp sang sẵn sàng review.
+- **PR:** [#37](https://github.com/chiendoan77/DoAn1/pull/37) đã chuyển từ nháp sang sẵn sàng review và đã được merge vào `main` lúc 16:05Z (merge commit `475094c`; Backend CI `push` trên `main` thành công).
+- **Hiệu năng Profile:** thêm `@BatchSize(50)` cho `ProviderProfile.categories` để bỏ N+1 khi liệt kê provider (commit `5584c6a`, chưa có CI).
 
 ## 2026-12-21 — Rating theo review, phân quyền tạo provider và đồng bộ lỗi còn lại
 

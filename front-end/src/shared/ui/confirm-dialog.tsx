@@ -1,5 +1,6 @@
 "use client";
 
+import { Textarea } from "@/shared/ui/textarea";
 import { useId, useState } from "react";
 import { ReactNode } from "react";
 import { Dialog } from "./dialog";
@@ -47,7 +48,7 @@ export function ConfirmDialog({
       {requireReason && (
         <label htmlFor={`${id}-reason`} className="block text-sm font-semibold">
           Lý do
-          <textarea
+          <Textarea
             id={`${id}-reason`}
             aria-label="Lý do"
             autoFocus
@@ -73,8 +74,8 @@ export function ConfirmDialog({
         </label>
       )}
       <div className="mt-5 flex justify-end gap-3">
-        <Button variant="secondary" type="button" onClick={onCancel}>{cancelLabel}</Button>
-        <Button variant="destructive" type="button" loading={loading} disabled={disabled} onClick={() => void onConfirm(requireReason ? reason.trim() : undefined)}>
+        <Button variant={/quay lại|xem lại/i.test(cancelLabel) ? "secondary" : "cancel"} type="button" onClick={onCancel}>{cancelLabel}</Button>
+        <Button variant={/hủy|xóa|xoá|từ chối|tạm khóa|ngừng|rút yêu cầu|vô hiệu|ẩn đánh giá/i.test(confirmLabel) ? "destructive" : "primary"} type="button" loading={loading} disabled={disabled} onClick={() => void onConfirm(requireReason ? reason.trim() : undefined)}>
           {confirmLabel}
         </Button>
       </div>

@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Account, Booking, Review } from "@/lib/api";
+import { useToast } from "@/shared/ui/toast";
+import { getCurrentAccount } from "@/shared/model/session";
+import {
+  listBookings,
+  listReviews,
+  changeBookingStatus,
+  cancelAppointment,
+  createReview,
+} from "../model/history";
+
+export function useHistoryViewModel() {
+  const router = useRouter();
+  const toast = useToast();
+  const [account, setAccount] = useState<Account | null>(null);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewingBookingId, setReviewingBookingId] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState("5");
+  const [reviewComment, setReviewComment] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [bookingAction, setBookingAction] = useState<{ bookingId: string; status: "ACCEPTED" | "REJECTED" | "COMPLETED"; title: string; description: string } | null>(null);
+  const [cancelAction, setCancelAction] = useState<{ bookingId: string; title: string; description: string } | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
+
+  const loadHistory = useCallback(async () => {
+    setError("");
+    try {
+      const current = await getCurrentAccount();
+      setAccount(current);
+      if (current.role === "ADMIN") {
+        router.replace("/admin/providers");
+        return;
+      }
+      const results = await listBookings();
+      setBookings(results);
+      setReviews(await listReviews());
+    } catch (cause) {
+      if (cause instanceof Error && cause.message.includes("đăng nhập")) {
+        router.replace("/login?next=/history");
+        return;
+      }
+      setError(cause instanceof Error ? cause.message : "Không tải được lịch sử.");
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void Promise.resolve().then(loadHistory);
+  }, [loadHistory]);
+
+  async function updateBooking(bookingId: string, status: "ACCEPTED" | "REJECTED" | "COMPLETED") {
+    setActionBusy(true);
+    setError("");
+    try {
+      await changeBookingStatus(bookingId, status);
+      toast.success(status === "COMPLETED" ? "Đã đánh dấu lịch hẹn hoàn thành." : status === "ACCEPTED" ? "Đã nhận lịch hẹn." : "Đã từ chối lịch hẹn.");
+      setBookingAction(null);
+      await loadHistory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không cập nhật được lịch hẹn.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function cancelBooking(bookingId: string, reason?: string) {
+    setActionBusy(true);
+    setError("");
+    try {
+      await cancelAppointment(bookingId, reason);
+      toast.success("Đã hủy lịch hẹn thành công.");
+      setCancelAction(null);
+      await loadHistory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không hủy được lịch hẹn.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function submitReview(bookingId: string) {
+    setActionBusy(true);
+    setError("");
+    try {
+      await createReview(bookingId, reviewRating, reviewComment);
+      setReviewingBookingId(null);
+      setReviewBookingId(null);
+      setReviewComment("");
+      toast.success("Đã gửi đánh giá.");
+      await loadHistory();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Không gửi được đánh giá.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  const reviewedIds = new Set(reviews.map((review) => review.bookingId));
+  const history = bookings.map((booking) => ({
+    ...booking,
+    canCustomerCancel: account?.role === "CUSTOMER" &&
+      ["REQUESTED", "PENDING_ADMIN_REVIEW", "ACCEPTED"].includes(booking.status),
+    canReview: booking.status === "COMPLETED" && !reviewedIds.has(booking.id),
+    hasReview: booking.status === "COMPLETED" && reviewedIds.has(booking.id),
+  }));
+
+  return {
+    account,
+    bookings: history,
+    reviewingBookingId,
+    setReviewingBookingId,
+    reviewRating,
+    setReviewRating,
+    reviewComment,
+    setReviewComment,
+    loading,
+    error,
+    bookingAction,
+    setBookingAction,
+    cancelAction,
+    setCancelAction,
+    actionBusy,
+    reviewBookingId,
+    setReviewBookingId,
+    updateBooking,
+    cancelBooking,
+    submitReview,
+  };
+}

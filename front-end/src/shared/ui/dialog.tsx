@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useRef } from "react";
+import { ReactNode, useLayoutEffect, useRef } from "react";
 
 type Props = {
   open: boolean;
@@ -16,14 +16,14 @@ export function Dialog({ open, title, id, description, onClose, children }: Prop
   const titleId = id ? `${id}-title` : "dialog-title";
   const descriptionId = id ? `${id}-description` : "dialog-description";
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (!dialog || !open) return;
+    if (!dialog.open) dialog.showModal();
+    // Next.js can hide a route while keeping its modal in the DOM.
+    return () => {
+      if (dialog.open) dialog.close();
+    };
   }, [open]);
 
   return (
@@ -36,7 +36,9 @@ export function Dialog({ open, title, id, description, onClose, children }: Prop
         event.preventDefault();
         onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        if (open && !event.currentTarget.open) onClose();
+      }}
       className="m-auto max-h-[calc(100vh-32px)] w-[calc(100%-32px)] max-w-xl rounded-xl border-2 border-border-strong bg-surface p-0 text-text shadow-lg"
     >
       <div className="border-b border-border px-5 py-4">

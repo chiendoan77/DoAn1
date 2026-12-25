@@ -1,8 +1,10 @@
 @import "tailwindcss";
+@import "./fonts.css";
+@import "./interface.css";
 
 :root {
-  --background: #faf8f3;
-  --foreground: #1a1a1a;
+  --background: #f7f7f7;
+  --foreground: #222222;
   --terminal-bg: #111111;
   --terminal-border: #333333;
   --terminal-control-border: #666666;
@@ -11,8 +13,8 @@
   --terminal-success: #86efac;
   --terminal-danger: #f87171;
   --terminal-warning: #facc15;
-  --color-border-control: #8a7558;
-  --color-focus: #805321;
+  --color-border-control: #898989;
+  --color-focus: #795548;
 }
 
 @theme inline {
@@ -21,30 +23,30 @@
   --font-sans: "Be Vietnam Pro", "Inter", Arial, Helvetica, sans-serif;
 }
 
-@theme {
-  --color-brand-50: #f8f2e8;
-  --color-brand-100: #f0dfc0;
-  --color-brand-500: #9a6a2f;
-  --color-brand-600: #805321;
-  --color-brand-500-accent: #9a6a2f;
-  --color-brand-700: #684018;
-  --color-bg: #faf8f3;
+@theme static {
+  --color-brand-50: #faf3ee;
+  --color-brand-100: #f2e5db;
+  --color-brand-500: #795548;
+  --color-brand-600: #795548;
+  --color-brand-500-accent: #795548;
+  --color-brand-700: #5a3b30;
+  --color-bg: #f7f7f7;
   --color-surface: #ffffff;
-  --color-surface-muted: #f5f0e7;
-  --color-border: #e5dac8;
-  --color-border-strong: #c6af8a;
-  --color-text: #1a1a1a;
-  --color-text-secondary: #384b42;
-  --color-muted: #5f6b66;
+  --color-surface-muted: #f3f3f3;
+  --color-border: #e6e4e2;
+  --color-border-strong: #c8c4c1;
+  --color-text: #222222;
+  --color-text-secondary: #414141;
+  --color-muted: #717171;
   --color-success: #1d7a4b;
   --color-success-bg: #e6f4ec;
   --color-success-border: #b7dfc8;
   --color-warning: #8a5a00;
   --color-warning-bg: #fdf1d8;
   --color-warning-border: #edd39b;
-  --color-danger: #b3261e;
+  --color-danger: #b91c1c;
   --color-danger-700: #8e1c17;
-  --color-danger-bg: #fdeceb;
+  --color-danger-bg: #fee2e2;
   --color-danger-border: #efc3c0;
   --color-info: #1f5f8b;
   --color-info-bg: #e5f1f9;
@@ -56,9 +58,9 @@
   --radius-xl: 16px;
   --radius-2xl: 16px;
   --radius-3xl: 20px;
-  --shadow-sm: 0 1px 2px rgb(22 52 44 / 0.05);
-  --shadow-md: 0 4px 14px rgb(22 52 44 / 0.08);
-  --shadow-lg: 0 10px 24px rgb(22 52 44 / 0.10);
+  --shadow-sm: 0 1px 2px rgb(43 33 24 / 0.05);
+  --shadow-md: 0 4px 14px rgb(43 33 24 / 0.06);
+  --shadow-lg: 0 10px 24px rgb(43 33 24 / 0.10);
 }
 
 body {

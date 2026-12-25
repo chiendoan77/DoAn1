@@ -10,7 +10,7 @@ type Props = {
 
 export function FormField({ label, htmlFor, error, helper, children }: Props) {
   return (
-    <div>
+    <div className="form-field" data-invalid={Boolean(error)}>
       <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-text">
         {label}
       </label>

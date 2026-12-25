@@ -136,12 +136,21 @@ test('capture all requested customer and admin screens', async ({ page }) => {
   await page.addInitScript(() => {
     const style = document.createElement('style')
     style.textContent = 'nextjs-portal { display: none !important; }'
-    document.documentElement.append(style)
+    document.addEventListener('DOMContentLoaded', () => document.head.append(style), { once: true })
   })
 
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url())
     if (!url.pathname.startsWith('/api/backend/')) return route.continue()
+
+    if (url.pathname.endsWith('/admin/backups') || url.pathname.endsWith('/admin/backups/binlogs')) {
+      return route.fulfill({ json: { content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 } })
+    }
+    if (url.pathname.endsWith('/admin/backups/status')) return route.fulfill({ json: {} })
+    if (url.pathname.endsWith('/admin/backups/drill/latest')) return route.fulfill({ json: { status: 'NONE', steps: [] } })
+    if (url.pathname.endsWith('/admin/backups/logs')) {
+      return route.fulfill({ json: { entries: [], lastSeq: 0, bufferStartSeq: 0 } })
+    }
 
     if (url.pathname.endsWith('/me')) {
       return route.fulfill({ json: {
@@ -173,7 +182,7 @@ test('capture all requested customer and admin screens', async ({ page }) => {
       return route.fulfill({ json: { content: providers, totalElements: providers.length, totalPages: 1, size: 12, number: 0 } })
     }
 
-    if (url.pathname.includes('/catalog/packages')) {
+    if (url.pathname.includes('/catalog/packages') || url.pathname.endsWith('/provider/packages/my')) {
       return route.fulfill({ json: {
         content: providers.map((item, index) => ({
           id: `package-${index + 1}`,
