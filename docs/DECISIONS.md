@@ -8,7 +8,7 @@
 
 ## DEC-030 — Thời gian được truyền qua Clock, không đọc trong entity
 
-- **Trạng thái** Đã hợp nhất vào `main` qua [PR #38](https://github.com/chiendoan77/DoAn1/pull/38).
+- **Trạng thái:** Đã triển khai; merge vào `main` qua PR #38 (merge commit `a8517f0`).
 - **Quyết định:** Mọi service lấy thời điểm hiện tại qua bean `java.time.Clock` do `com.doan1.time.ClockConfiguration` (common) cung cấp. Service nhận `Clock` qua constructor. Entity không gọi `Instant.now()` và không nhận `Clock`; thời điểm được truyền vào constructor hoặc method như tham số `Instant`. Ngoại lệ có chủ ý là `System.nanoTime()` dùng để tính timeout đơn điệu.
 - **Lý do:** Các quy tắc phụ thuộc thời gian (khóa đăng nhập, hết hạn mã và token, thời điểm outbox) cần kiểm thử được bằng thời điểm cố định. Entity không tự đọc đồng hồ giữ logic nghiệp vụ thuần và dễ kiểm thử.
 - **Hệ quả:** Constructor và method của entity thay đổi chữ ký; mỗi `@SpringBootApplication` phải import `ClockConfiguration`. Test có thể truyền `Clock` cố định; hành vi nghiệp vụ không đổi.

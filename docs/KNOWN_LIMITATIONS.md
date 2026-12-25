@@ -2,9 +2,8 @@
 
 Cập nhật ngày 2026-12-20 theo source, cấu hình và kết quả kiểm thử local. Đây không phải xác nhận production-ready.
 
-- **Retry và traceId** Cơ chế thử lại có giới hạn giữa các service và ghi log có cấu trúc kèm traceId vẫn nằm trong backlog.
-- **Clock** Backend CI đã đạt trên [PR #38](https://github.com/chiendoan77/DoAn1/pull/38). Nhánh `main` đã dùng `Clock` qua bean `ClockConfiguration`.
-- **Truy vấn N+1** Commit `5584c6a` bổ sung `@BatchSize(size = 50)` cho `ProviderProfile.categories` để tải danh mục theo nhóm.
+- **Retry / traceId:** Bộ retry giới hạn cho lời gọi giữa các service và structured logging traceId chưa được ưu tiên đóng gói trong bản refactor này mà được xếp vào backlog cải thiện tiếp theo.
+- **Đã xử lý và đã có CI xác nhận:** Truy vấn N+1 của `ProviderProfile.categories` được sửa bằng `@BatchSize(50)`. Việc thay `Instant.now()` bằng `Clock` tiêm qua bean `ClockConfiguration` đã pass Backend CI trên PR [#38](https://github.com/chiendoan77/DoAn1/pull/38) và đã merge vào `main` (`a8517f0`).
 - **Đồng bộ suspend Profile → Catalog:** Catalog nhận trạng thái khóa qua event, nên có độ trễ ngắn; trong khoảng đó package của provider vừa bị khóa vẫn hiển thị. Provider đã khóa trước khi có event cần được đối soát bằng `POST /api/admin/providers/reconciliation` một lần sau deploy.
 - **Duyệt hồ sơ provider theo lô category:** khi Admin duyệt hồ sơ, mọi category đang `PENDING` được duyệt cùng lúc, không có quyết định hay audit riêng cho từng category. Đã chốt giữ nguyên và ghi nhận tại đây.
 - **Suspend và access token:** Access JWT là stateless. Khi Admin suspend account, access token đang có hiệu lực vẫn dùng được tối đa 15 phút (TTL 900 giây); refresh bị chặn ngay. Chấp nhận có chủ đích, chưa có kiểm tra trạng thái theo từng request hay danh sách thu hồi token.

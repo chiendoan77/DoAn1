@@ -21,7 +21,7 @@
 - **Giữ nguyên có chủ ý:** `System.nanoTime()` trong `BackupCompareService` dùng để tính timeout đơn điệu, không phải thời điểm wall-clock nên `Clock` không thay thế được. `JwtTestKeys` trong common vẫn dùng `Instant.now()` vì là helper test.
 - **Test:** các test đã cập nhật theo constructor mới. Không có test mới cho hành vi thời gian.
 - **Xác minh bằng CI:** Backend CI pass trên commit `37e8877` (run 51273525401): compile, toàn bộ test và `spotless:check` ở cả 9 module. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số liệu dựa trên log CI. Hai lần CI trước đó thất bại: spotless ở `AuthServiceImpl` (cách xuống dòng chuỗi `clock.instant()`) và lỗi compile ở `ProviderProfile` (constructor còn gọi `categoryAssociations` thiếu tham số). Cả hai đã sửa; thứ tự import `Clock` và chữ ký `OutboxPublisher` được sửa trước khi CI chạy.
-- GitHub đã hợp nhất [PR #38](https://github.com/chiendoan77/DoAn1/pull/38) từ `refactor/inject-clock` vào `main` tại commit `a8517f0`.
+- **PR:** [#38](https://github.com/chiendoan77/DoAn1/pull/38) từ `refactor/inject-clock` đã merge vào `main` (merge commit `a8517f0`). Backend CI trên `main` pass ở commit này.
 
 ## 2026-12-22 — Xác minh CI, test endpoint nội bộ và sửa converter Notification
 
