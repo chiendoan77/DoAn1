@@ -77,11 +77,6 @@ public class RabbitConfiguration {
   }
 
   @Bean
-  Jackson2JsonMessageConverter rabbitJsonMessageConverter() {
-    return new Jackson2JsonMessageConverter();
-  }
-
-  @Bean
   Binding packageEventsBinding(Queue packageNotificationsQueue, TopicExchange eventsExchange) {
     return BindingBuilder.bind(packageNotificationsQueue)
         .to(eventsExchange)
@@ -142,12 +137,14 @@ public class RabbitConfiguration {
         .with("notification.provider.failed");
   }
 
+  // Listener-only converter. It must NOT be a MessageConverter bean: Spring Boot would then also
+  // use it for every RabbitTemplate, which can double-encode String payloads.
   @Bean
   SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
       ConnectionFactory connectionFactory) {
     SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
     factory.setConnectionFactory(connectionFactory);
-    factory.setMessageConverter(rabbitJsonMessageConverter());
+    factory.setMessageConverter(new Jackson2JsonMessageConverter());
     factory.setDefaultRequeueRejected(false);
     factory.setAdviceChain(retryAdvice());
     return factory;

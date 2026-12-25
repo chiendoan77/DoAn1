@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "provider_profiles")
@@ -35,7 +36,10 @@ public class ProviderProfile {
   @Column(name = "phone_number", length = 32)
   private String phoneNumber;
 
+  // EAGER element collection: without batching, each provider in a page triggers its own
+  // categories SELECT (N+1). BatchSize loads the categories of up to 50 providers per query.
   @ElementCollection(fetch = FetchType.EAGER)
+  @BatchSize(size = 50)
   @CollectionTable(
       name = "provider_profile_categories",
       joinColumns = @JoinColumn(name = "provider_profile_id"))

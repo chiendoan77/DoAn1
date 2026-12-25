@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
       "services.profile.api-key=test-profile-key",
       "service.api-keys.booking=test-catalog-booking-key",
       "service.api-keys.profile=test-profile-catalog-key-1234567890",
+      "spring.rabbitmq.listener.simple.auto-startup=false",
       "app.outbox.enabled=false"
     })
 @AutoConfigureMockMvc

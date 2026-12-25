@@ -13,6 +13,15 @@
 - Sửa lỗi hộp thoại đặt lịch chặn thao tác trên trang đăng nhập khi Next.js giữ màn hình cũ trong DOM.
 - Thêm kiểm tra ranh giới giữa các lớp bằng ESLint, test tìm kiếm, thông báo, vòng đời hộp thoại và luồng khách dùng trình duyệt di động.
 
+## 2026-12-22 — Xác minh CI, test endpoint nội bộ và sửa converter Notification
+
+- **Xác minh bằng CI:** Backend CI thành công trên `100bdfe`, `27c098f` và `2afba01`, gồm spotless. Frontend CI thành công trên `20c7df2`. Maven không chạy được cục bộ vì proxy chặn `repo1.maven.org`, nên số test lấy từ log CI.
+- **Test mới:** `ProviderSuspensionTests` (profile, 3), `CatalogProviderSuspensionTests` (catalog, 2), `InternalReviewControllerTests` (review, 2) và `InternalReviewControllerUnconfiguredKeyTests` (review, 1, kiểm tra 503 khi key rỗng).
+- **Notification:** bỏ bean `rabbitJsonMessageConverter`; converter JSON chỉ gắn vào listener factory, giống Profile.
+- **Tài liệu:** cập nhật `DEVELOPMENT_STATUS.md` với kết quả CI, số test và các bước triển khai (`PROFILE_REVIEW_API_KEY`, migration V3 của Catalog, gọi reconciliation một lần sau deploy).
+- **PR:** [#37](https://github.com/chiendoan77/DoAn1/pull/37) đã chuyển từ nháp sang sẵn sàng review và đã được merge vào `main` lúc 16:05Z (merge commit `475094c`; Backend CI `push` trên `main` thành công).
+- **Hiệu năng Profile:** thêm `@BatchSize(50)` cho `ProviderProfile.categories` để bỏ N+1 khi liệt kê provider (commit `5584c6a`, chưa có CI).
+
 ## 2026-12-21 — Rating theo review, phân quyền tạo provider và đồng bộ lỗi còn lại
 
 - **Ẩn/hiện review cập nhật rating:** review-service phát `ReviewVisibilityChanged` khi Admin đổi trạng thái ẩn; Profile bỏ hoặc cộng lại đóng góp của review vào trung bình. Trước đây review bị ẩn vẫn tính vào rating.
@@ -26,8 +35,8 @@
 - **Backup:** bỏ các route alias không prefix (`/restore`, `/logs`, ...) vì không có caller nội bộ; `POST /api/admin/backups/restore` thiếu body trả 400 thay vì 503.
 - **Provider bị tạm khóa:** không upload ảnh, không sửa hồ sơ và không đăng ký category mới. Package của provider bị khóa bị ẩn khỏi catalog công khai qua event `ProviderSuspensionChanged` (Catalog giữ bản sao trạng thái khóa; có độ trễ vài giây).
 - **Đối soát sau deploy:** `POST /api/admin/providers/reconciliation` tính lại rating cho review đã ẩn trước khi có event ẩn/hiện, và phát lại trạng thái khóa của provider đang bị khóa cho Catalog. Cần đặt `PROFILE_REVIEW_API_KEY` giống nhau ở Profile và Review. Chạy một lần sau deploy; API idempotent nên chạy lại an toàn.
-- **Chưa xác minh bằng Maven:** các thay đổi backend ngày này chỉ kiểm tra tĩnh bằng `javac` (lỗi duy nhất là thiếu thư viện bên ngoài). Chưa chạy `mvn verify`, chưa chạy `spotless:check`, và chưa có test mới cho consumer Catalog, đối soát và chặn sửa hồ sơ khi bị khóa.
-- Test thêm: `hiddenReviewStopsCountingAndUnhidingRestoresIt`, `editedReviewReplacesItsContributionInAverage` (chưa chạy được ở môi trường này, cần `mvn verify`).
+- **Xác minh bằng CI:** Backend CI (`mvn verify`, gồm `spotless:check`) pass trên commit thêm test cho đồng bộ suspend ở Catalog, đối soát rating và chặn sửa hồ sơ khi bị khóa (`ProviderSuspensionTests` ở Profile, `CatalogProviderSuspensionTests` ở Catalog). Maven không chạy được trực tiếp trong môi trường phát triển, nên CI là nguồn xác nhận chính.
+- Test thêm: `hiddenReviewStopsCountingAndUnhidingRestoresIt`, `editedReviewReplacesItsContributionInAverage` (đã pass trên Backend CI của PR #34).
 
 ## 2026-12-21 — Sửa lỗi Gateway rate limit, khóa đăng nhập và đặt lại mật khẩu
 
