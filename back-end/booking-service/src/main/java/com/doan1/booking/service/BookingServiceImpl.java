@@ -23,6 +23,7 @@ import com.doan1.events.BookingCompletedEvent;
 import com.doan1.security.Roles;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -41,6 +42,7 @@ public class BookingServiceImpl implements BookingService {
   private final BookingOutboxEventRepository outbox;
   private final ObjectMapper objectMapper;
   private final BookingCreationLockManager creationLocks;
+  private final Clock clock;
 
   public BookingServiceImpl(
       BookingRepository bookings,
@@ -48,13 +50,15 @@ public class BookingServiceImpl implements BookingService {
       CatalogClient catalog,
       BookingOutboxEventRepository outbox,
       ObjectMapper objectMapper,
-      BookingCreationLockManager creationLocks) {
+      BookingCreationLockManager creationLocks,
+      Clock clock) {
     this.bookings = bookings;
     this.profiles = profiles;
     this.catalog = catalog;
     this.outbox = outbox;
     this.objectMapper = objectMapper;
     this.creationLocks = creationLocks;
+    this.clock = clock;
   }
 
   @Override
@@ -117,7 +121,8 @@ public class BookingServiceImpl implements BookingService {
             servicePackage.durationMinutes(),
             input.scheduledAt(),
             input.address().trim(),
-            input.description().trim());
+            input.description().trim(),
+            clock.instant());
     if (openBookingCount == 1) {
       booking.setStatus(BookingStatus.PENDING_ADMIN_REVIEW);
     }
@@ -186,7 +191,7 @@ public class BookingServiceImpl implements BookingService {
           case APPROVE -> BookingStatus.REQUESTED;
           case REJECT -> BookingStatus.REJECTED;
         });
-    booking.markAdminReviewed(adminAccountId);
+    booking.markAdminReviewed(adminAccountId, clock.instant());
     return BookingMapper.toResponse(booking);
   }
 
@@ -286,6 +291,7 @@ public class BookingServiceImpl implements BookingService {
 
   private void writeCancelledEvent(Booking booking, String cancelledByRole, String reason) {
     UUID eventId = UUID.randomUUID();
+    Instant now = clock.instant();
     try {
       String payload =
           objectMapper.writeValueAsString(
@@ -297,10 +303,10 @@ public class BookingServiceImpl implements BookingService {
                   booking.getProviderAccountId(),
                   cancelledByRole,
                   reason,
-                  Instant.now()));
+                  now));
       outbox.save(
           new BookingOutboxEvent(
-              eventId, booking.getId(), "BookingCancelled", "booking.cancelled", payload));
+              eventId, booking.getId(), "BookingCancelled", "booking.cancelled", payload, now));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Could not serialize BookingCancelled event.", exception);
     }
@@ -320,7 +326,9 @@ public class BookingServiceImpl implements BookingService {
                   booking.getCustomerName(),
                   booking.getProviderName(),
                   booking.getPackageName()));
-      outbox.save(new BookingOutboxEvent(eventId, booking.getId(), "BookingCompleted", payload));
+      outbox.save(
+          new BookingOutboxEvent(
+              eventId, booking.getId(), "BookingCompleted", payload, clock.instant()));
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Could not serialize BookingCompleted event.", exception);
     }

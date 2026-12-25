@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
@@ -25,13 +25,15 @@ public class BackupStateStore {
   private final Path workDir;
   private final Path statusFile;
   private final Path auditFile;
+  private final Clock clock;
 
-  public BackupStateStore(ObjectMapper objectMapper, BackupProperties properties) {
+  public BackupStateStore(ObjectMapper objectMapper, BackupProperties properties, Clock clock) {
     this.objectMapper = objectMapper;
     this.stateDir = properties.stateDir();
     this.workDir = stateDir.resolve("work");
     this.statusFile = stateDir.resolve("status.json");
     this.auditFile = stateDir.resolve("audit.jsonl");
+    this.clock = clock;
   }
 
   @PostConstruct
@@ -62,7 +64,7 @@ public class BackupStateStore {
   public synchronized Map<String, Object> updateStatus(Map<String, ?> updates) throws IOException {
     Map<String, Object> status = readStatus();
     updates.forEach(status::put);
-    status.put("updatedAt", Instant.now().toString());
+    status.put("updatedAt", clock.instant().toString());
     Path temporary = statusFile.resolveSibling("status.tmp");
     objectMapper.writerWithDefaultPrettyPrinter().writeValue(temporary.toFile(), status);
     try {
@@ -80,7 +82,7 @@ public class BackupStateStore {
   public synchronized void audit(String actor, String action, String result, Map<String, ?> details)
       throws IOException {
     Map<String, Object> entry = new LinkedHashMap<>();
-    entry.put("at", Instant.now().toString());
+    entry.put("at", clock.instant().toString());
     entry.put("actor", actor);
     entry.put("action", action);
     entry.put("result", result);

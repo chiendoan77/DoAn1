@@ -18,6 +18,7 @@ import com.doan1.review.repository.ReviewAdminAuditLogRepository;
 import com.doan1.review.repository.ReviewOutboxEventRepository;
 import com.doan1.review.repository.ReviewRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Clock;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,12 @@ class ReviewServiceTests {
     when(auditLogs.save(any(ReviewAdminAuditLog.class))).thenAnswer(inv -> inv.getArgument(0));
     service =
         new ReviewService(
-            reviews, outbox, booking, new ObjectMapper().findAndRegisterModules(), auditLogs);
+            reviews,
+            outbox,
+            booking,
+            new ObjectMapper().findAndRegisterModules(),
+            auditLogs,
+            Clock.systemUTC());
   }
 
   @Test

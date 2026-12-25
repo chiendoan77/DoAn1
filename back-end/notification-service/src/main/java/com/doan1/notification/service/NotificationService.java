@@ -6,6 +6,7 @@ import com.doan1.notification.dto.NotificationResponse;
 import com.doan1.notification.entity.Notification;
 import com.doan1.notification.repository.NotificationRepository;
 import com.doan1.security.Roles;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -20,11 +21,13 @@ public class NotificationService {
 
   private final NotificationRepository notifications;
   private final List<NotificationChannel> channels;
+  private final Clock clock;
 
   public NotificationService(
-      NotificationRepository notifications, List<NotificationChannel> channels) {
+      NotificationRepository notifications, List<NotificationChannel> channels, Clock clock) {
     this.notifications = notifications;
     this.channels = channels != null ? channels : List.of();
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
@@ -71,7 +74,8 @@ public class NotificationService {
       String message) {
     if (notifications.existsByEventId(eventId)) return;
     notifications.save(
-        new Notification(eventId, recipientId, recipientRole, eventType, packageId, message));
+        new Notification(
+            eventId, recipientId, recipientRole, eventType, packageId, message, clock.instant()));
     dispatchToChannels(recipientId, recipientRole, "Thông báo gói dịch vụ: " + eventType, message);
   }
 
@@ -93,7 +97,8 @@ public class NotificationService {
             eventType,
             relatedId,
             relatedType,
-            message));
+            message,
+            clock.instant()));
     dispatchToChannels(recipientId, recipientRole, titleFor(eventType), message);
   }
 

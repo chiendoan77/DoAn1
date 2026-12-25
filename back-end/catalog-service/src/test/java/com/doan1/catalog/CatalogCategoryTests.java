@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.doan1.catalog.entity.Category;
 import com.doan1.catalog.entity.ServicePackage;
 import java.math.BigDecimal;
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -60,6 +61,7 @@ class CatalogCategoryTests extends CatalogServiceTestSupport {
         .andExpect(status().isConflict());
 
     Category category = categories.findById("dieu-hoa").orElseThrow();
+    Instant now = Instant.now();
     ServicePackage approvedPackage =
         new ServicePackage(
             PROVIDER_A_ACCOUNT,
@@ -69,9 +71,10 @@ class CatalogCategoryTests extends CatalogServiceTestSupport {
             "Mô tả",
             BigDecimal.valueOf(125000),
             90,
-            "+84901234567");
-    approvedPackage.submit();
-    approvedPackage.approve();
+            "+84901234567",
+            now);
+    approvedPackage.submit(now);
+    approvedPackage.approve(now);
     packages.saveAndFlush(approvedPackage);
 
     String draftResponse =

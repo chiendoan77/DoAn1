@@ -87,11 +87,12 @@ public class ProviderProfile {
       String address,
       String imageUrl,
       String description,
-      ProviderStatus status) {
+      ProviderStatus status,
+      Instant now) {
     this.id = UUID.randomUUID();
     this.identityAccountId = identityAccountId;
     this.fullName = fullName;
-    this.categories = categoryAssociations(categoryIds, status);
+    this.categories = categoryAssociations(categoryIds, status, now);
     this.address = address;
     this.imageUrl = imageUrl;
     this.description = description;
@@ -100,7 +101,7 @@ public class ProviderProfile {
     this.reviewCount = 0;
     this.suspended = false;
     this.demoFixture = false;
-    this.createdAt = Instant.now();
+    this.createdAt = now;
   }
 
   public ProviderProfile(
@@ -111,8 +112,9 @@ public class ProviderProfile {
       String address,
       String imageUrl,
       String description,
-      ProviderStatus status) {
-    this(identityAccountId, fullName, categoryIds, address, imageUrl, description, status);
+      ProviderStatus status,
+      Instant now) {
+    this(identityAccountId, fullName, categoryIds, address, imageUrl, description, status, now);
     this.phoneNumber = phoneNumber;
   }
 
@@ -132,7 +134,7 @@ public class ProviderProfile {
     this.id = id;
     this.identityAccountId = identityAccountId;
     this.fullName = fullName;
-    this.categories = categoryAssociations(categoryIds, status);
+    this.categories = categoryAssociations(categoryIds, status, createdAt);
     this.address = address;
     this.imageUrl = imageUrl;
     this.description = description;
@@ -223,10 +225,11 @@ public class ProviderProfile {
       Set<String> categoryIds,
       String address,
       String imageUrl,
-      String description) {
+      String description,
+      Instant now) {
     this.fullName = fullName;
     this.phoneNumber = phoneNumber;
-    this.categories = retainedCategories(categoryIds);
+    this.categories = retainedCategories(categoryIds, now);
     this.address = address;
     this.imageUrl = imageUrl;
     this.description = description;
@@ -259,20 +262,20 @@ public class ProviderProfile {
         .orElse(null);
   }
 
-  public boolean requestCategory(String categoryId) {
+  public boolean requestCategory(String categoryId, Instant now) {
     ProviderProfileCategory existing =
         categories.stream()
             .filter(category -> category.getCategoryId().equals(categoryId))
             .findFirst()
             .orElse(null);
     if (existing == null) {
-      categories.add(new ProviderProfileCategory(categoryId, ProviderCategoryStatus.PENDING));
+      categories.add(new ProviderProfileCategory(categoryId, ProviderCategoryStatus.PENDING, now));
       return true;
     }
     if (existing.getStatus() != ProviderCategoryStatus.REJECTED) {
       return false;
     }
-    existing.requestAgain();
+    existing.requestAgain(now);
     return true;
   }
 
@@ -284,7 +287,7 @@ public class ProviderProfile {
   }
 
   public boolean reviewCategory(
-      String categoryId, UUID reviewerId, boolean approved, String reason) {
+      String categoryId, UUID reviewerId, boolean approved, String reason, Instant now) {
     ProviderProfileCategory category =
         categories.stream()
             .filter(item -> item.getCategoryId().equals(categoryId))
@@ -294,21 +297,21 @@ public class ProviderProfile {
       return false;
     }
     if (approved) {
-      category.approve(reviewerId);
+      category.approve(reviewerId, now);
     } else {
-      category.reject(reviewerId, reason);
+      category.reject(reviewerId, reason, now);
     }
     return true;
   }
 
-  public void approvePendingCategories(UUID reviewerId) {
+  public void approvePendingCategories(UUID reviewerId, Instant now) {
     categories.stream()
         .filter(category -> category.getStatus() == ProviderCategoryStatus.PENDING)
-        .forEach(category -> category.approve(reviewerId));
+        .forEach(category -> category.approve(reviewerId, now));
   }
 
   // Approved categories stay approved; new, pending or rejected ones wait for review again.
-  private Set<ProviderProfileCategory> retainedCategories(Set<String> categoryIds) {
+  private Set<ProviderProfileCategory> retainedCategories(Set<String> categoryIds, Instant now) {
     Map<String, ProviderProfileCategory> previous = new HashMap<>();
     if (categories != null) {
       categories.forEach(category -> previous.put(category.getCategoryId(), category));
@@ -317,19 +320,21 @@ public class ProviderProfile {
     for (String id : categoryIds) {
       ProviderProfileCategory old = previous.get(id);
       boolean decided = old != null && old.getStatus() == ProviderCategoryStatus.APPROVED;
-      next.add(decided ? old : new ProviderProfileCategory(id, ProviderCategoryStatus.PENDING));
+      next.add(
+          decided ? old : new ProviderProfileCategory(id, ProviderCategoryStatus.PENDING, now));
     }
     return next;
   }
 
   private static Set<ProviderProfileCategory> categoryAssociations(
-      Set<String> categoryIds, ProviderStatus profileStatus) {
+      Set<String> categoryIds, ProviderStatus profileStatus, Instant now) {
     ProviderCategoryStatus categoryStatus =
         profileStatus == ProviderStatus.APPROVED
             ? ProviderCategoryStatus.APPROVED
             : ProviderCategoryStatus.PENDING;
     Set<ProviderProfileCategory> associations = new HashSet<>();
-    categoryIds.forEach(id -> associations.add(new ProviderProfileCategory(id, categoryStatus)));
+    categoryIds.forEach(
+        id -> associations.add(new ProviderProfileCategory(id, categoryStatus, now)));
     return associations;
   }
 }

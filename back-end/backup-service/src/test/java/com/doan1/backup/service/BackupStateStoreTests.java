@@ -6,6 +6,7 @@ import com.doan1.backup.config.BackupProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +26,7 @@ class BackupStateStoreTests {
             "operationStatus",
             "SUCCEEDED"));
 
-    BackupStateStore stateStore = new BackupStateStore(mapper, properties());
+    BackupStateStore stateStore = new BackupStateStore(mapper, properties(), Clock.systemUTC());
     stateStore.initialize();
     stateStore.updateStatus(Map.of("lastBinlogArchiveError", "temporary"));
     Map<String, Object> status = stateStore.readStatus();
@@ -48,7 +49,7 @@ class BackupStateStoreTests {
             "operationStatus",
             "RUNNING"));
 
-    BackupStateStore stateStore = new BackupStateStore(mapper, properties());
+    BackupStateStore stateStore = new BackupStateStore(mapper, properties(), Clock.systemUTC());
     stateStore.initialize();
     Map<String, Object> status = stateStore.readStatus();
 

@@ -34,13 +34,14 @@ public class CategoryHistory {
 
   protected CategoryHistory() {}
 
-  public CategoryHistory(String categoryId, UUID adminId, String action, String reason) {
+  public CategoryHistory(
+      String categoryId, UUID adminId, String action, String reason, Instant createdAt) {
     this.id = UUID.randomUUID();
     this.categoryId = categoryId;
     this.adminId = adminId;
     this.action = action;
     this.reason = reason;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

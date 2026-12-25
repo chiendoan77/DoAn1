@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @EnableScheduling
 @EnableConfigurationProperties(ProfileImageProperties.class)
-@Import(GlobalCommonExceptionHandler.class)
+@Import({GlobalCommonExceptionHandler.class, com.doan1.time.ClockConfiguration.class})
 public class ProfileServiceApplication {
   public static void main(String[] args) {
     SpringApplication.run(ProfileServiceApplication.class, args);

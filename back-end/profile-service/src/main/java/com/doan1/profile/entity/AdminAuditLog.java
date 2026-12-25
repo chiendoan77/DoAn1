@@ -40,14 +40,19 @@ public class AdminAuditLog {
   protected AdminAuditLog() {}
 
   public AdminAuditLog(
-      UUID adminId, String action, String targetType, String targetId, String detail) {
+      UUID adminId,
+      String action,
+      String targetType,
+      String targetId,
+      String detail,
+      Instant createdAt) {
     this.id = UUID.randomUUID();
     this.adminId = adminId;
     this.action = action;
     this.targetType = targetType;
     this.targetId = targetId;
     this.detail = detail;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

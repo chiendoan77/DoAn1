@@ -50,7 +50,8 @@ class BookingAdminTests extends BookingServiceTestSupport {
             60,
             now,
             "Hà Nội",
-            "Ghi chú");
+            "Ghi chú",
+            java.time.Instant.now());
     Booking booking2 =
         new Booking(
             customerId,
@@ -66,7 +67,8 @@ class BookingAdminTests extends BookingServiceTestSupport {
             120,
             now.plusDays(1),
             "Hà Nội",
-            "Ghi chú");
+            "Ghi chú",
+            java.time.Instant.now());
     booking2.setStatus(com.doan1.booking.enums.BookingStatus.COMPLETED);
 
     bookings.save(booking1);

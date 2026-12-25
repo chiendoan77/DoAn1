@@ -76,18 +76,9 @@ public class Account {
       String username,
       String fullName,
       String passwordHash,
-      Role role) {
-    this(email, phoneNumber, username, fullName, passwordHash, role, true);
-  }
-
-  public Account(
-      String email,
-      String phoneNumber,
-      String username,
-      String fullName,
-      String passwordHash,
       Role role,
-      boolean emailVerified) {
+      boolean emailVerified,
+      Instant createdAt) {
     this.id = UUID.randomUUID();
     this.email = email;
     this.phoneNumber = phoneNumber;
@@ -95,7 +86,7 @@ public class Account {
     this.fullName = fullName;
     this.passwordHash = passwordHash;
     this.role = role;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
     this.emailVerified = emailVerified;
   }
 
@@ -175,8 +166,8 @@ public class Account {
     this.lockedUntil = lockedUntil;
   }
 
-  public boolean isTemporarilyLocked() {
-    return lockedUntil != null && Instant.now().isBefore(lockedUntil);
+  public boolean isTemporarilyLocked(Instant now) {
+    return lockedUntil != null && now.isBefore(lockedUntil);
   }
 
   public boolean isEmailVerified() {

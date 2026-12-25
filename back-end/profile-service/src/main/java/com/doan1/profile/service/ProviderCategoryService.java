@@ -18,6 +18,8 @@ import com.doan1.profile.enums.ProviderStatus;
 import com.doan1.profile.mapper.ProfileMapper;
 import com.doan1.profile.repository.AdminAuditLogRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -37,18 +39,21 @@ public class ProviderCategoryService {
   private final CatalogCategoryClient catalogCategories;
   private final AdminAuditLogRepository auditLogs;
   private final ProviderDecisionEventOutbox decisionEvents;
+  private final Clock clock;
 
   public ProviderCategoryService(
       ProviderProfileRepository providers,
       IdentityAccountClient identity,
       CatalogCategoryClient catalogCategories,
       AdminAuditLogRepository auditLogs,
-      ProviderDecisionEventOutbox decisionEvents) {
+      ProviderDecisionEventOutbox decisionEvents,
+      Clock clock) {
     this.providers = providers;
     this.identity = identity;
     this.catalogCategories = catalogCategories;
     this.auditLogs = auditLogs;
     this.decisionEvents = decisionEvents;
+    this.clock = clock;
   }
 
   @Transactional
@@ -67,8 +72,9 @@ public class ProviderCategoryService {
           HttpStatus.CONFLICT, "Hồ sơ phải được duyệt và không bị tạm khóa.");
     }
     Set<String> normalizedCategoryIds = normalizeCategories(input.categoryIds());
+    Instant now = clock.instant();
     for (String categoryId : normalizedCategoryIds) {
-      if (!profile.requestCategory(categoryId)) {
+      if (!profile.requestCategory(categoryId, now)) {
         throw new ResponseStatusException(
             HttpStatus.CONFLICT, "Danh mục đã được đăng ký hoặc đang chờ duyệt.");
       }
@@ -130,7 +136,8 @@ public class ProviderCategoryService {
     if (profile.categoryStatus(normalizedCategoryId) == null) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Danh mục chưa được đăng ký.");
     }
-    if (!profile.reviewCategory(normalizedCategoryId, adminId, approved, reason)) {
+    Instant now = clock.instant();
+    if (!profile.reviewCategory(normalizedCategoryId, adminId, approved, reason, now)) {
       throw new CodedResponseStatusException(
           HttpStatus.CONFLICT, "Yêu cầu danh mục đã được xử lý.", ErrorCode.INVALID_STATE);
     }
@@ -143,7 +150,8 @@ public class ProviderCategoryService {
             action,
             "PROVIDER_CATEGORY",
             providerId.toString(),
-            "categoryId=" + normalizedCategoryId + (reason == null ? "" : "; reason=" + reason)));
+            "categoryId=" + normalizedCategoryId + (reason == null ? "" : "; reason=" + reason),
+            now));
     decisionEvents.enqueueCategoryDecision(
         eventType, providerId, profile.getIdentityAccountId(), normalizedCategoryId, reason);
     return new CategoryResponse(

@@ -6,7 +6,10 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
-@org.springframework.context.annotation.Import(com.doan1.api.GlobalCommonExceptionHandler.class)
+@org.springframework.context.annotation.Import({
+  com.doan1.api.GlobalCommonExceptionHandler.class,
+  com.doan1.time.ClockConfiguration.class
+})
 public class BookingServiceApplication {
   public static void main(String[] args) {
     SpringApplication.run(BookingServiceApplication.class, args);

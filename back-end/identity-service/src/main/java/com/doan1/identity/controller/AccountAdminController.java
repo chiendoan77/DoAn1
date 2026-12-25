@@ -14,6 +14,7 @@ import com.doan1.security.RequiresRole;
 import com.doan1.security.Roles;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,14 +37,17 @@ public class AccountAdminController {
   private final AccountRepository accounts;
   private final AccountStatusHistoryRepository statusHistory;
   private final JwtTokenService tokens;
+  private final Clock clock;
 
   public AccountAdminController(
       AccountRepository accounts,
       AccountStatusHistoryRepository statusHistory,
-      JwtTokenService tokens) {
+      JwtTokenService tokens,
+      Clock clock) {
     this.accounts = accounts;
     this.statusHistory = statusHistory;
     this.tokens = tokens;
+    this.clock = clock;
   }
 
   @GetMapping
@@ -96,6 +100,11 @@ public class AccountAdminController {
     account.setStatus(input.status());
     statusHistory.save(
         new AccountStatusHistory(
-            accountId, admin.accountId(), previousStatus, input.status(), input.reason().trim()));
+            accountId,
+            admin.accountId(),
+            previousStatus,
+            input.status(),
+            input.reason().trim(),
+            clock.instant()));
   }
 }

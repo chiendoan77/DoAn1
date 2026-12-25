@@ -84,7 +84,8 @@ public class ServicePackage {
       String description,
       BigDecimal price,
       int durationMinutes,
-      String providerPhone) {
+      String providerPhone,
+      Instant now) {
     this.id = UUID.randomUUID();
     this.ownerAccountId = ownerAccountId;
     this.providerId = providerId;
@@ -96,7 +97,7 @@ public class ServicePackage {
     this.providerPhone = normalizePhone(providerPhone);
     this.status = PackageStatus.DRAFT;
     this.version = 0;
-    this.createdAt = Instant.now();
+    this.createdAt = now;
     this.updatedAt = this.createdAt;
   }
 
@@ -106,7 +107,8 @@ public class ServicePackage {
       String description,
       BigDecimal price,
       int durationMinutes,
-      String providerPhone) {
+      String providerPhone,
+      Instant now) {
     PackageStatus previousStatus = this.status;
     this.category = category;
     this.name = name;
@@ -115,7 +117,7 @@ public class ServicePackage {
     this.durationMinutes = durationMinutes;
     this.providerPhone = normalizePhone(providerPhone);
     this.rejectionReason = null;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
     if (previousStatus == PackageStatus.APPROVED) {
       this.status = PackageStatus.PENDING_APPROVAL;
       this.hasBeenSubmitted = true;
@@ -127,28 +129,28 @@ public class ServicePackage {
     }
   }
 
-  public void submit() {
+  public void submit(Instant now) {
     this.status = PackageStatus.PENDING_APPROVAL;
     this.hasBeenSubmitted = true;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
-  public void approve() {
+  public void approve(Instant now) {
     this.status = PackageStatus.APPROVED;
     this.rejectionReason = null;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
-  public void reject(String reason) {
+  public void reject(String reason, Instant now) {
     this.status = PackageStatus.REJECTED;
     this.rejectionReason = reason;
     this.hasBeenRejected = true;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
-  public void deactivate() {
+  public void deactivate(Instant now) {
     this.status = PackageStatus.INACTIVE;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
   public UUID getId() {

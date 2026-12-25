@@ -35,10 +35,11 @@ public class ProviderProfileCategory {
 
   protected ProviderProfileCategory() {}
 
-  public ProviderProfileCategory(String categoryId, ProviderCategoryStatus status) {
+  public ProviderProfileCategory(
+      String categoryId, ProviderCategoryStatus status, Instant requestedAt) {
     this.categoryId = categoryId;
     this.status = status;
-    this.requestedAt = Instant.now();
+    this.requestedAt = requestedAt;
   }
 
   public String getCategoryId() {
@@ -65,28 +66,28 @@ public class ProviderProfileCategory {
     return reviewedByAccountId;
   }
 
-  public void approve(UUID reviewerId) {
+  public void approve(UUID reviewerId, Instant now) {
     status = ProviderCategoryStatus.APPROVED;
     rejectionReason = null;
-    review(reviewerId);
+    review(reviewerId, now);
   }
 
-  public void reject(UUID reviewerId, String reason) {
+  public void reject(UUID reviewerId, String reason, Instant now) {
     status = ProviderCategoryStatus.REJECTED;
     rejectionReason = reason;
-    review(reviewerId);
+    review(reviewerId, now);
   }
 
-  public void requestAgain() {
+  public void requestAgain(Instant now) {
     status = ProviderCategoryStatus.PENDING;
     rejectionReason = null;
-    requestedAt = Instant.now();
+    requestedAt = now;
     reviewedAt = null;
     reviewedByAccountId = null;
   }
 
-  private void review(UUID reviewerId) {
-    reviewedAt = Instant.now();
+  private void review(UUID reviewerId, Instant now) {
+    reviewedAt = now;
     reviewedByAccountId = reviewerId;
   }
 

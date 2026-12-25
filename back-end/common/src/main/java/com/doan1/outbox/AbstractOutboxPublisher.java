@@ -1,5 +1,6 @@
 package com.doan1.outbox;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -17,20 +18,23 @@ public abstract class AbstractOutboxPublisher<E> {
   private static final Logger logger = LoggerFactory.getLogger(AbstractOutboxPublisher.class);
   private final String publisherName;
   private final RabbitTemplate rabbitTemplate;
+  private final Clock clock;
   private final Map<UUID, Instant> inFlight = new ConcurrentHashMap<>();
 
-  protected AbstractOutboxPublisher(RabbitTemplate rabbitTemplate, String publisherName) {
+  protected AbstractOutboxPublisher(
+      RabbitTemplate rabbitTemplate, Clock clock, String publisherName) {
     this.rabbitTemplate = rabbitTemplate;
+    this.clock = clock;
     this.publisherName = publisherName;
     this.rabbitTemplate.setMandatory(true);
   }
 
   public void publishPending() {
-    Instant staleBefore = Instant.now().minusSeconds(30);
+    Instant staleBefore = clock.instant().minusSeconds(30);
     inFlight.entrySet().removeIf(entry -> entry.getValue().isBefore(staleBefore));
     for (E event : findPendingEvents()) {
       UUID id = eventId(event);
-      if (inFlight.putIfAbsent(id, Instant.now()) == null) {
+      if (inFlight.putIfAbsent(id, clock.instant()) == null) {
         publish(event, id);
       }
     }
@@ -105,7 +109,7 @@ public abstract class AbstractOutboxPublisher<E> {
       findById(id)
           .ifPresent(
               event -> {
-                markPublished(event, Instant.now());
+                markPublished(event, clock.instant());
                 save(event);
               });
     } catch (RuntimeException exception) {

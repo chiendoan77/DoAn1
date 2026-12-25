@@ -10,6 +10,7 @@ import com.doan1.catalog.entity.Category;
 import com.doan1.catalog.entity.CategoryHistory;
 import com.doan1.catalog.repository.CategoryHistoryRepository;
 import com.doan1.catalog.repository.CategoryRepository;
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -21,10 +22,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class CategoryService {
   private final CategoryRepository categories;
   private final CategoryHistoryRepository history;
+  private final Clock clock;
 
-  public CategoryService(CategoryRepository categories, CategoryHistoryRepository history) {
+  public CategoryService(
+      CategoryRepository categories, CategoryHistoryRepository history, Clock clock) {
     this.categories = categories;
     this.history = history;
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
@@ -61,7 +65,8 @@ public class CategoryService {
                 input.name().trim(),
                 input.description().trim(),
                 input.icon().trim(),
-                input.displayOrder()));
+                input.displayOrder(),
+                clock.instant()));
     record(category.getId(), adminId, "CREATED", null);
     return response(category);
   }
@@ -70,7 +75,11 @@ public class CategoryService {
   public CategoryResponse update(String id, UpdateCategoryRequest input, UUID adminId) {
     Category category = findCategory(id);
     category.update(
-        input.name().trim(), input.description().trim(), input.icon().trim(), input.displayOrder());
+        input.name().trim(),
+        input.description().trim(),
+        input.icon().trim(),
+        input.displayOrder(),
+        clock.instant());
     categories.saveAndFlush(category);
     record(id, adminId, "UPDATED", null);
     return response(category);
@@ -85,7 +94,7 @@ public class CategoryService {
           HttpStatus.BAD_REQUEST, "A reason is required to deactivate a category.");
     }
     if (category.isActive() != input.active()) {
-      category.setActive(input.active());
+      category.setActive(input.active(), clock.instant());
       categories.saveAndFlush(category);
       record(
           id,
@@ -126,7 +135,7 @@ public class CategoryService {
   }
 
   private void record(String categoryId, UUID adminId, String action, String reason) {
-    history.save(new CategoryHistory(categoryId, adminId, action, reason));
+    history.save(new CategoryHistory(categoryId, adminId, action, reason, clock.instant()));
   }
 
   private CategoryResponse response(Category category) {

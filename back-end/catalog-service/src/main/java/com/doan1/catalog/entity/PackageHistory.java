@@ -43,14 +43,19 @@ public class PackageHistory {
   protected PackageHistory() {}
 
   public PackageHistory(
-      UUID packageId, UUID actorId, HistoryAction action, String reason, long packageVersion) {
+      UUID packageId,
+      UUID actorId,
+      HistoryAction action,
+      String reason,
+      long packageVersion,
+      Instant createdAt) {
     this.id = UUID.randomUUID();
     this.packageId = packageId;
     this.actorId = actorId;
     this.action = action;
     this.reason = reason;
     this.packageVersion = packageVersion;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

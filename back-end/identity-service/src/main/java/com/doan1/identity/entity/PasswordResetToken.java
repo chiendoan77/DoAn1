@@ -29,13 +29,14 @@ public class PasswordResetToken {
 
   protected PasswordResetToken() {}
 
-  public PasswordResetToken(UUID accountId, String tokenHash, Instant expiresAt) {
+  public PasswordResetToken(
+      UUID accountId, String tokenHash, Instant expiresAt, Instant createdAt) {
     this.id = UUID.randomUUID();
     this.accountId = accountId;
     this.tokenHash = tokenHash;
     this.expiresAt = expiresAt;
     this.used = false;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

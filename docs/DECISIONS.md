@@ -1,10 +1,17 @@
 # Quyết định và đề xuất kiến trúc
 
-## DEC-030 — Tổ chức frontend theo MVVM trong từng tính năng
+## DEC-032 — Tổ chức frontend theo MVVM trong từng tính năng
 
 - **Trạng thái** Đã triển khai ngày 2026-12-25.
 - **Quyết định** Giữ route, layout và BFF trong Next.js App Router. View hiển thị dữ liệu và xử lý tương tác DOM. ViewModel dùng hook React để quản lý trạng thái và điều phối thao tác. Model chứa quy tắc dữ liệu và giao tiếp API qua client chung. Các màn hình có thể dùng chung Model hoặc ViewModel trong `shared/`.
 - **Lý do** Có thể kiểm thử cách tạo request và chuyển trạng thái độc lập với JSX. Cách chia theo tính năng giữ các phần của một màn hình gần nhau. Các service backend tiếp tục chịu trách nhiệm xác thực và phân quyền.
+
+## DEC-030 — Thời gian được truyền qua Clock, không đọc trong entity
+
+- **Trạng thái** Đã hợp nhất vào `main` qua [PR #38](https://github.com/chiendoan77/DoAn1/pull/38).
+- **Quyết định:** Mọi service lấy thời điểm hiện tại qua bean `java.time.Clock` do `com.doan1.time.ClockConfiguration` (common) cung cấp. Service nhận `Clock` qua constructor. Entity không gọi `Instant.now()` và không nhận `Clock`; thời điểm được truyền vào constructor hoặc method như tham số `Instant`. Ngoại lệ có chủ ý là `System.nanoTime()` dùng để tính timeout đơn điệu.
+- **Lý do:** Các quy tắc phụ thuộc thời gian (khóa đăng nhập, hết hạn mã và token, thời điểm outbox) cần kiểm thử được bằng thời điểm cố định. Entity không tự đọc đồng hồ giữ logic nghiệp vụ thuần và dễ kiểm thử.
+- **Hệ quả:** Constructor và method của entity thay đổi chữ ký; mỗi `@SpringBootApplication` phải import `ClockConfiguration`. Test có thể truyền `Clock` cố định; hành vi nghiệp vụ không đổi.
 
 ## DEC-029 — Một bảng màu nâu/be cho giao diện
 
@@ -18,7 +25,7 @@
 - **Quyết định:** `R2_RESTORE_*` là cặp tùy chọn; khi thiếu, `backup-service` dùng khóa R2 chính cho thao tác đọc. Compose không bắt buộc cặp khóa này. PITR và diễn tập chỉ dựng dữ liệu trong `mysql-recovery`; restore lên MySQL chính chỉ chạy bằng runbook thủ công sau khi dừng toàn bộ writer.
 - **Lý do:** Duy trì fallback hợp lý cho triển khai nhỏ nhưng tách khóa read-only là lựa chọn bảo mật khuyến nghị; chặn restore ghi đè tự động khỏi API Admin.
 
-## DEC-027: Gộp các module chung thành `common` và tối ưu chất lượng backend (2026-12-16)
+## DEC-031: Gộp các module chung thành `common` và tối ưu chất lượng backend (2026-12-16)
 - **Trạng thái:** Đã triển khai và xác minh.
 - **Quyết định:** Gộp 5 module chung cũ (`events-common`, `common-client`, `api-common`, `outbox-common`, `security-common`) thành một module `common` duy nhất với các dependency tùy chọn (`<optional>true</optional>`). Áp dụng `GlobalCommonExceptionHandler` chuẩn hóa lỗi trả về với trường `code` (enum `ErrorCode`), tích hợp `PaginationUtils` chuẩn hóa phân trang [1, 100], và kiểm quyền quản trị/provider tự động qua annotation `@RequiresRole`.
 - **Lý do:** Giảm độ phức tạp của Maven reactor, tối ưu thời gian build và Docker context, đồng thời đảm bảo tính nhất quán về kiểm quyền và xử lý ngoại lệ trên toàn bộ hệ thống backend.

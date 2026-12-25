@@ -25,11 +25,11 @@ public class ProviderRatingReview {
 
   protected ProviderRatingReview() {}
 
-  public ProviderRatingReview(UUID reviewId, UUID providerId, int rating) {
+  public ProviderRatingReview(UUID reviewId, UUID providerId, int rating, Instant createdAt) {
     this.reviewId = reviewId;
     this.providerId = providerId;
     this.rating = rating;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getReviewId() {

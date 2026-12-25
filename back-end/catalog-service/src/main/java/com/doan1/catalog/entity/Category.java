@@ -36,14 +36,15 @@ public class Category {
 
   protected Category() {}
 
-  public Category(String id, String name, String description, String icon, int displayOrder) {
+  public Category(
+      String id, String name, String description, String icon, int displayOrder, Instant now) {
     this.id = id;
     this.name = name;
     this.description = description;
     this.icon = icon;
     this.displayOrder = displayOrder;
     this.active = true;
-    this.createdAt = Instant.now();
+    this.createdAt = now;
     this.updatedAt = this.createdAt;
   }
 
@@ -71,16 +72,16 @@ public class Category {
     return active;
   }
 
-  public void update(String name, String description, String icon, int displayOrder) {
+  public void update(String name, String description, String icon, int displayOrder, Instant now) {
     this.name = name;
     this.description = description;
     this.icon = icon;
     this.displayOrder = displayOrder;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 
-  public void setActive(boolean active) {
+  public void setActive(boolean active, Instant now) {
     this.active = active;
-    this.updatedAt = Instant.now();
+    this.updatedAt = now;
   }
 }

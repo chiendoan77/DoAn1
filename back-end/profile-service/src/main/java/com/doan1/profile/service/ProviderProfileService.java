@@ -22,6 +22,8 @@ import com.doan1.profile.repository.AdminAuditLogRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
 import com.doan1.profile.repository.ProviderRatingReviewRepository;
 import com.doan1.security.Roles;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -44,6 +46,7 @@ public class ProviderProfileService {
   private final AdminAuditLogRepository auditLogs;
   private final ProviderDecisionEventOutbox decisionEvents;
   private final ProviderCategoryService providerCategories;
+  private final Clock clock;
 
   public ProviderProfileService(
       ProviderProfileRepository providers,
@@ -52,7 +55,8 @@ public class ProviderProfileService {
       ProviderRatingReviewRepository ratingReviews,
       AdminAuditLogRepository auditLogs,
       ProviderDecisionEventOutbox decisionEvents,
-      ProviderCategoryService providerCategories) {
+      ProviderCategoryService providerCategories,
+      Clock clock) {
     this.providers = providers;
     this.identity = identity;
     this.catalogCategories = catalogCategories;
@@ -60,6 +64,7 @@ public class ProviderProfileService {
     this.auditLogs = auditLogs;
     this.decisionEvents = decisionEvents;
     this.providerCategories = providerCategories;
+    this.clock = clock;
   }
 
   public List<ProviderResponse> providers(String categoryId, int limit) {
@@ -187,7 +192,8 @@ public class ProviderProfileService {
                   input.address().trim(),
                   input.imageUrl().trim(),
                   input.description().trim(),
-                  ProviderStatus.PENDING));
+                  ProviderStatus.PENDING,
+                  clock.instant()));
     } else if (profile.getStatus() != ProviderStatus.PENDING) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Hồ sơ đã được gửi hoặc đã có kết quả duyệt.");
@@ -224,7 +230,8 @@ public class ProviderProfileService {
         normalizedCategoryIds,
         input.address().trim(),
         input.imageUrl().trim(),
-        input.description().trim());
+        input.description().trim(),
+        clock.instant());
     return ProfileMapper.toOwnResponse(profile);
   }
 
@@ -281,16 +288,18 @@ public class ProviderProfileService {
       throw new CodedResponseStatusException(
           HttpStatus.CONFLICT, "Hồ sơ này đã được xử lý.", ErrorCode.INVALID_STATE);
     }
+    Instant now = clock.instant();
     profile.setStatus(decision.approved() ? ProviderStatus.APPROVED : ProviderStatus.REJECTED);
     profile.setRejectionReason(decision.reason());
     if (decision.approved()) {
-      profile.approvePendingCategories(adminId);
+      profile.approvePendingCategories(adminId, now);
     }
 
     String action = decision.approved() ? "PROVIDER_APPROVED" : "PROVIDER_REJECTED";
     String detail =
         decision.reason() != null && !decision.reason().isBlank() ? decision.reason() : null;
-    auditLogs.save(new AdminAuditLog(adminId, action, "PROVIDER_PROFILE", id.toString(), detail));
+    auditLogs.save(
+        new AdminAuditLog(adminId, action, "PROVIDER_PROFILE", id.toString(), detail, now));
 
     String eventType = decision.approved() ? "ProviderApproved" : "ProviderRejected";
     decisionEvents.enqueueProviderDecision(
@@ -304,6 +313,7 @@ public class ProviderProfileService {
     requireNewAdminProviderImageTarget(input.identityAccountId());
     Set<String> normalizedCategoryIds =
         providerCategories.normalizeCategories(List.copyOf(input.categoryIds()));
+    Instant now = clock.instant();
     ProviderProfile profile =
         new ProviderProfile(
             input.identityAccountId(),
@@ -312,7 +322,8 @@ public class ProviderProfileService {
             input.address().trim(),
             input.imageUrl().trim(),
             input.description().trim(),
-            ProviderStatus.APPROVED);
+            ProviderStatus.APPROVED,
+            now);
     ProviderProfile saved = providers.save(profile);
     auditLogs.save(
         new AdminAuditLog(
@@ -320,7 +331,8 @@ public class ProviderProfileService {
             "ADMIN_CREATE_PROVIDER",
             "PROVIDER_PROFILE",
             saved.getId().toString(),
-            "fullName=" + input.fullName().trim()));
+            "fullName=" + input.fullName().trim(),
+            now));
     return ProfileMapper.toResponse(saved);
   }
 
@@ -423,7 +435,7 @@ public class ProviderProfileService {
       profile.setRatingAndReviewCount(average, count);
       return;
     }
-    ratingReviews.save(new ProviderRatingReview(reviewId, providerId, rating));
+    ratingReviews.save(new ProviderRatingReview(reviewId, providerId, rating, clock.instant()));
     int previousCount = profile.getReviewCount();
     double average = ((profile.getRating() * previousCount) + rating) / (previousCount + 1);
     profile.setRatingAndReviewCount(average, previousCount + 1);
@@ -443,7 +455,8 @@ public class ProviderProfileService {
             suspended ? "PROVIDER_SUSPENDED" : "PROVIDER_UNSUSPENDED",
             "PROVIDER_PROFILE",
             id.toString(),
-            null));
+            null,
+            clock.instant()));
     // Catalog keeps its own copy of this flag so public package listings can hide the provider's
     // packages.
     decisionEvents.enqueueSuspensionChanged(id, suspended);

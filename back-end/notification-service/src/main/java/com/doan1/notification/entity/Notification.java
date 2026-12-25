@@ -47,7 +47,8 @@ public class Notification {
       String recipientRole,
       String eventType,
       UUID packageId,
-      String message) {
+      String message,
+      Instant createdAt) {
     this.id = UUID.randomUUID();
     this.eventId = eventId;
     this.recipientId = recipientId;
@@ -57,7 +58,7 @@ public class Notification {
     this.relatedId = packageId;
     this.relatedType = "PACKAGE";
     this.message = message;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public Notification(
@@ -67,7 +68,8 @@ public class Notification {
       String eventType,
       UUID relatedId,
       String relatedType,
-      String message) {
+      String message,
+      Instant createdAt) {
     this.id = UUID.randomUUID();
     this.eventId = eventId;
     this.recipientId = recipientId;
@@ -76,7 +78,7 @@ public class Notification {
     this.relatedId = relatedId;
     this.relatedType = relatedType;
     this.message = message;
-    this.createdAt = Instant.now();
+    this.createdAt = createdAt;
   }
 
   public UUID getId() {

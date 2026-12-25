@@ -35,7 +35,9 @@ class JwtTokenServiceTests {
             "customer",
             "Customer Name",
             "password-hash",
-            Role.CUSTOMER);
+            Role.CUSTOMER,
+            true,
+            java.time.Instant.now());
 
     JwtTokenService.Principal principal = service.authenticate(request(service.issue(account)));
 
@@ -55,7 +57,9 @@ class JwtTokenServiceTests {
             "customer",
             "Customer Name",
             "password-hash",
-            Role.CUSTOMER);
+            Role.CUSTOMER,
+            true,
+            java.time.Instant.now());
 
     ResponseStatusException exception =
         assertThrows(
@@ -85,7 +89,8 @@ class JwtTokenServiceTests {
     return new JwtTokenService(
         Base64.getEncoder().encodeToString(keyPair.getPrivate().getEncoded()),
         Base64.getEncoder().encodeToString(keyPair.getPublic().getEncoded()),
-        ttlSeconds);
+        ttlSeconds,
+        java.time.Clock.systemUTC());
   }
 
   private static MockHttpServletRequest request(String token) {

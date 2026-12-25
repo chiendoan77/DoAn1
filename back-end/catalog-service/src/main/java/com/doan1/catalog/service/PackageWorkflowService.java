@@ -17,6 +17,7 @@ import com.doan1.catalog.repository.ProviderSuspensionRepository;
 import com.doan1.catalog.repository.ServicePackageRepository;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -35,18 +36,21 @@ public class PackageWorkflowService {
   private final PackageHistoryService packageHistory;
   private final PackageEventOutboxService packageEvents;
   private final ProviderSuspensionRepository suspensions;
+  private final Clock clock;
 
   public PackageWorkflowService(
       ServicePackageRepository packages,
       CategoryRepository categories,
       PackageHistoryService packageHistory,
       PackageEventOutboxService packageEvents,
-      ProviderSuspensionRepository suspensions) {
+      ProviderSuspensionRepository suspensions,
+      Clock clock) {
     this.packages = packages;
     this.categories = categories;
     this.packageHistory = packageHistory;
     this.packageEvents = packageEvents;
     this.suspensions = suspensions;
+    this.clock = clock;
   }
 
   @Transactional
@@ -61,7 +65,8 @@ public class PackageWorkflowService {
             request.description().trim(),
             request.price(),
             request.durationMinutes(),
-            request.providerPhone());
+            request.providerPhone(),
+            clock.instant());
     packages.saveAndFlush(servicePackage);
     packageHistory.record(servicePackage, accountId, HistoryAction.CREATED, null);
     return response(servicePackage);
@@ -103,7 +108,8 @@ public class PackageWorkflowService {
         request.description().trim(),
         request.price(),
         request.durationMinutes(),
-        request.providerPhone());
+        request.providerPhone(),
+        clock.instant());
     packages.saveAndFlush(servicePackage);
     HistoryAction action =
         switch (previousStatus) {
@@ -143,7 +149,7 @@ public class PackageWorkflowService {
     }
     activeCategory(servicePackage.getCategory().getId());
     boolean resubmission = servicePackage.hasBeenSubmitted();
-    servicePackage.submit();
+    servicePackage.submit(clock.instant());
     packages.saveAndFlush(servicePackage);
     HistoryAction action = resubmission ? HistoryAction.RESUBMITTED : HistoryAction.SUBMITTED;
     packageHistory.record(servicePackage, accountId, action, null);
@@ -199,7 +205,7 @@ public class PackageWorkflowService {
   @Transactional
   public PackageResponse approve(UUID adminId, UUID packageId, long expectedVersion) {
     ServicePackage servicePackage = pendingPackage(packageId, expectedVersion);
-    servicePackage.approve();
+    servicePackage.approve(clock.instant());
     packages.saveAndFlush(servicePackage);
     packageHistory.record(servicePackage, adminId, HistoryAction.APPROVED, null);
     packageEvents.enqueue("PackageApproved", servicePackage, adminId, null);
@@ -210,7 +216,7 @@ public class PackageWorkflowService {
   public PackageResponse reject(UUID adminId, UUID packageId, String reason, long expectedVersion) {
     ServicePackage servicePackage = pendingPackage(packageId, expectedVersion);
     reason = reason.trim();
-    servicePackage.reject(reason);
+    servicePackage.reject(reason, clock.instant());
     packages.saveAndFlush(servicePackage);
     packageHistory.record(servicePackage, adminId, HistoryAction.REJECTED, reason);
     packageEvents.enqueue("PackageRejected", servicePackage, adminId, reason);
@@ -229,7 +235,7 @@ public class PackageWorkflowService {
     if (servicePackage.getStatus() != PackageStatus.APPROVED) {
       throw conflict("Only approved packages can be deactivated.");
     }
-    servicePackage.deactivate();
+    servicePackage.deactivate(clock.instant());
     packages.saveAndFlush(servicePackage);
     packageHistory.record(servicePackage, adminId, HistoryAction.DEACTIVATED, null);
     packageEvents.enqueue("PackageDeactivated", servicePackage, adminId, null);

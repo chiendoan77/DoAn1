@@ -6,7 +6,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
+import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
@@ -19,15 +19,7 @@ final class FullBackupService {
   private final ObjectMapper objectMapper;
   private final BackupStateOperations state;
   private final BackupLogBuffer logs;
-
-  FullBackupService(
-      BackupStateStore stateStore,
-      MysqlClient mysql,
-      R2Storage r2,
-      ObjectMapper objectMapper,
-      BackupStateOperations state) {
-    this(stateStore, mysql, r2, objectMapper, state, new BackupLogBuffer());
-  }
+  private final Clock clock;
 
   FullBackupService(
       BackupStateStore stateStore,
@@ -35,13 +27,15 @@ final class FullBackupService {
       R2Storage r2,
       ObjectMapper objectMapper,
       BackupStateOperations state,
-      BackupLogBuffer logs) {
+      BackupLogBuffer logs,
+      Clock clock) {
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
     this.objectMapper = objectMapper;
     this.state = state;
     this.logs = logs;
+    this.clock = clock;
   }
 
   Map<String, Object> performFullBackup() {
@@ -54,7 +48,7 @@ final class FullBackupService {
           "doan1-full-"
               + DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
                   .withZone(ZoneOffset.UTC)
-                  .format(Instant.now());
+                  .format(clock.instant());
       sqlPath = stateStore.workDir().resolve(backupId + ".sql");
       Path gzipPath = stateStore.workDir().resolve(backupId + ".sql.gz");
       mysql.dump(sqlPath);
@@ -81,7 +75,7 @@ final class FullBackupService {
           new BackupService.BackupMetadata(
               1,
               backupId,
-              Instant.now().toString(),
+              clock.instant().toString(),
               BackupService.sha256(gzipPath),
               Files.size(gzipPath),
               BackupService.DATABASES,

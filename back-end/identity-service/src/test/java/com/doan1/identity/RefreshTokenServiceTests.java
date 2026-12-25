@@ -18,6 +18,7 @@ import com.doan1.identity.repository.RefreshTokenRepository;
 import com.doan1.identity.service.RefreshTokenService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
@@ -36,19 +37,27 @@ class RefreshTokenServiceTests {
   void setUp() {
     refreshTokens = mock(RefreshTokenRepository.class);
     accounts = mock(AccountRepository.class);
-    service = new RefreshTokenService(refreshTokens, accounts, 30);
+    service = new RefreshTokenService(refreshTokens, accounts, 30, Clock.systemUTC());
   }
 
   @Test
   void rotatesTokenAndKeepsItsFamily() throws Exception {
+    Instant now = Instant.now();
     Account account =
         new Account(
-            "customer@example.com", "+84901234567", "customer", "Customer", "hash", Role.CUSTOMER);
+            "customer@example.com",
+            "+84901234567",
+            "customer",
+            "Customer",
+            "hash",
+            Role.CUSTOMER,
+            true,
+            now);
     UUID accountId = account.getId();
     UUID familyId = UUID.randomUUID();
     String oldValue = "old-refresh-token";
     RefreshToken current =
-        new RefreshToken(accountId, familyId, hash(oldValue), Instant.now().plusSeconds(600));
+        new RefreshToken(accountId, familyId, hash(oldValue), now.plusSeconds(600), now);
     when(refreshTokens.findByTokenHashForUpdate(hash(oldValue))).thenReturn(Optional.of(current));
     when(accounts.findById(accountId)).thenReturn(Optional.of(account));
     when(refreshTokens.save(any(RefreshToken.class)))
@@ -70,8 +79,9 @@ class RefreshTokenServiceTests {
     UUID accountId = UUID.randomUUID();
     UUID familyId = UUID.randomUUID();
     String rawToken = "active-refresh-token";
+    Instant now = Instant.now();
     RefreshToken token =
-        new RefreshToken(accountId, familyId, hash(rawToken), Instant.now().plusSeconds(600));
+        new RefreshToken(accountId, familyId, hash(rawToken), now.plusSeconds(600), now);
     when(refreshTokens.findByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(token));
 
     Optional<UUID> revokedAccount = service.revoke(rawToken);
@@ -83,9 +93,10 @@ class RefreshTokenServiceTests {
   @Test
   void rejectsExpiredTokenAndMarksItRevoked() throws Exception {
     String rawToken = "expired-refresh-token";
+    Instant now = Instant.now();
     RefreshToken token =
         new RefreshToken(
-            UUID.randomUUID(), UUID.randomUUID(), hash(rawToken), Instant.now().minusSeconds(1));
+            UUID.randomUUID(), UUID.randomUUID(), hash(rawToken), now.minusSeconds(1), now);
     when(refreshTokens.findByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(token));
 
     ResponseStatusException exception =
@@ -99,10 +110,10 @@ class RefreshTokenServiceTests {
   void revokingPreviouslyUsedTokenRevokesItsRemainingFamily() throws Exception {
     String rawToken = "replayed-refresh-token";
     UUID familyId = UUID.randomUUID();
+    Instant now = Instant.now();
     RefreshToken token =
-        new RefreshToken(
-            UUID.randomUUID(), familyId, hash(rawToken), Instant.now().plusSeconds(600));
-    token.revoke();
+        new RefreshToken(UUID.randomUUID(), familyId, hash(rawToken), now.plusSeconds(600), now);
+    token.revoke(now);
     when(refreshTokens.findByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(token));
 
     assertThrows(RefreshTokenService.TokenReuseException.class, () -> service.rotate(rawToken));

@@ -92,7 +92,8 @@ class ProviderApplicationTests extends ProfileServiceTestSupport {
                 "Hà Nội",
                 "https://example.com/image.jpg",
                 "Dịch vụ",
-                ProviderStatus.APPROVED));
+                ProviderStatus.APPROVED,
+                java.time.Instant.now()));
     String providerToken = "Bearer " + token(owner, "PROVIDER");
 
     mockMvc

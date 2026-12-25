@@ -4,6 +4,7 @@ import com.doan1.profile.dto.request.CustomerProfileRequest;
 import com.doan1.profile.dto.response.CustomerProfileResponse;
 import com.doan1.profile.entity.CustomerProfile;
 import com.doan1.profile.repository.CustomerProfileRepository;
+import java.time.Clock;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,9 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class CustomerProfileService {
   private final CustomerProfileRepository customerProfiles;
+  private final Clock clock;
 
-  public CustomerProfileService(CustomerProfileRepository customerProfiles) {
+  public CustomerProfileService(CustomerProfileRepository customerProfiles, Clock clock) {
     this.customerProfiles = customerProfiles;
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
@@ -41,12 +44,14 @@ public class CustomerProfileService {
                         accountId,
                         input.displayName().trim(),
                         input.phoneNumber().trim(),
-                        input.defaultAddress().trim()));
+                        input.defaultAddress().trim(),
+                        clock.instant()));
     profile.update(
         input.displayName().trim(),
         input.phoneNumber().trim(),
         input.defaultAddress().trim(),
-        input.avatarUrl() == null || input.avatarUrl().isBlank() ? null : input.avatarUrl().trim());
+        input.avatarUrl() == null || input.avatarUrl().isBlank() ? null : input.avatarUrl().trim(),
+        clock.instant());
     return customerResponse(customerProfiles.save(profile));
   }
 
