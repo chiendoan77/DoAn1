@@ -121,12 +121,15 @@ test('home grid, dark mode and left navigation adapt to the viewport', async ({ 
     )).toBe(columns)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   }
-  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
-  await page.getByRole('button', { name: 'Mở menu' }).click()
   const menu = page.locator('#mobile-navigation')
-  await expect(menu).toBeVisible()
-  expect(await menu.evaluate(element => element.getBoundingClientRect().left)).toBe(0)
-  await menu.getByRole('button', { name: 'Đóng điều hướng' }).click()
-  await expect(menu).toBeHidden()
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion })
+    await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+    await page.getByRole('button', { name: 'Mở menu' }).click()
+    await expect(menu).toBeVisible()
+    // The drawer can be visible before its first animation frame finishes.
+    await expect.poll(() => menu.evaluate(element => element.getBoundingClientRect().left)).toBe(0)
+    await menu.getByRole('button', { name: 'Đóng điều hướng' }).click()
+    await expect(menu).toBeHidden()
+  }
 })
