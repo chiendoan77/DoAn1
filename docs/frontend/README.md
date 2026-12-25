@@ -12,8 +12,8 @@ Marketplace là tên nhóm trải nghiệm duyệt/tìm dịch vụ, không ph�
 |---|---|
 | `front-end/src/app/` | Route, layout và route handlers của Next.js. |
 | `front-end/src/app/api/backend/[...path]/` | BFF chuyển tiếp API request tới Gateway và quản lý session cookie. |
-| `front-end/src/features/` | Feature `account`, `admin`, `auth`, `booking`, `catalog`, `home`, `notifications` và `provider`. |
-| `front-end/src/shared/` | UI dùng chung, components, hooks, layout và session state. |
+| `front-end/src/features/` | [MVVM theo tính năng](../../front-end/README.md#mvvm-theo-tính-năng) cho `account`, `admin`, `auth`, `booking`, `catalog`, `home`, `notifications` và `provider`. |
+| `front-end/src/shared/` | Model và ViewModel dùng chung, UI, components, hooks, layout và session state. |
 | `front-end/src/lib/` | API client/DTO và tiện ích dùng chung cho feature. |
 | `front-end/e2e/` | Playwright mock E2E và full-stack E2E với backend thật. |
 

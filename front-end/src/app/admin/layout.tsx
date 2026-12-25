@@ -38,7 +38,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   href={href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold ${
+                  className={`flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold ${
                     active ? "bg-brand-100 text-brand-700" : "text-text-secondary hover:bg-brand-50"
                   }`}
                 >
@@ -67,15 +67,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </button>
         <span className="text-sm font-semibold text-text">Quản trị</span>
       </div>
-      <aside className="fixed bottom-0 left-0 top-[72px] z-40 hidden w-[240px] border-r border-border bg-surface lg:block">
+      <aside className="fixed bottom-0 left-0 top-0 z-40 hidden w-[210px] overflow-y-auto pt-5 border-r border-border bg-surface lg:block">
         {navigation}
       </aside>
       {open && (
-        <aside className="fixed bottom-0 left-0 top-[64px] z-40 w-[240px] overflow-y-auto border-r border-border bg-surface shadow-lg lg:hidden">
+        <aside className="fixed bottom-0 left-0 top-[56px] z-50 admin-drawer w-[240px] overflow-y-auto border-r border-border bg-surface shadow-lg lg:hidden">
           {navigation}
         </aside>
       )}
-      <div className="min-w-0 lg:ml-[240px]">{children}</div>
+      <div className="admin-content min-w-0 lg:ml-[210px]">{children}</div>
     </>
   );
 }

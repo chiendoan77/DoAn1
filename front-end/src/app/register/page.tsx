@@ -1,5 +1,5 @@
 import styles from "./page.module.css";
-import { AuthForm } from "@/features/auth/auth-form";
+import { AuthForm } from "@/features/auth/view/auth-form";
 import { Suspense } from "react";
 
 type Props = {

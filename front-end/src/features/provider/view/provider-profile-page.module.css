@@ -1,0 +1,416 @@
+@reference "../../../app/globals.css";
+
+.container {
+  @apply min-h-screen bg-bg;
+}
+
+.wrapper {
+  @apply mx-auto max-w-[1328px] px-4 pb-10 pt-5 sm:px-6 sm:py-6;
+}
+
+.pageHeader {
+  @apply max-w-3xl;
+}
+
+.badgeHeader {
+  @apply mt-7 text-xs font-bold uppercase tracking-[0.14em] text-brand-500;
+}
+
+.title {
+  @apply mt-2 text-3xl font-bold tracking-tight text-brand-700;
+}
+
+.subtitle {
+  @apply mt-2 text-sm leading-6 text-muted;
+}
+
+.profileLayout {
+  display: grid;
+  grid-template-columns: minmax(17rem, 0.82fr) minmax(0, 1.7fr);
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.profileAside,
+.formCard {
+  @apply overflow-hidden rounded-lg shadow-md border border-border bg-surface;
+}
+
+.imageFrame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  @apply bg-brand-50;
+}
+
+.profileImage {
+  @apply h-full w-full;
+}
+
+.imageLabel {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  @apply rounded-full border border-white bg-surface/95 px-3 py-1 text-xs font-semibold text-brand-700;
+}
+
+.profileSummary {
+  @apply p-4;
+}
+
+.summaryEyebrow,
+.formEyebrow {
+  @apply text-xs font-bold uppercase tracking-[0.12em] text-brand-500;
+}
+
+.profileName {
+  @apply mt-1 text-xl font-bold leading-snug text-brand-700;
+  overflow-wrap: anywhere;
+}
+
+.profileIntro {
+  @apply mt-2 text-xs leading-5 text-muted;
+}
+
+.profileFacts {
+  @apply mt-4 grid gap-3 border-t border-border pt-3;
+}
+
+.profileFact {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.7rem;
+  @apply text-brand-600;
+}
+
+.profileFact svg {
+  @apply mt-0.5 h-4 w-4;
+}
+
+.profileFact div {
+  @apply grid min-w-0 gap-1;
+}
+
+.profileFact span {
+  @apply text-xs text-muted;
+}
+
+.profileFact strong {
+  @apply text-sm font-semibold leading-5 text-text;
+  overflow-wrap: anywhere;
+}
+
+.profileContent {
+  @apply grid min-w-0 gap-3;
+}
+
+.statusNotice,
+.errorBox {
+  @apply flex items-start gap-3 rounded-md border p-4;
+}
+
+.statusNotice {
+  box-shadow: var(--shadow-sm);
+}
+
+.noticeInfo {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-brand-700);
+}
+
+.noticeApproved {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.noticePending {
+  border-color: var(--color-info-border);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.noticeRejected,
+.errorBox {
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.noticeIcon {
+  @apply grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/75;
+}
+
+.noticeIcon svg,
+.errorBox svg {
+  @apply h-5 w-5 shrink-0;
+}
+
+.noticeContent {
+  @apply min-w-0;
+}
+
+.noticeLabel {
+  @apply text-xs font-bold uppercase tracking-widest;
+}
+
+.noticeContent h2 {
+  @apply mt-1 text-base font-bold leading-5;
+}
+
+.noticeContent p {
+  @apply mt-1 text-xs leading-5 text-text;
+  overflow-wrap: anywhere;
+}
+
+.noticeContent .noticeDetail {
+  @apply mt-2 border-l-2 border-current pl-3 font-semibold;
+}
+
+.errorBox {
+  @apply items-center text-sm leading-5;
+}
+
+.errorBox p {
+  overflow-wrap: anywhere;
+}
+
+.formCard {
+  @apply p-4;
+}
+
+.formHeader {
+  @apply flex items-end justify-between gap-4 border-b border-border pb-3;
+}
+
+.formHeader h2 {
+  @apply mt-1 text-lg font-bold text-brand-700;
+}
+
+.requiredNote {
+  @apply shrink-0 text-xs text-muted;
+}
+
+.loadingState {
+  @apply grid gap-3 pt-5;
+}
+
+.loadingBar {
+  height: 2.75rem;
+  border-radius: 0.65rem;
+  background: var(--color-brand-50);
+  animation: profile-pulse 1.3s ease-in-out infinite alternate;
+}
+
+.loadingBar:nth-child(2) {
+  width: 72%;
+}
+
+.loadingBar:nth-child(3) {
+  width: 88%;
+}
+
+.loadingState p {
+  @apply text-xs text-muted;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem 1rem;
+  padding-top: 1rem;
+}
+
+.field {
+  @apply grid content-start gap-2;
+  min-width: 0;
+}
+
+.fieldWide {
+  grid-column: 1 / -1;
+}
+
+.label {
+  @apply text-sm font-semibold text-brand-700;
+}
+
+.label span {
+  @apply text-danger;
+}
+
+.input,
+.textarea {
+  @apply w-full rounded-md border border-[color:var(--color-border-control)] bg-surface text-sm text-text transition;
+  font: inherit;
+}
+
+.input {
+  min-height: 2.65rem;
+  padding: 0.7rem 0.85rem;
+}
+
+.textarea {
+  min-height: 6rem;
+  padding: 0.75rem 0.85rem;
+  resize: vertical;
+}
+
+.input:focus-visible,
+.textarea:focus-visible,
+.categoryButton:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-focus) 25%, transparent);
+  outline-offset: 2px;
+  border-color: var(--color-brand-500);
+}
+
+.fieldHint {
+  @apply text-xs leading-5 text-muted;
+}
+
+.categoryGroup {
+  @apply flex flex-wrap gap-2;
+}
+
+.categoryList {
+  @apply grid gap-2;
+}
+
+.categoryRow {
+  @apply flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-bg p-3;
+}
+
+.categoryRow > div {
+  @apply grid min-w-0 gap-1;
+}
+
+.categoryRow strong {
+  @apply text-sm font-semibold text-text;
+  overflow-wrap: anywhere;
+}
+
+.categoryReason {
+  @apply text-xs leading-5 text-muted;
+}
+
+.additionalCategories {
+  @apply mt-4 grid gap-3 border-t border-border pt-4;
+}
+
+.additionalCategory {
+  @apply flex min-h-11 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-text;
+}
+
+.additionalCategory input {
+  @apply h-4 w-4 accent-brand-600;
+}
+
+.categoryButton {
+  min-height: 2.45rem;
+  @apply rounded-full border border-border px-4 py-2 text-xs font-semibold transition;
+  cursor: pointer;
+}
+
+.categoryButtonSelected {
+  border-color: var(--color-brand-600);
+  background: var(--action);
+  color: white;
+}
+
+.categoryButtonUnselected {
+  background: var(--color-surface);
+  color: var(--color-brand-700);
+}
+
+.categoryButtonUnselected:hover {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-50);
+}
+
+.actions {
+  @apply flex justify-end gap-3 pt-1;
+}
+
+@keyframes profile-pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .profileLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .profileAside {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr);
+  }
+
+  .imageFrame {
+    height: 100%;
+    min-height: 14rem;
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .wrapper {
+    @apply px-3 pb-10 pt-5;
+  }
+
+  .badgeHeader {
+    @apply mt-5;
+  }
+
+  .profileLayout {
+    @apply mt-5 gap-3;
+  }
+
+  .profileAside {
+    grid-template-columns: 1fr;
+  }
+
+  .imageFrame {
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+
+  .profileSummary,
+  .formCard {
+    @apply p-4;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .fieldWide {
+    grid-column: auto;
+  }
+
+  .actions {
+    @apply flex-col-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingBar {
+    animation: none;
+  }
+}
+
+.field:has(> .input:not([type=file]), > .textarea) { position: relative; }
+.field:has(> .input:not([type=file]), > .textarea) > .label {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  padding-inline: 5px;
+  background: var(--color-surface);
+  font-size: 12px;
+}

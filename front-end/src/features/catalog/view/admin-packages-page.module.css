@@ -1,0 +1,98 @@
+@reference "../../../app/globals.css";
+
+.filterButton {
+  @apply rounded-md px-4 py-2 text-sm font-semibold;
+}
+
+.filterButtonActive {
+  background: var(--action);
+  color: white;
+}
+
+.filterButtonInactive {
+  @apply border border-border bg-surface text-text-secondary;
+}
+
+.pageRoot {
+  @apply min-h-screen bg-bg;
+}
+
+.sectionBlock {
+  @apply mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14;
+}
+
+.supportingText {
+  @apply text-xs font-bold uppercase tracking-[0.18em] text-brand-500;
+}
+
+.pageTitle {
+  @apply mt-2 text-3xl font-semibold text-brand-700;
+}
+
+.supportingTextPrimary {
+  @apply mt-2 text-sm text-muted;
+}
+
+.container {
+  @apply mt-5 flex gap-2;
+}
+
+.supportingTextSecondary {
+  @apply mt-5 rounded-2xl bg-danger-bg p-4 text-sm text-danger;
+}
+
+.supportingTextTertiary {
+  @apply mt-8 text-sm text-muted;
+}
+
+.supportingTextCompact {
+  @apply mt-8 rounded-lg shadow-md border border-dashed border-border-strong bg-surface p-8 text-center text-sm text-muted;
+}
+
+.containerPrimary {
+  @apply mt-8 space-y-4;
+}
+
+.card {
+  @apply rounded-lg shadow-md border border-border bg-surface p-5 sm:p-6;
+}
+
+.containerSecondary {
+  @apply flex flex-col justify-between gap-3 sm:flex-row;
+}
+
+.supportingTextMuted {
+  @apply text-xs font-semibold uppercase tracking-wide text-brand-500;
+}
+
+.sectionTitle {
+  @apply mt-1 text-xl font-semibold text-brand-700;
+}
+
+.supportingTextWide {
+  @apply mt-3 text-sm leading-6 text-muted;
+}
+
+.supportingTextNarrow {
+  @apply mt-2 text-sm font-semibold text-brand-600;
+}
+
+.containerTertiary {
+  @apply mt-4 flex flex-wrap gap-2;
+}
+
+.containerCompact {
+  @apply min-w-52 rounded-full border border-border px-4 py-2 text-sm;
+}
+
+.orderedList {
+  @apply mt-4 space-y-2 border-l-2 border-border pl-4;
+}
+
+.listItem {
+  @apply text-xs leading-5 text-muted;
+}
+
+.inlineLabelPrimary {
+  @apply font-semibold text-text-secondary;
+}

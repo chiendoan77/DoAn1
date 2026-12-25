@@ -1,10 +1,16 @@
 # Quyết định và đề xuất kiến trúc
 
+## DEC-030 — Tổ chức frontend theo MVVM trong từng tính năng
+
+- **Trạng thái** Đã triển khai ngày 2026-12-25.
+- **Quyết định** Giữ route, layout và BFF trong Next.js App Router. View hiển thị dữ liệu và xử lý tương tác DOM. ViewModel dùng hook React để quản lý trạng thái và điều phối thao tác. Model chứa quy tắc dữ liệu và giao tiếp API qua client chung. Các màn hình có thể dùng chung Model hoặc ViewModel trong `shared/`.
+- **Lý do** Có thể kiểm thử cách tạo request và chuyển trạng thái độc lập với JSX. Cách chia theo tính năng giữ các phần của một màn hình gần nhau. Các service backend tiếp tục chịu trách nhiệm xác thực và phân quyền.
+
 ## DEC-029 — Một bảng màu nâu/be cho giao diện
 
-- **Trạng thái:** Đang triển khai.
-- **Quyết định:** Giữ bảng nâu/be hiện có trong `globals.css` làm nguồn token duy nhất; không thêm bảng màu xanh tách biệt. Các màu trạng thái giữ vai trò success/warning/danger/info riêng. Điều hướng Admin chuyển từ thanh nổi kéo thả sang sidebar cố định và menu mobile.
-- **Lý do:** Bảng nâu/be đã có bộ token thương hiệu, nền, bề mặt và trạng thái; giữ một nguồn token giúp giảm độ lệch màu và hỗ trợ kiểm tương phản tự động.
+- **Trạng thái** Đã triển khai.
+- **Quyết định** Dùng nâu `#795548` làm màu chủ đạo, nền sáng `#F7F7F7`, thẻ trắng và chữ `#222222`. Các biến màu trong `globals.css` và các tệp CSS được nhập từ đó áp dụng cho cả Admin. Chế độ tối theo cài đặt thiết bị. Màu trạng thái phân biệt thành công, cảnh báo, nguy hiểm và thông tin.
+- **Lý do** Một bộ biến màu dùng chung giúp duy trì độ tương phản và giữ các thao tác nhất quán giữa các vai trò.
 
 ## DEC-028 — R2 restore key tùy chọn và không có restore ghi đè primary
 

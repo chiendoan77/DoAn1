@@ -21,9 +21,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-[200] flex w-[calc(100%-32px)] max-w-sm flex-col gap-2" aria-live="polite">
+      <div className="fixed top-5 right-4 z-[200] flex w-[calc(100%-32px)] max-w-sm flex-col gap-2" aria-live="polite">
         {toasts.map((toast) => (
-          <div key={toast.id} role={toast.tone === "error" ? "alert" : "status"} className={`flex items-start gap-3 rounded-md border p-4 shadow-md ${toast.tone === "success" ? "border-success/20 bg-success-bg text-success" : "border-danger/20 bg-danger-bg text-danger"}`}>
+          <div key={toast.id} role={toast.tone === "error" ? "alert" : "status"} className={`toast flex items-start gap-3 rounded-md border p-4 shadow-md ${toast.tone === "success" && !/hủy|xoá|xóa/i.test(toast.message) ? "border-success/20 bg-success-bg text-success" : "border-danger/20 bg-danger-bg text-danger"}`}>
             {toast.tone === "success" ? <CheckCircle2 className="mt-0.5 h-5 w-5" /> : <CircleAlert className="mt-0.5 h-5 w-5" />}
             <p className="flex-1 text-sm font-semibold">{toast.message}</p>
             <button type="button" aria-label="Đóng thông báo" onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}>

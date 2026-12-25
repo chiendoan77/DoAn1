@@ -2,7 +2,6 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { ReactNode, useState } from "react";
-import { House } from "lucide-react";
 
 type Props = {
   src?: string | null;
@@ -29,11 +28,12 @@ export function SafeImage({ src, alt, className, placeholderIcon }: Props) {
       ) : (
         <div
           role="img"
+          aria-hidden={alt ? undefined : true}
           aria-label={`${alt}: ${hasSource ? "Không tải được ảnh" : "Chưa có ảnh"}`}
-          className="grid h-full w-full content-center justify-items-center gap-2 text-brand-700"
+          className="relative grid h-full w-full place-items-center"
         >
-          {placeholderIcon ?? <House className="h-10 w-10" aria-hidden="true" />}
-          <span className="text-xs font-medium text-muted">
+          {placeholderIcon ?? <img alt="" className="absolute inset-0 h-full w-full object-cover" src="/art/worker.webp" />}
+          <span className="sr-only">
             {hasSource ? "Không tải được ảnh" : "Chưa có ảnh"}
           </span>
         </div>

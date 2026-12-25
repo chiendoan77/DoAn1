@@ -1,4 +1,4 @@
-import { AdminPackagesPage } from "@/features/catalog/admin-packages-page";
+import { AdminPackagesPage } from "@/features/catalog/view/admin-packages-page";
 
 export default function Page() {
   return <AdminPackagesPage />;

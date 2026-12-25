@@ -1,0 +1,375 @@
+﻿NHÀTỐT  |  PHIẾU THIẾT KẾ GIAO DIỆN
+====================================
+
+Cách điền
+- Phần I đã ghi lại các lựa chọn từ cuộc trò chuyện. Bạn có thể sửa trực tiếp.
+- Phần II bắt đầu từ 14.8. Tìm [   ] để chuyển đến câu chưa trả lời.
+- Điền chữ cái vào ô, ví dụ [ B ]. Có thể ghi phương án riêng hoặc kết hợp
+  nhiều lựa chọn trên dòng “Ghi chú”. Để trống nghĩa là chưa quyết định.
+- Các lựa chọn sau câu 14.8 là gợi ý mới để bạn tự điền.
+
+Nguyên tắc áp dụng cho cả website
+- Chỉ thay đổi phần hiển thị. Giữ nguyên MVVM, nghiệp vụ, Model, ViewModel,
+  API, dữ liệu, phân quyền, điều hướng, validation và luồng xử lý hiện có.
+- Nếu lựa chọn nào cần thay đổi logic, hỏi lại trước khi thực hiện.
+- Khi triển khai, kiểm thử trực tiếp trên trình duyệt ở desktop và mobile.
+
+PHẦN I  |  ĐÃ CHỐT
+====================
+
+01. Phạm vi [ A ]
+    Toàn bộ website, gồm khách chưa đăng nhập, khách hàng, nhà cung cấp,
+    Admin, các trang xác thực và trang hệ thống.
+
+02. Phong cách [ B ]
+    Lấy cảm hứng từ Airbnb. Bố cục thoáng, hình ảnh lớn, card dễ xem.
+
+03. Màu chủ đạo [ F ]
+    Nâu be, màu thương hiệu #795548.
+
+04. Nền và chữ [ D ]
+    Nền trang #F7F7F7, nền card #FFFFFF, chữ chính #222222, chữ phụ #717171.
+
+05. Font chữ [ B ]
+    Be Vietnam Pro trên toàn website, bao gồm cả Admin.
+
+06. Logo và favicon [ G ]
+    Dùng logo người dùng đã gửi trong chat. Giữ hình ngôi nhà kết hợp
+    lịch và cây chổi.
+    06.1 [ D ] Đổi logo sang màu đen #222222.
+    06.2 [ E ] Header dùng biểu tượng kèm chữ “NhàTốt” viết liền.
+    06.3 [ D ] Favicon dùng chữ NT cách điệu.
+
+07. Icon [ F + C ]
+    Danh mục dùng icon minh họa chi tiết theo phong cách Airbnb.
+    Icon chức năng dạng đặc (Filled). Mặc định #222222, chọn #795548.
+
+08. Nút bấm
+    08.1 [ C ] Bo góc 8px.
+    08.2 [ A ] Nút chính nền nâu #795548, chữ trắng.
+    08.3 [ Riêng ] Hủy thao tác, đóng hoặc bỏ qua dùng nền đỏ nhạt
+         #FEE2E2, chữ đỏ đậm #B91C1C. Quay lại và nút phụ khác dùng
+         nền trắng, chữ đen, viền đen nhẹ.
+    08.4 [ Riêng ] Nút nguy hiểm như xóa, khóa tài khoản, từ chối hồ sơ,
+         hủy lịch hẹn dùng nền đỏ nhạt #FEE2E2, chữ đen #222222 và
+         icon cảnh báo bên trái.
+    08.5 [ C + E ] Hover phóng to 3% và đảo màu nền với màu chữ.
+    08.6 [ B ] Chiều cao nhỏ 32px, thường 40px, lớn 48px.
+    08.7 [ D ] Icon tùy chức năng. Đăng nhập chỉ có chữ. Đặt lịch, thêm mới
+         và quay lại có icon bên trái. Tiếp tục có mũi tên bên phải.
+         Thao tác gọn trong bảng có thể chỉ dùng icon.
+    08.8 [ B ] Khi tải, hiện vòng xoay và “Đang xử lý...”.
+    08.9 [ D ] Khi vô hiệu hóa, nền xám nhạt, chữ xám, icon khóa, bỏ hover.
+
+09. Ô nhập liệu, danh sách chọn và vùng nhập dài
+    09.1 [ C ] Input nền trắng, viền đen nhẹ, bo góc 8px, chữ #222222.
+    09.2 [ B ] Nhãn nổi trên viền (Floating Label).
+    09.3 [ A ] Khi focus, viền chuyển sang nâu #795548.
+    09.4 [ C ] Icon phù hợp với email, mật khẩu, điện thoại, địa chỉ,
+         tìm kiếm và ngày giờ. Mật khẩu có nút ẩn/hiện.
+    09.5 [ A ] Lỗi nhập liệu có viền đỏ và thông báo đỏ bên dưới.
+    09.6 [ E ] Select mở popup lựa chọn riêng.
+    09.7 [ D ] Desktop mở giữa màn hình. Mobile trượt từ dưới lên.
+    09.8 [ B ] Mục đã chọn có nền be nhạt, dấu tích bên phải.
+    09.9 [ E ] Textarea tự tăng chiều cao, bộ đếm ký tự ở góc dưới
+         bên phải. Giữ giới hạn hiện có.
+
+10. Checkbox, Radio và Switch
+    10.1 [ C ] Checkbox vuông bo góc 4px, nền trắng, viền và dấu tích nâu
+         khi chọn.
+    10.2 [ A ] Radio chọn có viền tròn nâu, chấm nâu ở giữa.
+    10.3 [ A ] Switch bật màu nâu, tắt màu xám, nút trượt màu trắng.
+
+11. Card danh mục dịch vụ
+    11.1 [ C ] Ảnh lớn phía trên, tên và mô tả phía dưới.
+    11.2 [ B ] Ảnh ngang tỷ lệ 4:3.
+    11.3 [ C ] Nền trắng, viền xám nhẹ, bóng đổ nhẹ.
+    11.4 [ D ] Bo góc 20px. Ảnh bo theo hai góc trên.
+    11.5 [ E ] Hover phóng to nhẹ ảnh, tên dịch vụ chuyển sang nâu,
+         giữ nguyên vị trí card.
+    11.6 [ C ] Mỗi hàng có 4 card trên desktop, 3 trên tablet, 2 trên mobile.
+    11.7 [ B ] Căn giữa tên và mô tả.
+    11.8 [ B ] Mô tả tối đa 2 dòng, phần vượt quá hiển thị “...”.
+
+12. Card nhà cung cấp
+    12.1 [ C ] Card ngang, ảnh bên trái, thông tin và nút đặt lịch bên phải.
+    12.2 [ E ] Ảnh chiếm toàn bộ chiều cao, bo theo hai góc trái.
+    12.3 [ C ] Ảnh 50%, thông tin 50%.
+    12.4 [ B ] Tên, điểm và số đánh giá, địa chỉ, mô tả ngắn, nút đặt lịch.
+    12.5 [ B ] Dãy 5 sao, điểm và số lượt. Ví dụ ★★★★★ 4.9 (120).
+    12.6 [ A ] Nền trắng, viền xám nhẹ, bóng đổ nhẹ, bo góc 20px.
+    12.7 [ B ] Mỗi hàng có 2 card trên desktop, 1 trên tablet và mobile.
+    12.8 [ A ] Hover phóng to nhẹ ảnh, tên nhà cung cấp chuyển sang nâu.
+    12.9 [ B ] Nút “Đặt lịch ngay” vừa nội dung, căn trái, kiểu nút chính
+         với icon lịch bên trái.
+
+13. Card gói dịch vụ
+    13.1 [ B ] Card ngang, tên bên trái, giá bên phải, thời lượng kèm
+         icon đồng hồ và mô tả bên dưới.
+    13.2 [ C ] Đã chọn có viền nâu 2px, nền be nhạt và dấu tích bên phải
+         đặt cách giá tiền.
+    13.3 [ A ] Chưa chọn có nền trắng, viền xám nhẹ, bo góc 8px.
+    13.4 [ A ] Giá màu đen #222222, in đậm.
+    13.5 [ D ] Hover phóng to 2%, viền chuyển sang nâu.
+    13.6 [ B ] Mô tả tối đa 2 dòng, phần vượt quá hiển thị “...”.
+
+14. Hình ảnh và avatar
+    14.1 [ B ] Ảnh danh mục là minh họa 3D, nền pastel, tỷ lệ 4:3.
+    14.2 [ B ] Mỗi danh mục dùng một màu pastel riêng.
+    14.3 [ D ] Mô hình căn phòng thu nhỏ 3D, góc nhìn isometric.
+    14.4 [ A ] Khi triển khai, tạo ảnh bằng AI cho từng danh mục
+         và lưu trực tiếp trong dự án frontend.
+    14.5 [ E ] Danh mục chưa có ảnh riêng dùng một minh họa 3D
+         tổng hợp các dịch vụ gia đình.
+    14.6 [ C ] Avatar tròn, viền nâu #795548 dày 2px.
+    14.7 [ A ] Chưa có avatar thì dùng icon người màu xám trên nền
+         xám nhạt và giữ viền nâu.
+
+PHẦN II  |  BẠN TỰ ĐIỀN
+=========================
+
+14.8  Ảnh nhà cung cấp khi bị lỗi hoặc không tải được
+    A. Icon người dùng màu xám trên nền xám nhạt
+    B. Hình minh họa nhân viên dịch vụ 3D
+    C. Hình 3D của danh mục dịch vụ tương ứng
+    D. Logo NhàTốt trên nền be nhạt
+    E. Icon hình ảnh bị lỗi kèm dòng chữ “Không thể tải ảnh”
+    Đáp án [  b]
+    Ghi chú ..........................................................
+
+15. Viền, bóng đổ và bo góc
+    Các khối nội dung chưa có quy định riêng dùng kiểu nào?
+    A. Viền xám mảnh, không bóng, bo 8px
+    B. Viền xám mảnh, bóng nhẹ, bo 12px
+    C. Không viền, bóng nhẹ, bo 16px
+    D. Đồng bộ card danh mục, bo 20px
+    Đáp án [b   ]
+    Ghi chú ..........................................................
+
+16. Khoảng cách và bố cục
+    Bạn thích mật độ nội dung nào trên desktop?
+    A. Gọn, khoảng cách giữa các khối 16px
+    B. Vừa, khoảng cách 24px
+    C. Thoáng, khoảng cách 32px
+    D. Thoáng ở trang dịch vụ, gọn ở Dashboard
+    Đáp án [  d ]
+    Ghi chú ..........................................................
+
+17. Header và điều hướng
+    Thanh đầu trang hiển thị theo kiểu nào?
+    A. Nền trắng, cố định trên cùng
+    B. Nền trắng, cuộn theo trang
+    C. Thanh nổi bo tròn, cách mép màn hình
+    D. Giữ bố cục hiện tại, áp dụng logo và màu mới
+    Đáp án [  c ]
+    Ghi chú ..........................................................
+
+18. Footer
+    Bạn muốn bố trí các liên kết hiện có ra sao?
+    A. Một hàng gọn với logo và liên kết
+    B. Chia cột theo nhóm nội dung, nền trắng
+    C. Chia cột theo nhóm nội dung, nền nâu, chữ trắng
+    D. Giữ bố cục hiện tại
+    Đáp án [ a  ]
+    Ghi chú ..........................................................
+
+19. Sidebar
+    Thanh điều hướng bên trong Dashboard nên có diện mạo nào?
+    A. Nền trắng, mục đang chọn có nền be và chữ nâu
+    B. Nền nâu, chữ trắng, mục đang chọn có nền trắng
+    C. Nền xám nhạt, mục đang chọn có vạch nâu bên trái
+    D. Giữ bố cục và màu hiện có
+    Đáp án [ a  ]
+    Ghi chú ..........................................................
+
+20. Banner và Hero
+    Bạn muốn phần đầu trang chủ trông thế nào?
+    A. Chữ bên trái, minh họa 3D bên phải
+    B. Ảnh toàn chiều ngang, chữ đặt trên ảnh
+    C. Tiêu đề căn giữa, minh họa bên dưới
+    D. Tiêu đề ngắn, ưu tiên hiển thị danh mục ngay bên dưới
+    Đáp án [ b  ]
+    Ghi chú ..........................................................
+
+21. Thanh tìm kiếm và bộ lọc
+    Bố trí các trường tìm kiếm, đánh giá và sắp xếp hiện có thế nào?
+    A. Cùng một hàng trên desktop, xuống dòng ở màn hình nhỏ
+    B. Thanh tìm kiếm rộng, bộ lọc ở hàng dưới
+    C. Bộ lọc ở cột trái, kết quả bên phải trên desktop
+    D. Giữ bố cục hiện tại
+    Đáp án [ a  ]
+    Ghi chú ..........................................................
+
+22. Modal, Dialog và Popup
+    Ngoài Select đã chốt ở 09.7, hộp thoại sử dụng kiểu nào?
+    A. Giữa màn hình trên mọi thiết bị
+    B. Giữa màn hình trên desktop, trượt từ dưới lên trên mobile
+    C. Hộp xác nhận ở giữa, biểu mẫu trượt từ bên phải
+    D. Giữ cách hiển thị riêng của từng hộp thoại
+    Đáp án [ c  ]
+    Ghi chú ..........................................................
+
+23. Toast và thông báo nhanh
+    Thông báo xuất hiện ở đâu?
+    A. Góc trên bên phải
+    B. Chính giữa phía trên
+    C. Góc dưới bên phải
+    D. Chính giữa phía dưới
+    Đáp án [   ]
+    Ghi chú .......chạy từ trái qua phải và màu xanh, nếu hủy hay xóa thì màu đỏ...................................................
+
+24. Bảng và phân trang
+    Bạn thích kiểu bảng dữ liệu nào?
+    A. Hàng trắng xen kẽ xám nhạt, phân trang bên phải
+    B. Hàng trắng với đường kẻ ngang mảnh, phân trang ở giữa
+    C. Bảng trong khung bo góc, tiêu đề nền be, phân trang bên phải
+    D. Giữ bố cục bảng và vị trí phân trang hiện có
+    Đáp án [  b ]
+    Ghi chú ..........................................................
+
+25. Badge, Tag và trạng thái
+    Hiển thị trạng thái đã duyệt, chờ duyệt, từ chối thế nào?
+    A. Nhãn bo tròn, nền màu nhạt và chữ đậm
+    B. Chấm màu kèm chữ trên nền trắng
+    C. Icon kèm chữ, viền cùng màu trạng thái
+    D. Nhãn hình chữ nhật bo nhẹ, nền đậm và chữ trắng
+    Đáp án [  c ]
+    Ghi chú ..........................................................
+
+26. Loading, Skeleton và trạng thái trống
+    Khi tải trang và khi chưa có dữ liệu, bạn thích cặp nào?
+    A. Khung xám mô phỏng nội dung khi tải, icon và lời nhắn khi trống
+    B. Khung xám có hiệu ứng sáng, minh họa 3D khi trống
+    C. Vòng xoay khi tải, lời nhắn ngắn khi trống
+    D. Giữ cách hiển thị hiện tại
+    Đáp án [b   ]
+    Ghi chú ..........................................................
+
+27. Animation và Hover
+    Với các hiệu ứng chưa chốt, bạn thích mức chuyển động nào?
+    A. Không thêm chuyển động
+    B. Nhẹ, 150–200ms
+    C. Mềm, 250–300ms
+    D. Chỉ chuyển màu và độ mờ
+    Đáp án [ b  ]
+    Ghi chú ..........................................................
+
+28. Trang chủ
+    Sau phần Hero, ưu tiên nội dung nào đang có?
+    A. Danh mục dịch vụ trước, quy trình đặt lịch sau
+    B. Quy trình đặt lịch trước, danh mục dịch vụ sau
+    C. Giữ thứ tự hiện tại
+    D. Tự ghi thứ tự trong phần ghi chú
+    Đáp án [ a  ]
+    Ghi chú ..........................................................
+
+29. Đăng nhập, đăng ký và quên mật khẩu
+    Các trang xác thực dùng bố cục nào?
+    A. Form ở giữa màn hình
+    B. Ảnh minh họa bên trái, form bên phải
+    C. Form bên trái, ảnh minh họa bên phải
+    D. Giữ bố cục hiện tại
+    Đáp án [  b ]
+    Ghi chú ..........................................................
+
+30. Trang danh sách dịch vụ
+    Phần giới thiệu danh mục phía trên kết quả nên hiển thị thế nào?
+    A. Tên danh mục và mô tả ngắn
+    B. Tên, mô tả và hình 3D thu nhỏ
+    C. Banner minh họa rộng, tên và mô tả đặt bên dưới
+    D. Giữ bố cục hiện tại
+    Đáp án [   ]
+    Ghi chú ....banner nhỏ chạy qua phải nếu quá dài......................................................
+
+31. Trang chi tiết nhà cung cấp
+    Bạn muốn bố trí hồ sơ và gói dịch vụ ra sao?
+    A. Ảnh bên trái, thông tin bên phải, danh sách gói bên dưới
+    B. Hồ sơ ở cột trái, các gói ở cột phải
+    C. Ảnh và tên căn giữa, thông tin và gói xếp dọc
+    D. Giữ bố cục hiện tại
+    Đáp án [ b  ]
+    Ghi chú ..........................................................
+
+32. Giao diện đặt lịch
+    Bố trí phần chọn gói và biểu mẫu hiện có như thế nào?
+    A. Xếp dọc trong hộp thoại
+    B. Hai cột trên desktop, xếp dọc trên mobile
+    C. Khung trượt bên phải trên desktop, toàn màn hình trên mobile
+    D. Giữ bố cục hiện tại
+    Đáp án [  c ]
+    Ghi chú .............về chọn giờ có thể cho họ xoay dong ho và nút am, pm thay doi nen dong ho.............................................
+
+33. Trang hồ sơ cá nhân
+    Ảnh đại diện và thông tin cá nhân được sắp xếp thế nào?
+    A. Avatar căn giữa phía trên biểu mẫu
+    B. Avatar bên trái, biểu mẫu bên phải
+    C. Avatar và tên trong hàng đầu, các trường bên dưới
+    D. Giữ bố cục hiện tại
+    Đáp án [  c ]
+    Ghi chú ..........................................................
+
+34. Trang lịch sử và đánh giá
+    Bạn muốn xem từng lịch hẹn dưới dạng nào?
+    A. Card riêng, trạng thái ở góc trên bên phải
+    B. Danh sách gọn với đường phân cách
+    C. Dòng thời gian theo thứ tự hiện có
+    D. Giữ bố cục hiện tại
+    Đáp án [ c  ]
+    Ghi chú ..........................................................
+
+35. Trang thông báo
+    Bạn muốn bố trí danh sách thông báo ra sao?
+    A. Mỗi thông báo một card có icon
+    B. Danh sách liền nhau, đường kẻ mảnh giữa các hàng
+    C. Dòng thời gian, hiển thị thời điểm cạnh nội dung
+    D. Giữ bố cục hiện tại
+    Đáp án [ a  ]
+    Ghi chú ..........................................................
+
+36. Dashboard nhà cung cấp
+    Bố cục quản lý hồ sơ và gói dịch vụ trên desktop?
+    A. Điều hướng ngang, nội dung bên dưới
+    B. Thanh bên trái, nội dung bên phải
+    C. Biểu mẫu và danh sách gói cạnh nhau khi đủ rộng
+    D. Giữ bố cục hiện tại
+    Đáp án [ a  ]
+    Ghi chú ..........................................................
+
+37. Dashboard Admin
+    Bạn muốn ưu tiên cách hiển thị nào cho Admin?
+    A. Đồng bộ phong cách với website khách hàng
+    B. Sidebar và bảng dữ liệu gọn, ít khoảng trắng
+    C. Nền xám sáng, chia nội dung thành các khối trắng
+    D. Giữ bố cục hiện tại, chỉ đồng bộ font và màu
+    Đáp án [ b   ]
+    Ghi chú ..........................................................
+
+38. Responsive Mobile và Tablet
+    Khi màn hình hẹp, menu chính nên hiển thị thế nào?
+    A. Nút menu mở danh sách từ bên trái
+    B. Nút menu mở danh sách từ bên phải
+    C. Danh sách thả xuống dưới Header
+    D. Giữ kiểu menu hiện tại
+    Đáp án [  a ]
+    Ghi chú ..........................................................
+
+39. Dark Mode
+    Bạn muốn giao diện tối ở mức nào?
+    A. Chỉ chế độ sáng
+    B. Theo cài đặt sáng hoặc tối của thiết bị
+    C. Muốn có nút chuyển thủ công, cần thống nhất riêng nếu thêm logic
+    Đáp án [ b  ]
+    Ghi chú ..........................................................
+
+40. Trang lỗi 404 và 500
+    Bạn thích cách trình bày nào?
+    A. Mã lỗi lớn, lời nhắn ngắn, giữ các nút hiện có
+    B. Minh họa 3D pastel kèm mã lỗi và lời nhắn
+    C. Logo NhàTốt, icon trạng thái và lời nhắn
+    D. Giữ bố cục hiện tại
+    Đáp án [ b  ]
+    Ghi chú ..........................................................
+
+GHI CHÚ CHUNG VÀ HÌNH ẢNH THAM KHẢO
+.................................................................
+.................................................................

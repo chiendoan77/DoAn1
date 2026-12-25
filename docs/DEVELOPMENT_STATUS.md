@@ -1,6 +1,13 @@
 # Trạng thái phát triển
 
-Ngày đối chiếu source/configuration: 2026-12-20.
+Ngày đối chiếu toàn dự án gần nhất là 2026-12-20.
+
+## Frontend ngày 2026-12-26
+
+- Đã tổ chức 8 nhóm tính năng theo [MVVM](../front-end/README.md#mvvm-theo-tính-năng). Trang chủ dùng Model và ViewModel danh mục trong `shared/`. Next.js tiếp tục quản lý route, BFF và Proxy.
+- Giao diện NhàTốt dùng Be Vietnam Pro, minh họa 3D cục bộ, chế độ sáng tối theo thiết bị, danh mục 4/3/2 cột và ngăn đặt lịch có đồng hồ xoay. Chi tiết trong [README frontend](../front-end/README.md#giao-diện-nhàtốt).
+- `npm run lint` và `npm run typecheck` đạt. Vitest đạt 135/135 trên 33 file khi chạy riêng với 4 worker. `npm run build` tạo thành công 24/24 trang.
+- Playwright chạy Chromium có cửa sổ với Gateway giả lập đạt 4/4. Đã thử chuyển hướng khách truy cập Admin, tìm và lọc nhà cung cấp trên màn hình di động rồi mở đăng nhập, chọn gói, xoay đồng hồ, đổi AM/PM, gửi yêu cầu đặt lịch, kiểm tra lưới danh mục, menu và chế độ tối. Lần kiểm tra này chưa chạy E2E với backend Compose.
 
 ## Cập nhật đối chiếu 2026-12-20
 

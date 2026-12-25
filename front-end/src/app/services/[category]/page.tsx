@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { ServiceCatalogPage } from "@/features/catalog/service-catalog-page";
+import { ServiceCatalogPage } from "@/features/catalog/view/service-catalog-page";
 import { fetchActiveCategory } from "@/lib/catalog-server";
 import { Skeleton } from "@/shared/ui/skeleton";
 

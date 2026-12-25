@@ -5,6 +5,8 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Activity } from 'react'
+import { Dialog } from './dialog'
 
 // ── Mock native dialog methods (jsdom không implement showModal/close) ──────
 beforeAll(() => {
@@ -17,6 +19,16 @@ beforeAll(() => {
 })
 
 describe('Thành phần giao diện dùng chung', () => {
+  it('đóng dialog khi Next.js ẩn trang nhưng vẫn giữ DOM', () => {
+    const modal = <Dialog open title="Đăng nhập" onClose={vi.fn()}>Tiếp tục</Dialog>
+    const { rerender } = render(<Activity mode="visible">{modal}</Activity>)
+    const dialog = screen.getByRole('dialog', { name: 'Đăng nhập' })
+    expect(dialog).toHaveAttribute('open')
+    rerender(<Activity mode="hidden">{modal}</Activity>)
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).not.toHaveAttribute('open')
+  })
+
   it('Tabs dùng ARIA và đánh dấu tab hiện tại', async () => {
     const onChange = vi.fn()
     render(
@@ -81,10 +93,11 @@ describe('Button', () => {
     expect(document.querySelector('[aria-hidden="true"]')).toBeInTheDocument()
   })
 
-  it('renders destructive actions as solid danger buttons', () => {
+  it('marks destructive actions with a warning', () => {
     render(<Button variant="destructive">Xóa</Button>)
     const btn = screen.getByRole('button', { name: 'Xóa' })
-    expect(btn).toHaveClass('bg-danger', 'text-white')
+    expect(btn).toHaveClass('destructive')
+    expect(btn.querySelector('svg')).toBeInTheDocument()
   })
 
   it('không gọi onClick khi disabled', async () => {

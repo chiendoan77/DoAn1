@@ -1,0 +1,65 @@
+.category-banner {
+  background: var(--color-brand-50);
+  padding: 20px 24px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.category-banner h1 { font-size: clamp(24px,2.2vw,36px); font-weight: 700; letter-spacing: -.035em; }
+.category-banner p { overflow: hidden; font-size: 14px; color: var(--color-text-secondary); margin-top: 6px; }
+.category-banner span { display: block; width: max-content; }
+.category-banner p[data-scroll=true] span { animation: banner 14s ease-in-out infinite alternate; }
+.category-banner p:hover span { animation-play-state: paused; }
+@keyframes banner { from { translate: var(--start) 0; } to { translate: 0; } }
+@media (prefers-reduced-motion: reduce) { .category-banner span { width: auto; animation: none !important; } }
+.provider-card {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  border-radius: 20px;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-md);
+  text-align: left;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.provider-card[aria-pressed=true] { border-color: var(--color-brand-600); }
+.provider-photo { position: relative; }
+.provider-photo > :is(div,img) { position: absolute; inset: 0; }
+.provider-photo img { transition: scale .2s; }
+.provider-card:hover img { scale: 1.05; }
+.provider-card:hover strong { color: var(--color-brand-600); }
+.provider-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(16px,1.8vw,28px);
+  font-size: 14px;
+  min-height: 266px;
+}
+.provider-info strong { font-size: 20px; line-height: 1.35; letter-spacing: -.02em; transition: color .16s; }
+.provider-info .action { align-self: start; margin-top: auto; }
+.booking-drawer { animation: enter-right .2s ease-out; }
+.booking-drawer form { scroll-margin-top: 85px; }
+.booking-drawer form :is(input,button,textarea,summary) { scroll-margin-top: 95px; }
+.package-option {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 14px;
+  text-align: left;
+  transition: scale .18s, background .18s;
+  overflow-wrap: anywhere;
+}
+.package-option[aria-pressed=true] {
+  border-color: var(--color-brand-600);
+  box-shadow: inset 0 0 0 1px var(--color-brand-600);
+  background: var(--color-brand-50);
+}
+@media (hover:hover) { .package-option:hover { scale: 1.02; border-color: var(--color-brand-600); } }
+@media (max-width:639px) {
+  .provider-info { padding: 14px 10px; font-size: 12px; gap: 8px; min-height: 220px; }
+  .provider-info strong { font-size: 15px; }
+  .provider-info .action { padding-inline: 6px; gap: 4px; font-size: 12px; }
+  .booking-drawer { max-width: none; }
+  .category-banner { padding: 14px; }
+}

@@ -1,4 +1,4 @@
-import { AdminBookingsPage } from "@/features/admin/bookings-page";
+import { AdminBookingsPage } from "@/features/admin/view/bookings-page";
 
 export default function Page() {
   return <AdminBookingsPage />;
