@@ -5,7 +5,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { CategoryRequest, PageResult, ServiceCategory } from "@/lib/api";
 import { Button } from "@/shared/ui/button";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
-import { AdminSearch } from "./admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 
 type Props = {
   categoryRequests: PageResult<CategoryRequest> | null;

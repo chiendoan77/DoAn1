@@ -7,7 +7,7 @@ import { formatBookingTime } from "@/shared/lib/booking-time";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { Dialog } from "@/shared/ui/dialog";
-import { AdminSearch } from "./admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 import { useAdminBookingsViewModel } from "../view-model/use-bookings";
 
 const statuses = ["REQUESTED", "PENDING_ADMIN_REVIEW", "ACCEPTED", "REJECTED", "COMPLETED", "CANCELLED"] as const;

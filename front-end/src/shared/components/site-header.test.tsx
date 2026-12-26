@@ -59,6 +59,7 @@ describe("SiteHeader profile navigation", () => {
     render(<SiteHeader />);
     await user.click(screen.getByRole("button", { name: /Lan/ }));
 
+    expect(screen.getByRole("link", { name: "Lịch hẹn" })).toHaveAttribute("href", "/history");
     expect(screen.getByRole("link", { name: "Hồ sơ cá nhân" })).toHaveAttribute(
       "href",
       "/account",
@@ -160,6 +161,19 @@ describe("SiteHeader profile navigation", () => {
     expect(category).toHaveClass("min-h-10", "items-center");
     expect(category.querySelector("svg")).toHaveClass("h-4", "w-4");
     expect(navigation).toHaveTextContent(/Chăm sóc nhà cửa\s*\/\s*Sửa chữa/);
+  });
+
+  it("hides personal booking and support links but keeps booking management for admins", async () => {
+    const user = userEvent.setup();
+    mocks.useSession.mockReturnValue({
+      account: { id: "admin-1", role: "ADMIN", fullName: "Admin", email: "admin@example.com" },
+    });
+    render(<SiteHeader />);
+    await user.click(screen.getByRole("button", { name: /Tài khoản: Admin/ }));
+    expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Đơn đặt lịch|Hỗ trợ|Lịch hẹn/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Mở menu" }));
+    expect(screen.getByRole("link", { name: "Lịch hẹn" })).toHaveAttribute("href", "/admin/bookings");
   });
 
   it("does not render the removed floating admin navigation", () => {

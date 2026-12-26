@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { errorMessage, requestFieldErrors, requestStatus } from "../model/admin-request";
-import { matchesAdminSearch } from "@/features/admin/model/admin-search";
+import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   type AdminCategory,

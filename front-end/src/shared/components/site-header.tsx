@@ -51,13 +51,14 @@ export function SiteHeader() {
     avatarUrl,
   } = useSiteHeaderViewModel();
 
+  const isAdmin = account?.role === "ADMIN";
   const navLinks = account?.role === "PROVIDER"
     ? [
         { href: "/history", label: "Lịch hẹn" },
         { href: "/provider-dashboard/packages", label: "Gói dịch vụ" },
         { href: "/provider-dashboard/profile", label: "Hồ sơ" },
       ]
-    : account?.role === "ADMIN"
+    : isAdmin
       ? adminNavigation
       : [
           { href: "/#services", label: "Dịch vụ" },
@@ -70,7 +71,7 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="nav-bar">
         <Brand />
-        {account?.role !== "ADMIN" && (
+        {!isAdmin && (
         <div className="category-strip">
           <nav aria-label="Danh mục dịch vụ" className="flex items-center gap-1 overflow-x-auto">
               {categoriesLoading ? (
@@ -95,14 +96,16 @@ export function SiteHeader() {
         </div>
       )}
         <nav aria-label="Điều hướng chính" className="ml-auto flex shrink-0 items-center gap-2">
-          {account && (
+          {account && !isAdmin && (
             <Link href="/history" className="hidden min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-text transition-colors hover:bg-brand-50 xl:flex">
               <CalendarCheck className="h-5 w-5" /> Đơn đặt lịch
             </Link>
           )}
+          {!isAdmin && (
           <a href={supportEmailComposeUrl} target="_blank" rel="noopener noreferrer" className="hidden min-h-11 items-center gap-2 rounded-md px-2 text-sm font-semibold text-text transition-colors hover:bg-brand-50 xl:flex">
             <Headphones className="h-5 w-5" /> Hỗ trợ
           </a>
+          )}
           {account ? (
             <>
               <Link href="/notifications" aria-label="Thông báo" className="grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-brand-50">
@@ -164,7 +167,7 @@ export function SiteHeader() {
         <div id="account-menu" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-border bg-surface p-3 shadow-md md:right-6">
           <p className="px-2 py-1 text-sm font-bold">{account.fullName}</p>
           <p className="px-2 pb-3 text-xs text-muted">{account.email}</p>
-          <Link href="/history" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Lịch hẹn</Link>
+          {!isAdmin && <Link href="/history" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Lịch hẹn</Link>}
           {account.role === "CUSTOMER" && <Link href="/account" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Hồ sơ cá nhân</Link>}
           {account.role === "PROVIDER" && <Link href="/provider-dashboard/profile" onClick={() => setAccountOpen(false)} className="flex min-h-11 items-center rounded-md px-3 text-sm transition-colors hover:bg-brand-50">Hồ sơ nhà cung cấp</Link>}
           <button type="button" onClick={() => setLogoutOpen(true)} className="flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-semibold text-danger hover:bg-danger-bg">

@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import type { Review } from "@/lib/api";
 import { useToast } from "@/shared/ui/toast";
 import { errorMessage, requestStatus } from "../model/admin-request";
-import { matchesAdminSearch } from "@/features/admin/model/admin-search";
+import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import { listReviews, moderateReview } from "../model/reviews";
 

@@ -4,7 +4,7 @@ import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
-import { AdminSearch } from "./admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Tabs } from "@/shared/ui/tabs";
 import { formatDateTime } from "@/shared/lib/format";

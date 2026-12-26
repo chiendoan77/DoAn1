@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PackageApproval, ServicePackage } from "@/lib/api";
 import { useToast } from "@/shared/ui/toast";
-import { matchesAdminSearch } from "@/features/admin/model/admin-search";
+import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   listPackages,

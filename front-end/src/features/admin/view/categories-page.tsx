@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { CategoryIcon, categoryIconOptions } from "@/shared/components/category-icon";
-import { AdminSearch } from "./admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 import { useAdminCategoriesViewModel } from "../view-model/use-categories";
 
 export function AdminCategoriesPage() {

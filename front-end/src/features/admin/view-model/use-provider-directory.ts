@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { matchesAdminSearch } from "@/features/admin/model/admin-search";
+import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { useAdminProviders } from "./use-admin-providers";
 
 export function useProviderDirectoryViewModel() {

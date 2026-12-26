@@ -13,7 +13,7 @@ import { SafeImage } from "@/shared/ui/safe-image";
 import { Button } from "@/shared/ui/button";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { AdminCreateProviderForm } from "./create-provider-form";
-import { AdminSearch } from "./admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 
 type Props = {
   pendingProviders: Provider[];

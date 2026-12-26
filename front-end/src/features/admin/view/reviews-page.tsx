@@ -5,7 +5,7 @@ import { SiteHeader } from "@/shared/components/site-header";
 import { Button } from "@/shared/ui/button";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { EmptyState } from "@/shared/ui/skeleton";
-import { AdminSearch } from "./admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 import { useAdminReviewsViewModel } from "../view-model/use-reviews";
 
 export function AdminReviewsPage() {

@@ -5,7 +5,7 @@ import { Badge } from "@/shared/ui/badge";
 import styles from "./admin-packages-page.module.css";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
-import { AdminSearch } from "@/features/admin/view/admin-search";
+import { AdminSearch } from "@/shared/ui/admin-search";
 import { useAdminPackagesViewModel, statusLabels } from "../view-model/use-admin-packages";
 
 const actionLabels: Record<string, string> = {
