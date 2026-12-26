@@ -1,3 +1,6 @@
+# Keep doan1_mysql-data and the backup state stable across checkout directories.
+name: doan1
+
 services:
   mysql:
     image: mysql:8.0.46
