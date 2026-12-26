@@ -2,7 +2,7 @@
  * Unit tests cho AuthForm.
  * Mock next/navigation, next/link và apiRequest để cô lập UI logic.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import React from 'react'
@@ -11,7 +11,7 @@ import React from 'react'
 const mockPush = vi.fn()
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
-  useSearchParams: () => ({ get: () => null }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
 vi.mock('next/link', () => ({
@@ -55,6 +55,10 @@ function getLoginIdentifierInput() {
 }
 
 describe('AuthForm — mode login', () => {
+  afterEach(() => {
+    window.history.replaceState({}, '', '/login')
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -105,8 +109,12 @@ describe('AuthForm — mode login', () => {
     expect(mockRefresh).toHaveBeenCalledOnce()
   })
 
-  it('giữ lại đường dẫn next hợp lệ sau khi đăng nhập', async () => {
-    window.history.replaceState({}, '', '/login?next=%2Faccount')
+  it.each([
+    ['/account', '/account'],
+    ['//example.com', '/'],
+    ['https://example.com', '/'],
+  ])('kiểm tra đường dẫn next sau khi đăng nhập: %s', async (next, expected) => {
+    window.history.replaceState({}, '', '/login?next=' + encodeURIComponent(next))
     mockApiRequest.mockResolvedValueOnce({
       account: { role: 'CUSTOMER' },
       accessToken: 'tok',
@@ -118,9 +126,8 @@ describe('AuthForm — mode login', () => {
     await userEvent.click(screen.getByRole('button', { name: /đăng nhập/i }))
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith('/account')
+      expect(mockPush).toHaveBeenCalledWith(expected)
     })
-    window.history.replaceState({}, '', '/login')
   })
 
   it('ADMIN được điều hướng tới /admin/providers sau đăng nhập', async () => {

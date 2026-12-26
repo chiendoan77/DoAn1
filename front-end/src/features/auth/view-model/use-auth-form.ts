@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { profileImageValidationError } from "@/lib/api";
 import { createEmptyAuthForm } from "@/features/auth/model/auth-form-types";
 import type { AuthFormData, AuthRole } from "@/features/auth/model/auth-form-types";
@@ -23,6 +23,8 @@ export type AuthFormProps = {
 
 export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFormProps) {
   const router = useRouter();
+  const next = useSearchParams().get("next");
+  const nextPath = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
   const { refresh } = useSession();
   const { categories, loading: categoriesLoading, error: categoriesError } = useCategories();
   const [role, setRole] = useState<AuthRole>(defaultRole);
@@ -106,8 +108,7 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
 
     await createCustomerProfile(form);
 
-    const next = new URLSearchParams(window.location.search).get("next");
-    router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+    router.push(nextPath);
   }
 
   async function verifyEmail() {
@@ -182,8 +183,7 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
         router.push("/admin/providers");
         return;
       }
-      const next = new URLSearchParams(window.location.search).get("next");
-      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+      router.push(nextPath);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.");
     } finally {
