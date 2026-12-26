@@ -23,7 +23,9 @@ export function ServiceCatalogPage({ category }: Props) {
     if (!bookingOpen) return;
     const previousOverflow = document.body.style.overflow;
     const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
 

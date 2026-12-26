@@ -6,11 +6,38 @@ import styles from "./backups-page.module.css";
 import { dateTimeLocalValue, formatRestoreTime } from "./backup-time";
 
 type Props = {
-  model: Pick<AdminBackupsViewModel, "backups" | "status" | "restoreBackupId" | "setRestoreBackupId" | "restoreTargetTime" | "setRestoreTargetTime" | "selectedRestoreBackup" | "latestBinlog" | "restoreBackupHasBinlog" | "busy" | "restoreTimeValid" | "setConfirmRestore">;
+  model: Pick<
+    AdminBackupsViewModel,
+    | "backups"
+    | "status"
+    | "restoreBackupId"
+    | "setRestoreBackupId"
+    | "restoreTargetTime"
+    | "setRestoreTargetTime"
+    | "selectedRestoreBackup"
+    | "latestBinlog"
+    | "restoreBackupHasBinlog"
+    | "busy"
+    | "restoreTimeValid"
+    | "setConfirmRestore"
+  >;
 };
 
 export function BackupRestore({ model }: Props) {
-  const { backups, status, restoreBackupId, setRestoreBackupId, restoreTargetTime, setRestoreTargetTime, selectedRestoreBackup, latestBinlog, restoreBackupHasBinlog, busy, restoreTimeValid, setConfirmRestore } = model;
+  const {
+    backups,
+    status,
+    restoreBackupId,
+    setRestoreBackupId,
+    restoreTargetTime,
+    setRestoreTargetTime,
+    selectedRestoreBackup,
+    latestBinlog,
+    restoreBackupHasBinlog,
+    busy,
+    restoreTimeValid,
+    setConfirmRestore,
+  } = model;
   return (
     <div className={styles.tabPanel} role="tabpanel">
       <section className={styles.detailCard}>
@@ -55,7 +82,8 @@ export function BackupRestore({ model }: Props) {
         </div>
         {selectedRestoreBackup && latestBinlog && (
           <p>
-            Khoảng thời gian khả dụng: {formatRestoreTime(selectedRestoreBackup.createdAt)}
+            Khoảng thời gian khả dụng:{" "}
+            {formatRestoreTime(selectedRestoreBackup.createdAt)}
             {" – "}
             {formatRestoreTime(latestBinlog.lastModified)}.
           </p>
@@ -63,12 +91,17 @@ export function BackupRestore({ model }: Props) {
         {!backups.length && <p>Chưa có Full Backup để khôi phục.</p>}
         {selectedRestoreBackup && !restoreBackupHasBinlog && (
           <p role="alert" className={styles.errorMessage}>
-            Chưa có Binlog bắt đầu của bản backup này. Hãy archive Binlog trước khi PITR.
+            Chưa có Binlog bắt đầu của bản backup này. Hãy archive Binlog trước
+            khi PITR.
           </p>
         )}
-        {status?.operation === "restore_recovery" && status.operationStatus === "RUNNING" && (
-          <p role="status">Đang khôi phục vào recovery instance: {status.operationPhase ?? "đang xử lý"}.</p>
-        )}
+        {status?.operation === "restore_recovery" &&
+          status.operationStatus === "RUNNING" && (
+            <p role="status">
+              Đang khôi phục vào recovery instance:{" "}
+              {status.operationPhase ?? "đang xử lý"}.
+            </p>
+          )}
         {status?.lastRestore && (
           <p>
             PITR gần nhất: {formatRestoreTime(status.lastRestore.targetTime)} ·{" "}

@@ -6,7 +6,9 @@
  * never the (spoofable) values before it. Without a proxy header we send nothing, and the Gateway
  * falls back to the socket address (fine for local development).
  */
-export function clientForwardedHeaders(headers: Headers): Record<string, string> {
+export function clientForwardedHeaders(
+  headers: Headers,
+): Record<string, string> {
   const forwarded = headers
     .get("x-forwarded-for")
     ?.split(",")

@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Backup, BackupBinlog, BackupStatus } from "@/features/admin/model/backup-types";
+import type {
+  Backup,
+  BackupBinlog,
+  BackupStatus,
+} from "@/features/admin/model/backup-types";
 import { useToast } from "@/shared/ui/toast";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
@@ -43,7 +47,9 @@ export function useAdminBackupsViewModel() {
   const [restoreTargetTime, setRestoreTargetTime] = useState("");
   const [schema, setSchema] = useState("doan1_identity");
   const [tables, setTables] = useState("");
-  const [compareResult, setCompareResult] = useState<{ tables: CompareTable[] } | null>(null);
+  const [compareResult, setCompareResult] = useState<{
+    tables: CompareTable[];
+  } | null>(null);
   const [selectedTable, setSelectedTable] = useState("");
 
   const load = useCallback(async () => {
@@ -55,18 +61,23 @@ export function useAdminBackupsViewModel() {
         router.replace("/login?next=/admin/backups");
         return;
       }
-      const [backupPage, statusValue, binlogPage, drillValue] = await Promise.all([
-        listBackups(),
-        getBackupStatus(),
-        listBinlogs(),
-        getLatestDrill(),
-      ]);
+      const [backupPage, statusValue, binlogPage, drillValue] =
+        await Promise.all([
+          listBackups(),
+          getBackupStatus(),
+          listBinlogs(),
+          getLatestDrill(),
+        ]);
       setBackups(backupPage.content);
       setStatus(statusValue);
       setBinlogs(binlogPage.content);
       setDrill(drillValue);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được trạng thái sao lưu.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được trạng thái sao lưu.",
+      );
     } finally {
       setLoading(false);
     }
@@ -88,7 +99,9 @@ export function useAdminBackupsViewModel() {
       setLogs((current) => {
         const bySeq = new Map(current.map((entry) => [entry.seq, entry]));
         response.entries.forEach((entry) => bySeq.set(entry.seq, entry));
-        const next = [...bySeq.values()].sort((first, second) => first.seq - second.seq);
+        const next = [...bySeq.values()].sort(
+          (first, second) => first.seq - second.seq,
+        );
         return next.slice(-500);
       });
       setLastSeq(response.lastSeq);
@@ -106,9 +119,17 @@ export function useAdminBackupsViewModel() {
     return () => window.clearInterval(timer);
   }, [pollLogs]);
 
-  const recentWarnings = logs.filter((entry) => entry.level === "FAIL" || entry.level === "WARN").slice(-5);
+  const recentWarnings = logs
+    .filter((entry) => entry.level === "FAIL" || entry.level === "WARN")
+    .slice(-5);
   const filteredBackups = backups.filter((backup) =>
-    matchesAdminSearch(search, backup.backupId, backup.createdAt, backup.sizeBytes, backup.sha256),
+    matchesAdminSearch(
+      search,
+      backup.backupId,
+      backup.createdAt,
+      backup.sizeBytes,
+      backup.sha256,
+    ),
   );
 
   async function createBackup() {
@@ -119,7 +140,9 @@ export function useAdminBackupsViewModel() {
       toast.success("Đã bắt đầu tạo Full Backup.");
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể tạo Full Backup.");
+      setError(
+        cause instanceof Error ? cause.message : "Không thể tạo Full Backup.",
+      );
     } finally {
       setBusy(false);
     }
@@ -136,7 +159,11 @@ export function useAdminBackupsViewModel() {
       await load();
     } catch (cause) {
       setConfirmRestore(false);
-      setError(cause instanceof Error ? cause.message : "Không thể bắt đầu khôi phục PITR.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không thể bắt đầu khôi phục PITR.",
+      );
     } finally {
       setBusy(false);
     }
@@ -151,7 +178,11 @@ export function useAdminBackupsViewModel() {
       setConfirmDrill(false);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể bắt đầu diễn tập restore.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không thể bắt đầu diễn tập restore.",
+      );
     } finally {
       setBusy(false);
     }
@@ -165,7 +196,9 @@ export function useAdminBackupsViewModel() {
       setCompareResult(result);
       setSelectedTable(result.tables[0]?.name ?? "");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể so sánh dữ liệu.");
+      setError(
+        cause instanceof Error ? cause.message : "Không thể so sánh dữ liệu.",
+      );
     } finally {
       setBusy(false);
     }
@@ -176,7 +209,11 @@ export function useAdminBackupsViewModel() {
   const selectedRestoreBackup =
     backups.find((backup) => backup.backupId === restoreBackupId) ?? null;
   const latestBinlog = binlogs.reduce<BackupBinlog | null>((latest, item) => {
-    if (!latest || new Date(item.lastModified).getTime() > new Date(latest.lastModified).getTime()) {
+    if (
+      !latest ||
+      new Date(item.lastModified).getTime() >
+        new Date(latest.lastModified).getTime()
+    ) {
       return item;
     }
     return latest;
@@ -190,7 +227,7 @@ export function useAdminBackupsViewModel() {
     restoreTime <= new Date(latestBinlog?.lastModified ?? "").getTime();
   const restoreBackupHasBinlog = Boolean(
     selectedRestoreBackup &&
-      binlogs.some((item) => item.file === selectedRestoreBackup.binlogStartFile),
+    binlogs.some((item) => item.file === selectedRestoreBackup.binlogStartFile),
   );
 
   return {

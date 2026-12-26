@@ -11,12 +11,19 @@ type Props = {
 export function FormField({ label, htmlFor, error, helper, children }: Props) {
   return (
     <div className="form-field" data-invalid={Boolean(error)}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-text">
+      <label
+        htmlFor={htmlFor}
+        className="mb-1.5 block text-sm font-semibold text-text"
+      >
         {label}
       </label>
       {children}
       {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-xs leading-5 text-danger">
+        <p
+          id={`${htmlFor}-error`}
+          role="alert"
+          className="mt-1.5 text-xs leading-5 text-danger"
+        >
           {error}
         </p>
       ) : helper ? (

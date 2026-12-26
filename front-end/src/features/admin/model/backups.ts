@@ -1,4 +1,8 @@
-import type { Backup, BackupBinlog, BackupStatus } from "@/features/admin/model/backup-types";
+import type {
+  Backup,
+  BackupBinlog,
+  BackupStatus,
+} from "@/features/admin/model/backup-types";
 import type { PageResult } from "@/shared/model/api-types";
 import { apiRequest } from "@/lib/api";
 
@@ -12,7 +16,11 @@ export type LogEntry = {
   message: string;
 };
 
-type DrillStep = { name: string; status: "OK" | "FAIL" | "WARN"; detail: string };
+type DrillStep = {
+  name: string;
+  status: "OK" | "FAIL" | "WARN";
+  detail: string;
+};
 
 export type DrillState = {
   drillId?: string;
@@ -63,26 +71,37 @@ export function getBackupLogs(lastSeq: number) {
 }
 
 export function startBackupJob() {
-  return apiRequest<{ jobId: string; status: string }>("admin/backups", { method: "POST" });
+  return apiRequest<{ jobId: string; status: string }>("admin/backups", {
+    method: "POST",
+  });
 }
 
-export function restoreBackup(selectedRestoreBackup: Backup, restoreTargetTime: string) {
-  return apiRequest<{ jobId: string; status: string }>("admin/backups/restore", {
-    method: "POST",
-    body: JSON.stringify({
-      backupId: selectedRestoreBackup.backupId,
-      targetTime: new Date(restoreTargetTime).toISOString(),
-      target: "recovery",
-      confirmed: true,
-    }),
-  });
+export function restoreBackup(
+  selectedRestoreBackup: Backup,
+  restoreTargetTime: string,
+) {
+  return apiRequest<{ jobId: string; status: string }>(
+    "admin/backups/restore",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        backupId: selectedRestoreBackup.backupId,
+        targetTime: new Date(restoreTargetTime).toISOString(),
+        target: "recovery",
+        confirmed: true,
+      }),
+    },
+  );
 }
 
 export function startDrillJob() {
-  return apiRequest<{ drillId: string; status: string }>("admin/backups/drill", {
-    method: "POST",
-    body: JSON.stringify({ backupId: undefined }),
-  });
+  return apiRequest<{ drillId: string; status: string }>(
+    "admin/backups/drill",
+    {
+      method: "POST",
+      body: JSON.stringify({ backupId: undefined }),
+    },
+  );
 }
 
 export function compareTables(schema: string, tables: string) {
@@ -90,7 +109,12 @@ export function compareTables(schema: string, tables: string) {
     method: "POST",
     body: JSON.stringify({
       schema,
-      tables: tables ? tables.split(",").map((item) => item.trim()).filter(Boolean) : [],
+      tables: tables
+        ? tables
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean)
+        : [],
     }),
   });
 }

@@ -10,7 +10,12 @@ export function listProviderPackages(service: string, providerId: string) {
   );
 }
 
-export function createBooking(selectedPackage: ServicePackage, scheduledAt: string, address: string, description: string) {
+export function createBooking(
+  selectedPackage: ServicePackage,
+  scheduledAt: string,
+  address: string,
+  description: string,
+) {
   return apiRequest<Booking>("bookings", {
     method: "POST",
     body: JSON.stringify({

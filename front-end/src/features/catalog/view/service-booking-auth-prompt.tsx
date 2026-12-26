@@ -37,11 +37,7 @@ export function ServiceBookingAuthPrompt({
             Đăng ký khách hàng
           </Link>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="action cancel"
-        >
+        <button type="button" onClick={onClose} className="action cancel">
           Để sau
         </button>
       </div>

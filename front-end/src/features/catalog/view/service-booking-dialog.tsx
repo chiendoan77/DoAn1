@@ -82,7 +82,9 @@ export function ServiceBookingDialog({
           />
           <div className="grid min-w-0 gap-1">
             <p className="text-sm font-semibold text-brand-700">Nhà cung cấp</p>
-            <h3 className="truncate text-lg font-bold text-text">{provider.fullName}</h3>
+            <h3 className="truncate text-lg font-bold text-text">
+              {provider.fullName}
+            </h3>
             <p className="truncate text-sm text-muted">
               {selectedPackage?.name ?? "Chưa chọn gói dịch vụ"}
             </p>
@@ -97,7 +99,10 @@ export function ServiceBookingDialog({
           <header className="sticky top-0 z-10 flex items-start justify-between bg-surface border-b border-border px-4 py-3">
             <div>
               <p className="text-sm font-bold text-brand-600">Gửi yêu cầu</p>
-              <h2 id="booking-dialog-title" className="mt-1 text-xl font-bold text-text">
+              <h2
+                id="booking-dialog-title"
+                className="mt-1 text-xl font-bold text-text"
+              >
                 Đặt lịch dịch vụ
               </h2>
             </div>
@@ -111,7 +116,10 @@ export function ServiceBookingDialog({
               <X className="h-5 w-5" />
             </button>
           </header>
-          <form onSubmit={onPrepareBooking} className="grid grid-cols-1 gap-6 p-4 sm:p-6">
+          <form
+            onSubmit={onPrepareBooking}
+            className="grid grid-cols-1 gap-6 p-4 sm:p-6"
+          >
             <BookingPackageOptions
               selectedPackage={selectedPackage}
               visiblePackages={visiblePackages}
@@ -160,19 +168,27 @@ export function ServiceBookingDialog({
               </div>
             </FormField>
             {bookingError && (
-              <p role="alert" className="rounded-md bg-danger-bg p-3 text-sm text-danger">
+              <p
+                role="alert"
+                className="rounded-md bg-danger-bg p-3 text-sm text-danger"
+              >
                 {bookingError}
               </p>
             )}
             <div>
-              <Button loading={bookingSubmitting} size="lg"
+              <Button
+                loading={bookingSubmitting}
+                size="lg"
                 type="submit"
                 disabled={bookingSubmitting || !bookingComplete}
                 className="w-full"
-              >Tiếp tục</Button>
+              >
+                Tiếp tục
+              </Button>
               {!bookingComplete && (
                 <p className="mt-2 text-sm text-muted">
-                  Chọn gói, nhập thời gian, địa chỉ và mô tả công việc để tiếp tục.
+                  Chọn gói, nhập thời gian, địa chỉ và mô tả công việc để tiếp
+                  tục.
                 </p>
               )}
               <button

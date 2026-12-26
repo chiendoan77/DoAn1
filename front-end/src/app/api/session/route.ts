@@ -14,15 +14,21 @@ function safeDecode(value: string): string {
 
 export async function GET(request: NextRequest) {
   const hasSession = Boolean(
-    request.cookies.get(accessCookie)?.value || request.cookies.get(refreshCookie)?.value,
+    request.cookies.get(accessCookie)?.value ||
+    request.cookies.get(refreshCookie)?.value,
   );
-  return NextResponse.json({ hasSession }, {
-    headers: { "cache-control": "no-store" },
-  });
+  return NextResponse.json(
+    { hasSession },
+    {
+      headers: { "cache-control": "no-store" },
+    },
+  );
 }
 
 export async function DELETE(request: Request) {
-  const refreshToken = request.headers.get("cookie")?.match(/(?:^|;\s*)nhatot_refresh=([^;]+)/)?.[1];
+  const refreshToken = request.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)nhatot_refresh=([^;]+)/)?.[1];
   if (!refreshToken) {
     const response = NextResponse.json({ signedOut: true });
     response.cookies.delete("nhatot_session");
@@ -35,7 +41,10 @@ export async function DELETE(request: Request) {
   try {
     const upstream = await fetch(new URL("/api/auth/logout", gatewayUrl), {
       method: "POST",
-      headers: { "content-type": "application/json", ...clientForwardedHeaders(request.headers) },
+      headers: {
+        "content-type": "application/json",
+        ...clientForwardedHeaders(request.headers),
+      },
       body: JSON.stringify({ refreshToken: safeDecode(refreshToken) }),
       cache: "no-store",
     });
@@ -43,7 +52,10 @@ export async function DELETE(request: Request) {
   } catch {
     status = 503;
   }
-  const response = NextResponse.json({ signedOut: true, serverRevocationStatus: status }, { status: 200 });
+  const response = NextResponse.json(
+    { signedOut: true, serverRevocationStatus: status },
+    { status: 200 },
+  );
   response.cookies.delete("nhatot_session");
   response.cookies.delete("nhatot_refresh");
   return response;

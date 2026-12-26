@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  Briefcase,
-  MapPin,
-  Phone,
-} from "lucide-react";
+import { Briefcase, MapPin, Phone } from "lucide-react";
 import { SafeImage } from "@/shared/ui/safe-image";
 import type { ProfileFormData } from "../model/provider-profile-types";
 import styles from "./provider-profile-page.module.css";
@@ -21,7 +17,10 @@ export function ProviderProfileSummary({
   selectedCategoryNames,
 }: Props) {
   return (
-    <aside className={styles.profileAside} aria-labelledby="provider-summary-title">
+    <aside
+      className={styles.profileAside}
+      aria-labelledby="provider-summary-title"
+    >
       <div className={styles.imageFrame}>
         <SafeImage
           src={previewUrl ?? form.imageUrl}

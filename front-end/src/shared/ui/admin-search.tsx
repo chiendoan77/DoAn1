@@ -12,7 +12,10 @@ type AdminSearchProps = {
 
 export function AdminSearch({ id, label, value, onChange }: AdminSearchProps) {
   return (
-    <label htmlFor={id} className="floating w-full max-w-xl text-sm font-semibold text-text">
+    <label
+      htmlFor={id}
+      className="floating w-full max-w-xl text-sm font-semibold text-text"
+    >
       <span>{label}</span>
       <Input
         id={id}

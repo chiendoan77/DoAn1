@@ -3,10 +3,16 @@ import type { PageResult } from "@/shared/model/api-types";
 import { apiRequest } from "@/lib/api";
 
 export function listAccounts(page: number, pageSize: number) {
-  return apiRequest<PageResult<AdminAccount>>(`admin/users?page=${page}&size=${pageSize}`);
+  return apiRequest<PageResult<AdminAccount>>(
+    `admin/users?page=${page}&size=${pageSize}`,
+  );
 }
 
-export function updateAccountStatus(target: AdminAccount, status: AdminAccount["status"], reason: string) {
+export function updateAccountStatus(
+  target: AdminAccount,
+  status: AdminAccount["status"],
+  reason: string,
+) {
   return apiRequest<void>(`admin/users/${target.id}/status`, {
     method: "PATCH",
     body: JSON.stringify({ status, reason }),

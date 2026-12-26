@@ -11,27 +11,41 @@ export function listPackages(allPackages: boolean) {
 }
 
 export function approvePackageRequest(servicePackage: ServicePackage) {
-  return apiRequest<ServicePackage>(`admin/packages/${servicePackage.id}/approve`, {
-    method: "POST",
-    body: JSON.stringify({ expectedVersion: servicePackage.version }),
-  });
+  return apiRequest<ServicePackage>(
+    `admin/packages/${servicePackage.id}/approve`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expectedVersion: servicePackage.version }),
+    },
+  );
 }
 
-export function rejectPackageRequest(servicePackage: ServicePackage, reason: string) {
-  return apiRequest<ServicePackage>(`admin/packages/${servicePackage.id}/reject`, {
-    method: "POST",
-    headers: { "If-Match": String(servicePackage.version) },
-    body: JSON.stringify({ reason }),
-  });
+export function rejectPackageRequest(
+  servicePackage: ServicePackage,
+  reason: string,
+) {
+  return apiRequest<ServicePackage>(
+    `admin/packages/${servicePackage.id}/reject`,
+    {
+      method: "POST",
+      headers: { "If-Match": String(servicePackage.version) },
+      body: JSON.stringify({ reason }),
+    },
+  );
 }
 
 export function deactivatePackageRequest(servicePackage: ServicePackage) {
-  return apiRequest<ServicePackage>(`admin/packages/${servicePackage.id}/deactivate`, {
-    method: "POST",
-    body: JSON.stringify({ expectedVersion: servicePackage.version }),
-  });
+  return apiRequest<ServicePackage>(
+    `admin/packages/${servicePackage.id}/deactivate`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expectedVersion: servicePackage.version }),
+    },
+  );
 }
 
 export function getPackageHistory(servicePackage: ServicePackage) {
-  return apiRequest<PackageApproval[]>(`admin/packages/${servicePackage.id}/history`);
+  return apiRequest<PackageApproval[]>(
+    `admin/packages/${servicePackage.id}/history`,
+  );
 }

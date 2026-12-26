@@ -34,16 +34,20 @@ export function useAdminReviewsViewModel() {
       if (requestStatus(cause) === 401) {
         router.replace("/login?next=/admin/reviews");
       } else {
-        setError(requestStatus(cause) === 403
-          ? "Bạn không có quyền xem danh sách đánh giá quản trị."
-          : errorMessage(cause, "Không tải được danh sách đánh giá."));
+        setError(
+          requestStatus(cause) === 403
+            ? "Bạn không có quyền xem danh sách đánh giá quản trị."
+            : errorMessage(cause, "Không tải được danh sách đánh giá."),
+        );
       }
     } finally {
       setLoading(false);
     }
   }, [page, router]);
 
-  useEffect(() => { void Promise.resolve().then(loadReviews); }, [loadReviews]);
+  useEffect(() => {
+    void Promise.resolve().then(loadReviews);
+  }, [loadReviews]);
 
   const hasNextPage = reviews.length === PAGE_SIZE;
   const filteredReviews = reviews.filter((review) =>
@@ -69,16 +73,19 @@ export function useAdminReviewsViewModel() {
     setError("");
     try {
       const updated = await moderateReview(selected, hidden, reason);
-      setReviews((current) => current.map((review) => review.id === selected.id ? updated : review));
+      setReviews((current) =>
+        current.map((review) => (review.id === selected.id ? updated : review)),
+      );
       setSelected(null);
       toast.success(hidden ? "Đã ẩn đánh giá." : "Đã hiện lại đánh giá.");
     } catch (cause) {
       if (requestStatus(cause) === 401) {
         router.replace("/login?next=/admin/reviews");
       } else {
-        const message = requestStatus(cause) === 403
-          ? "Bạn không có quyền kiểm duyệt đánh giá."
-          : errorMessage(cause, "Không cập nhật được đánh giá.");
+        const message =
+          requestStatus(cause) === 403
+            ? "Bạn không có quyền kiểm duyệt đánh giá."
+            : errorMessage(cause, "Không cập nhật được đánh giá.");
         setError(message);
         toast.error(message);
       }

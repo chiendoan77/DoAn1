@@ -11,7 +11,10 @@ export function AuthFormLinks({ mode }: Props) {
     <>
       {mode === "login" && (
         <p className="mt-4 text-right text-sm">
-          <Link className="font-semibold text-brand-700 underline" href="/forgot-password">
+          <Link
+            className="font-semibold text-brand-700 underline"
+            href="/forgot-password"
+          >
             Quên mật khẩu?
           </Link>
         </p>

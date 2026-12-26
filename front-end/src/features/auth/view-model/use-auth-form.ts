@@ -2,7 +2,10 @@ import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { profileImageValidationError } from "@/lib/api";
 import { createEmptyAuthForm } from "@/features/auth/model/auth-form-types";
-import type { AuthFormData, AuthRole } from "@/features/auth/model/auth-form-types";
+import type {
+  AuthFormData,
+  AuthRole,
+} from "@/features/auth/model/auth-form-types";
 import { useSession } from "@/shared/state/session";
 import { useCategories } from "@/shared/view-model/use-categories";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
@@ -21,12 +24,19 @@ export type AuthFormProps = {
   defaultRole?: "CUSTOMER" | "PROVIDER";
 };
 
-export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFormProps) {
+export function useAuthFormViewModel({
+  mode,
+  defaultRole = "CUSTOMER",
+}: AuthFormProps) {
   const router = useRouter();
   const next = useSearchParams().get("next");
   const nextPath = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
   const { refresh } = useSession();
-  const { categories, loading: categoriesLoading, error: categoriesError } = useCategories();
+  const {
+    categories,
+    loading: categoriesLoading,
+    error: categoriesError,
+  } = useCategories();
   const [role, setRole] = useState<AuthRole>(defaultRole);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,7 +92,11 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
 
   function toggleCategory(categoryId: string) {
     setForm((current) => {
-      if (current.categoryIds.includes(categoryId) && current.categoryIds.length === 1) return current;
+      if (
+        current.categoryIds.includes(categoryId) &&
+        current.categoryIds.length === 1
+      )
+        return current;
       return {
         ...current,
         categoryIds: current.categoryIds.includes(categoryId)
@@ -102,7 +116,9 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
       const uploadedImage = await uploadProviderImage(imageFile);
       const profile = await applyAsProvider(form, uploadedImage);
       setVerificationPending(false);
-      setNotice(`Đã tạo tài khoản. Hồ sơ nhà cung cấp đang ${profile.status === "PENDING" ? "chờ Admin duyệt" : profile.status.toLowerCase()}.`);
+      setNotice(
+        `Đã tạo tài khoản. Hồ sơ nhà cung cấp đang ${profile.status === "PENDING" ? "chờ Admin duyệt" : profile.status.toLowerCase()}.`,
+      );
       return;
     }
 
@@ -121,10 +137,13 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
       emailVerified = true;
       await finishRegistration();
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.";
-      setError(emailVerified
-        ? `Email đã được xác thực nhưng chưa thể hoàn tất đăng nhập và hồ sơ: ${message}`
-        : message);
+      const message =
+        cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.";
+      setError(
+        emailVerified
+          ? `Email đã được xác thực nhưng chưa thể hoàn tất đăng nhập và hồ sơ: ${message}`
+          : message,
+      );
     } finally {
       setBusy(false);
     }
@@ -138,7 +157,11 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
       const response = await resendCode(form);
       setNotice(response.message);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể gửi lại mã xác thực.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không thể gửi lại mã xác thực.",
+      );
     } finally {
       setBusy(false);
     }
@@ -150,7 +173,11 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
       await verifyEmail();
       return;
     }
-    if (mode === "register" && role === "PROVIDER" && form.categoryIds.length === 0) {
+    if (
+      mode === "register" &&
+      role === "PROVIDER" &&
+      form.categoryIds.length === 0
+    ) {
       setError("Vui lòng chọn ít nhất một danh mục dịch vụ.");
       return;
     }
@@ -172,7 +199,9 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
       if (mode === "register") {
         await registerAccount(form, role);
         setVerificationPending(true);
-        setNotice("Mã xác thực đã được gửi đến email của bạn. Vui lòng nhập mã gồm 8 chữ số.");
+        setNotice(
+          "Mã xác thực đã được gửi đến email của bạn. Vui lòng nhập mã gồm 8 chữ số.",
+        );
         return;
       }
 
@@ -185,7 +214,9 @@ export function useAuthFormViewModel({ mode, defaultRole = "CUSTOMER" }: AuthFor
       }
       router.push(nextPath);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.");
+      setError(
+        cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.",
+      );
     } finally {
       setBusy(false);
     }

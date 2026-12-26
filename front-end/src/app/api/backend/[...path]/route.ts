@@ -15,7 +15,12 @@ type TokenResponse = {
 };
 
 function setSessionCookies(response: NextResponse, tokens: TokenResponse) {
-  if (!tokens.accessToken || !tokens.expiresIn || !tokens.refreshToken || !tokens.refreshExpiresIn) {
+  if (
+    !tokens.accessToken ||
+    !tokens.expiresIn ||
+    !tokens.refreshToken ||
+    !tokens.refreshExpiresIn
+  ) {
     throw new Error("Phản hồi phiên đăng nhập từ máy chủ không hợp lệ.");
   }
   const options = {
@@ -24,8 +29,14 @@ function setSessionCookies(response: NextResponse, tokens: TokenResponse) {
     sameSite: "lax" as const,
     path: "/",
   };
-  response.cookies.set(accessCookie, tokens.accessToken, { ...options, maxAge: tokens.expiresIn });
-  response.cookies.set(refreshCookie, tokens.refreshToken, { ...options, maxAge: tokens.refreshExpiresIn });
+  response.cookies.set(accessCookie, tokens.accessToken, {
+    ...options,
+    maxAge: tokens.expiresIn,
+  });
+  response.cookies.set(refreshCookie, tokens.refreshToken, {
+    ...options,
+    maxAge: tokens.refreshExpiresIn,
+  });
 }
 
 async function proxy(
@@ -34,7 +45,10 @@ async function proxy(
 ) {
   const { path } = await context.params;
   const gatewayUrl = process.env.API_GATEWAY_URL ?? "http://localhost:8080";
-  const target = new URL(`/api/${path.map(encodeURIComponent).join("/")}`, gatewayUrl);
+  const target = new URL(
+    `/api/${path.map(encodeURIComponent).join("/")}`,
+    gatewayUrl,
+  );
   target.search = new URL(request.url).search;
   const pathKey = path.join("/");
 
@@ -58,12 +72,18 @@ async function proxy(
   }
 
   try {
-    let body: BodyInit | undefined = request.method === "GET" || request.method === "HEAD"
-      ? undefined
-      : await request.arrayBuffer();
+    let body: BodyInit | undefined =
+      request.method === "GET" || request.method === "HEAD"
+        ? undefined
+        : await request.arrayBuffer();
     if (pathKey === "auth/refresh" || pathKey === "auth/logout") {
       if (!refreshToken) {
-        return clearSession(NextResponse.json({ message: "Phiên đăng nhập đã hết hạn." }, { status: 401 }));
+        return clearSession(
+          NextResponse.json(
+            { message: "Phiên đăng nhập đã hết hạn." },
+            { status: 401 },
+          ),
+        );
       }
       headers.set("content-type", "application/json");
       body = JSON.stringify({ refreshToken });
@@ -78,11 +98,18 @@ async function proxy(
 
     let rotatedTokens: TokenResponse | undefined;
     if (upstream.status === 401 && refreshToken && !authPaths.has(pathKey)) {
-      const refreshed = await rotateRefreshToken(refreshToken, gatewayUrl, forwardedHeaders);
+      const refreshed = await rotateRefreshToken(
+        refreshToken,
+        gatewayUrl,
+        forwardedHeaders,
+      );
       if (refreshed.ok) {
         rotatedTokens = refreshed.tokens;
         if (!rotatedTokens.accessToken || !rotatedTokens.refreshToken) {
-          return NextResponse.json({ message: "Phản hồi làm mới phiên từ máy chủ không hợp lệ." }, { status: 502 });
+          return NextResponse.json(
+            { message: "Phản hồi làm mới phiên từ máy chủ không hợp lệ." },
+            { status: 502 },
+          );
         }
         headers.set("authorization", `Bearer ${rotatedTokens.accessToken}`);
         upstream = await fetch(target, {
@@ -98,14 +125,22 @@ async function proxy(
       if (!refreshed.ok && refreshed.status !== 401) {
         return new NextResponse(refreshed.body, {
           status: refreshed.status,
-          headers: refreshed.contentType ? { "content-type": refreshed.contentType } : undefined,
+          headers: refreshed.contentType
+            ? { "content-type": refreshed.contentType }
+            : undefined,
         });
       }
     }
 
-    if ((pathKey === "auth/login" || pathKey === "auth/refresh") && upstream.ok) {
-      const tokens = await upstream.json() as TokenResponse;
-      const response = NextResponse.json({ account: tokens.account, expiresIn: tokens.expiresIn });
+    if (
+      (pathKey === "auth/login" || pathKey === "auth/refresh") &&
+      upstream.ok
+    ) {
+      const tokens = (await upstream.json()) as TokenResponse;
+      const response = NextResponse.json({
+        account: tokens.account,
+        expiresIn: tokens.expiresIn,
+      });
       setSessionCookies(response, tokens);
       return response;
     }
@@ -117,7 +152,13 @@ async function proxy(
     if (pathKey === "auth/logout" && upstream.ok) return clearSession(response);
     return response;
   } catch {
-    return NextResponse.json({ message: "Không thể kết nối API Gateway hoặc phản hồi phiên không hợp lệ." }, { status: 503 });
+    return NextResponse.json(
+      {
+        message:
+          "Không thể kết nối API Gateway hoặc phản hồi phiên không hợp lệ.",
+      },
+      { status: 503 },
+    );
   }
 }
 

@@ -10,7 +10,17 @@ type Props = {
 
 export default function ServiceCategoryRoute({ params }: Props) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-bg p-6" role="status" aria-label="Đang tải dịch vụ"><Skeleton className="mx-auto mt-12 h-48 max-w-5xl" /></div>}>
+    <Suspense
+      fallback={
+        <div
+          className="min-h-screen bg-bg p-6"
+          role="status"
+          aria-label="Đang tải dịch vụ"
+        >
+          <Skeleton className="mx-auto mt-12 h-48 max-w-5xl" />
+        </div>
+      }
+    >
       <ResolvedServiceCategory params={params} />
     </Suspense>
   );

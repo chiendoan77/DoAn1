@@ -12,9 +12,13 @@ vi.mock("next/navigation", () => {
   const router = { replace: vi.fn() };
   return { useRouter: () => router };
 });
-vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
+vi.mock("@/shared/components/site-header", () => ({
+  SiteHeader: () => <header />,
+}));
 vi.mock("@/shared/ui/confirm-dialog", () => ({ ConfirmDialog: () => null }));
-vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success: mocks.success }) }));
+vi.mock("@/shared/ui/toast", () => ({
+  useToast: () => ({ success: mocks.success }),
+}));
 
 describe("Admin package management", () => {
   beforeEach(() => {
@@ -24,8 +28,26 @@ describe("Admin package management", () => {
       if (path === "admin/packages/pending?page=0&size=100") {
         return {
           content: [
-            { id: "package-1", name: "Gói dọn nhà", description: "Vệ sinh nhà ở", price: 100000, durationMinutes: 60, providerPhone: "0900000000", status: "PENDING_APPROVAL", version: 1 },
-            { id: "package-2", name: "Gói sửa điện", description: "Sửa thiết bị điện", price: 200000, durationMinutes: 90, providerPhone: "0900000001", status: "PENDING_APPROVAL", version: 1 },
+            {
+              id: "package-1",
+              name: "Gói dọn nhà",
+              description: "Vệ sinh nhà ở",
+              price: 100000,
+              durationMinutes: 60,
+              providerPhone: "0900000000",
+              status: "PENDING_APPROVAL",
+              version: 1,
+            },
+            {
+              id: "package-2",
+              name: "Gói sửa điện",
+              description: "Sửa thiết bị điện",
+              price: 200000,
+              durationMinutes: 90,
+              providerPhone: "0900000001",
+              status: "PENDING_APPROVAL",
+              version: 1,
+            },
           ],
           totalElements: 2,
           totalPages: 1,
@@ -41,11 +63,20 @@ describe("Admin package management", () => {
     render(<AdminPackagesPage />);
 
     await screen.findByRole("heading", { name: "Gói sửa điện" });
-    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm gói dịch vụ trong danh sách" }), {
-      target: { value: "don nha" },
-    });
+    fireEvent.change(
+      screen.getByRole("searchbox", {
+        name: "Tìm gói dịch vụ trong danh sách",
+      }),
+      {
+        target: { value: "don nha" },
+      },
+    );
 
-    expect(screen.getByRole("heading", { name: "Gói dọn nhà" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Gói sửa điện" })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Gói dọn nhà" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Gói sửa điện" }),
+    ).not.toBeInTheDocument();
   });
 });

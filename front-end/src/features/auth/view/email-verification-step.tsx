@@ -26,8 +26,9 @@ export function EmailVerificationStep({
   return (
     <>
       <p className="text-sm leading-6 text-muted">
-        Nhập mã 8 chữ số đã gửi đến <strong className="text-text">{email}</strong> để xác
-        thực email và tiếp tục.
+        Nhập mã 8 chữ số đã gửi đến{" "}
+        <strong className="text-text">{email}</strong> để xác thực email và tiếp
+        tục.
       </p>
       {notice && (
         <p

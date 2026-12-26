@@ -10,7 +10,13 @@ export type ProviderFilters = {
   sort: string;
 };
 
-export function findProviders({ service, page, search, minimumRating, sort }: ProviderFilters) {
+export function findProviders({
+  service,
+  page,
+  search,
+  minimumRating,
+  sort,
+}: ProviderFilters) {
   const query = new URLSearchParams({
     categoryId: service,
     page: String(page),

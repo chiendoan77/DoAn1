@@ -32,7 +32,13 @@ export function SafeImage({ src, alt, className, placeholderIcon }: Props) {
           aria-label={`${alt}: ${hasSource ? "Không tải được ảnh" : "Chưa có ảnh"}`}
           className="relative grid h-full w-full place-items-center"
         >
-          {placeholderIcon ?? <img alt="" className="absolute inset-0 h-full w-full object-cover" src="/art/worker.webp" />}
+          {placeholderIcon ?? (
+            <img
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              src="/art/worker.webp"
+            />
+          )}
           <span className="sr-only">
             {hasSource ? "Không tải được ảnh" : "Chưa có ảnh"}
           </span>

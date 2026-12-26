@@ -13,7 +13,13 @@ export type Booking = {
   endAt?: string;
   address: string;
   description: string;
-  status: "REQUESTED" | "PENDING_ADMIN_REVIEW" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "CANCELLED";
+  status:
+    | "REQUESTED"
+    | "PENDING_ADMIN_REVIEW"
+    | "ACCEPTED"
+    | "REJECTED"
+    | "COMPLETED"
+    | "CANCELLED";
   cancelReason?: string | null;
   createdAt: string;
 };

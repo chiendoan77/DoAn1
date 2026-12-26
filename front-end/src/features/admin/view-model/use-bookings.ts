@@ -3,7 +3,12 @@ import { useRouter } from "next/navigation";
 import type { Booking } from "@/shared/model/booking-types";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
-import { type ReviewContext, listBookings, reviewBooking, getReviewContext } from "../model/bookings";
+import {
+  type ReviewContext,
+  listBookings,
+  reviewBooking,
+  getReviewContext,
+} from "../model/bookings";
 
 const PAGE_SIZE = 20;
 
@@ -16,7 +21,9 @@ export function useAdminBookingsViewModel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reviewingId, setReviewingId] = useState<string | null>(null);
-  const [reviewContext, setReviewContext] = useState<ReviewContext | null>(null);
+  const [reviewContext, setReviewContext] = useState<ReviewContext | null>(
+    null,
+  );
   const [reviewContextLoading, setReviewContextLoading] = useState(false);
   const [confirmReject, setConfirmReject] = useState(false);
 
@@ -31,7 +38,11 @@ export function useAdminBookingsViewModel() {
       }
       setItems(await listBookings(page, status, PAGE_SIZE));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được danh sách lịch hẹn.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được danh sách lịch hẹn.",
+      );
     } finally {
       setLoading(false);
     }
@@ -48,7 +59,11 @@ export function useAdminBookingsViewModel() {
       if (decision === "REJECT") setConfirmReject(false);
       setReviewContext(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể xử lý yêu cầu duyệt.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không thể xử lý yêu cầu duyệt.",
+      );
     } finally {
       setReviewingId(null);
     }
@@ -60,13 +75,19 @@ export function useAdminBookingsViewModel() {
     try {
       setReviewContext(await getReviewContext(bookingId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được ngữ cảnh duyệt booking.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được ngữ cảnh duyệt booking.",
+      );
     } finally {
       setReviewContextLoading(false);
     }
   }
 
-  useEffect(() => { void Promise.resolve().then(loadBookings); }, [loadBookings]);
+  useEffect(() => {
+    void Promise.resolve().then(loadBookings);
+  }, [loadBookings]);
 
   const hasNextPage = items.length > PAGE_SIZE;
   const pageItems = items.slice(0, PAGE_SIZE);

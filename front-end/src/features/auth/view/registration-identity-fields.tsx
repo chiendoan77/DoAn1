@@ -4,12 +4,20 @@ import { Input } from "@/shared/ui/input";
 import type { RegistrationIdentityProps } from "./registration-field-types";
 
 export function RegistrationIdentityFields({
-  form, fieldErrors, onUpdate, onFieldError, onClearFieldError,
+  form,
+  fieldErrors,
+  onUpdate,
+  onFieldError,
+  onClearFieldError,
 }: RegistrationIdentityProps) {
   return (
     <>
       <div className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-2">
-        <FormField htmlFor="fullName" label="Họ và tên" error={fieldErrors.fullName}>
+        <FormField
+          htmlFor="fullName"
+          label="Họ và tên"
+          error={fieldErrors.fullName}
+        >
           <Input
             id="fullName"
             name="fullName"
@@ -24,7 +32,11 @@ export function RegistrationIdentityFields({
             onChange={(event) => onUpdate("fullName", event.target.value)}
           />
         </FormField>
-        <FormField htmlFor="username" label="Tên đăng nhập" error={fieldErrors.username}>
+        <FormField
+          htmlFor="username"
+          label="Tên đăng nhập"
+          error={fieldErrors.username}
+        >
           <Input
             id="username"
             name="username"

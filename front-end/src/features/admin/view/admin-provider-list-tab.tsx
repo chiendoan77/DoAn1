@@ -2,7 +2,10 @@
 
 import { Badge } from "@/shared/ui/badge";
 import type { Dispatch, SetStateAction } from "react";
-import type { AdminAccount, AdminProvider } from "@/features/admin/model/admin-types";
+import type {
+  AdminAccount,
+  AdminProvider,
+} from "@/features/admin/model/admin-types";
 import type { PageResult } from "@/shared/model/api-types";
 import type { Provider } from "@/shared/model/profile-types";
 import type { ServiceCategory } from "@/shared/model/catalog-types";
@@ -58,9 +61,17 @@ export function AdminProviderListTab({
   onSuspend,
 }: Props) {
   return (
-    <div id="providers-panel" role="tabpanel" aria-labelledby="providers-tab" className="space-y-10">
+    <div
+      id="providers-panel"
+      role="tabpanel"
+      aria-labelledby="providers-tab"
+      className="space-y-10"
+    >
       <section aria-labelledby="pending-providers-title">
-        <h2 id="pending-providers-title" className="mb-4 text-xl font-bold text-text">
+        <h2
+          id="pending-providers-title"
+          className="mb-4 text-xl font-bold text-text"
+        >
           Hồ sơ chờ duyệt
         </h2>
         <div className="mb-4">
@@ -92,7 +103,9 @@ export function AdminProviderListTab({
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
                     {categoryNames(provider.categoryIds)}
                   </p>
-                  <h3 className="mt-1 text-lg font-bold text-text">{provider.fullName}</h3>
+                  <h3 className="mt-1 text-lg font-bold text-text">
+                    {provider.fullName}
+                  </h3>
                   <p className="mt-1 text-sm text-muted">{provider.address}</p>
                   <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted">
                     {provider.description}
@@ -101,7 +114,11 @@ export function AdminProviderListTab({
                     <Button type="button" onClick={() => onApprove(provider)}>
                       Duyệt hồ sơ
                     </Button>
-                    <Button type="button" variant="destructive" onClick={() => onReject(provider)}>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={() => onReject(provider)}
+                    >
                       Từ chối
                     </Button>
                   </div>
@@ -111,7 +128,11 @@ export function AdminProviderListTab({
           </div>
         ) : (
           <EmptyState
-            title={pendingProviders.length ? "Không tìm thấy hồ sơ phù hợp" : "Không có hồ sơ chờ duyệt"}
+            title={
+              pendingProviders.length
+                ? "Không tìm thấy hồ sơ phù hợp"
+                : "Không có hồ sơ chờ duyệt"
+            }
             description={
               pendingProviders.length
                 ? "Thử từ khóa khác để tìm trong danh sách."
@@ -130,7 +151,10 @@ export function AdminProviderListTab({
       />
 
       <section aria-labelledby="all-providers-title">
-        <h2 id="all-providers-title" className="mb-4 text-xl font-bold text-text">
+        <h2
+          id="all-providers-title"
+          className="mb-4 text-xl font-bold text-text"
+        >
           Tất cả hồ sơ
         </h2>
         <div className="mb-4">
@@ -160,17 +184,30 @@ export function AdminProviderListTab({
                     alt={provider.fullName}
                   />
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold text-text">{provider.fullName}</h3>
+                    <h3 className="truncate font-bold text-text">
+                      {provider.fullName}
+                    </h3>
                     <p className="mt-1 text-sm text-muted">
                       {categoryNames(provider.categoryIds)} · {provider.address}
                     </p>
                     <p className="mt-1 text-xs text-muted">
-                      <Badge tone={provider.status === "APPROVED" ? "success" : provider.status === "PENDING" ? "warning" : "danger"}>{provider.status === "APPROVED"
-                        ? "Đã duyệt"
-                        : provider.status === "PENDING"
-                          ? "Chờ duyệt"
-                          : "Đã từ chối"}</Badge>{" "}
-                      · {provider.suspended ? "Đang tạm khóa" : "Đang hoạt động"}
+                      <Badge
+                        tone={
+                          provider.status === "APPROVED"
+                            ? "success"
+                            : provider.status === "PENDING"
+                              ? "warning"
+                              : "danger"
+                        }
+                      >
+                        {provider.status === "APPROVED"
+                          ? "Đã duyệt"
+                          : provider.status === "PENDING"
+                            ? "Chờ duyệt"
+                            : "Đã từ chối"}
+                      </Badge>{" "}
+                      ·{" "}
+                      {provider.suspended ? "Đang tạm khóa" : "Đang hoạt động"}
                     </p>
                   </div>
                 </div>

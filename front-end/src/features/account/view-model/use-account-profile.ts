@@ -27,7 +27,9 @@ export function useAccountProfileViewModel() {
       const current = await getCurrentAccount();
       if (current.role !== "CUSTOMER") {
         router.replace(
-          current.role === "PROVIDER" ? "/provider-dashboard/profile" : "/admin/providers",
+          current.role === "PROVIDER"
+            ? "/provider-dashboard/profile"
+            : "/admin/providers",
         );
         return;
       }
@@ -35,7 +37,10 @@ export function useAccountProfileViewModel() {
       try {
         setProfile(await getCustomerProfile());
       } catch (cause) {
-        if (cause instanceof Error && cause.message.includes("Hồ sơ khách hàng")) {
+        if (
+          cause instanceof Error &&
+          cause.message.includes("Hồ sơ khách hàng")
+        ) {
           setProfile({
             displayName: current.fullName,
             phoneNumber: current.phoneNumber,
@@ -50,7 +55,11 @@ export function useAccountProfileViewModel() {
         router.replace("/login?next=/account");
         return;
       }
-      setError(cause instanceof Error ? cause.message : "Không tải được hồ sơ cá nhân.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được hồ sơ cá nhân.",
+      );
     } finally {
       setLoading(false);
     }
@@ -87,7 +96,11 @@ export function useAccountProfileViewModel() {
       setImageError("");
       toast.success("Đã lưu hồ sơ khách hàng.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không cập nhật được hồ sơ cá nhân.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không cập nhật được hồ sơ cá nhân.",
+      );
     } finally {
       setSaving(false);
     }

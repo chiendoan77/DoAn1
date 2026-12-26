@@ -9,7 +9,13 @@ type Props = {
   onClick: () => void;
 };
 
-export function RoleCard({ selected, title, description, icon, onClick }: Props) {
+export function RoleCard({
+  selected,
+  title,
+  description,
+  icon,
+  onClick,
+}: Props) {
   return (
     <button
       type="button"
@@ -32,7 +38,9 @@ export function RoleCard({ selected, title, description, icon, onClick }: Props)
         </span>
         <span>
           <span className="block text-base font-bold text-text">{title}</span>
-          <span className="mt-0.5 block text-sm leading-5 text-muted">{description}</span>
+          <span className="mt-0.5 block text-sm leading-5 text-muted">
+            {description}
+          </span>
         </span>
       </span>
     </button>

@@ -22,13 +22,20 @@ export function useNotificationsViewModel() {
           router.replace("/login?next=/notifications");
           return;
         }
-        if (active) setError(cause instanceof Error ? cause.message : "Không tải được thông báo.");
+        if (active)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Không tải được thông báo.",
+          );
       } finally {
         if (active) setLoading(false);
       }
     }
     void load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const rows = notifications.map((notification) => {
@@ -36,7 +43,11 @@ export function useNotificationsViewModel() {
     return {
       ...notification,
       isBooking,
-      href: isBooking ? "/history" : notification.packageId ? "/provider-dashboard/packages" : "/notifications",
+      href: isBooking
+        ? "/history"
+        : notification.packageId
+          ? "/provider-dashboard/packages"
+          : "/notifications",
     };
   });
 

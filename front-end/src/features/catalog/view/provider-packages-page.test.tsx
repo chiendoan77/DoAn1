@@ -46,13 +46,23 @@ vi.mock("@/lib/api", async (importOriginal) => {
 });
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
-vi.mock("@/shared/components/site-header", () => ({ SiteHeader: () => <header /> }));
+vi.mock("@/shared/components/site-header", () => ({
+  SiteHeader: () => <header />,
+}));
 vi.mock("@/shared/ui/confirm-dialog", () => ({ ConfirmDialog: () => null }));
-vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+vi.mock("@/shared/ui/toast", () => ({
+  useToast: () => ({ success: vi.fn(), error: vi.fn() }),
+}));
 
 async function renderPage() {
   render(<ProviderPackagesPage />);
@@ -64,8 +74,10 @@ describe("provider package creation validation", () => {
     vi.clearAllMocks();
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { role: "PROVIDER", phoneNumber: "0901111222" };
-      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
-      if (path === "provider/packages/my?page=0&size=100") return { content: [] };
+      if (path === "catalog/categories")
+        return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100")
+        return { content: [] };
       if (path === "provider/profile") return providerProfile;
       return {};
     });
@@ -73,95 +85,158 @@ describe("provider package creation validation", () => {
 
   it("uses the provider's profile phone as a read-only package value", async () => {
     await renderPage();
-    const phone = await screen.findByRole("textbox", { name: /Số điện thoại hiển thị trên gói/ }) as HTMLInputElement;
+    const phone = (await screen.findByRole("textbox", {
+      name: /Số điện thoại hiển thị trên gói/,
+    })) as HTMLInputElement;
 
     expect(phone).toHaveValue(providerProfile.phoneNumber);
     expect(phone).toHaveAttribute("readonly");
 
-    fireEvent.change(screen.getByLabelText("Tên gói"), { target: { value: "Gói vệ sinh" } });
-    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), { target: { value: "150000" } });
-    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), { target: { value: "60" } });
-    fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Vệ sinh nhà ở" } });
-    const form = screen.getByRole("button", { name: "Tạo bản nháp" }).closest("form");
+    fireEvent.change(screen.getByLabelText("Tên gói"), {
+      target: { value: "Gói vệ sinh" },
+    });
+    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), {
+      target: { value: "150000" },
+    });
+    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), {
+      target: { value: "60" },
+    });
+    fireEvent.change(screen.getByLabelText("Mô tả"), {
+      target: { value: "Vệ sinh nhà ở" },
+    });
+    const form = screen
+      .getByRole("button", { name: "Tạo bản nháp" })
+      .closest("form");
     fireEvent.submit(form!);
 
-    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith("provider/packages", expect.objectContaining({
-      method: "POST",
-      body: expect.stringContaining(`"providerPhone":"${providerProfile.phoneNumber}"`),
-    })));
+    await waitFor(() =>
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        "provider/packages",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining(
+            `"providerPhone":"${providerProfile.phoneNumber}"`,
+          ),
+        }),
+      ),
+    );
   });
 
   it("places package entry beside the package list and opens the selected package for editing", async () => {
     mocks.apiRequest.mockImplementation(async (path: string) => {
-      if (path === "me") return { role: "PROVIDER", phoneNumber: providerProfile.phoneNumber };
-      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
-      if (path === "provider/packages/my?page=0&size=100") return { content: [existingPackage] };
+      if (path === "me")
+        return { role: "PROVIDER", phoneNumber: providerProfile.phoneNumber };
+      if (path === "catalog/categories")
+        return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100")
+        return { content: [existingPackage] };
       if (path === "provider/profile") return providerProfile;
       return {};
     });
 
     await renderPage();
 
-    const formSection = screen.getByRole("heading", { name: "Tạo gói mới" }).closest("section");
-    const listSection = screen.getByRole("heading", { name: "Danh sách gói" }).closest("section");
+    const formSection = screen
+      .getByRole("heading", { name: "Tạo gói mới" })
+      .closest("section");
+    const listSection = screen
+      .getByRole("heading", { name: "Danh sách gói" })
+      .closest("section");
     expect(formSection?.parentElement).toBe(listSection?.parentElement);
 
     fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
 
-    expect(screen.getByRole("heading", { name: "Cập nhật gói" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Cập nhật gói" }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Tên gói")).toHaveValue(existingPackage.name);
-    expect(screen.getByLabelText("Giá cố định (VND)")).toHaveValue(existingPackage.price);
-    expect(screen.getByLabelText("Thời lượng (phút)")).toHaveValue(existingPackage.durationMinutes);
-    expect(screen.getByLabelText("Mô tả")).toHaveValue(existingPackage.description);
+    expect(screen.getByLabelText("Giá cố định (VND)")).toHaveValue(
+      existingPackage.price,
+    );
+    expect(screen.getByLabelText("Thời lượng (phút)")).toHaveValue(
+      existingPackage.durationMinutes,
+    );
+    expect(screen.getByLabelText("Mô tả")).toHaveValue(
+      existingPackage.description,
+    );
   });
 
   it("uses the registered account phone when a legacy profile has no phone", async () => {
     const accountPhone = "0901111222";
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { role: "PROVIDER", phoneNumber: accountPhone };
-      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
-      if (path === "provider/packages/my?page=0&size=100") return { content: [] };
-      if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
+      if (path === "catalog/categories")
+        return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100")
+        return { content: [] };
+      if (path === "provider/profile")
+        return { ...providerProfile, phoneNumber: null };
       return {};
     });
 
     await renderPage();
-    const phone = await screen.findByRole("textbox", { name: /Số điện thoại hiển thị trên gói/ }) as HTMLInputElement;
+    const phone = (await screen.findByRole("textbox", {
+      name: /Số điện thoại hiển thị trên gói/,
+    })) as HTMLInputElement;
 
     expect(phone).toHaveValue(accountPhone);
     expect(phone).toHaveAttribute("readonly");
 
-    fireEvent.change(screen.getByLabelText("Tên gói"), { target: { value: "Gói vệ sinh" } });
-    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), { target: { value: "150000" } });
-    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), { target: { value: "60" } });
-    fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Vệ sinh nhà ở" } });
-    const form = screen.getByRole("button", { name: "Tạo bản nháp" }).closest("form");
+    fireEvent.change(screen.getByLabelText("Tên gói"), {
+      target: { value: "Gói vệ sinh" },
+    });
+    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), {
+      target: { value: "150000" },
+    });
+    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), {
+      target: { value: "60" },
+    });
+    fireEvent.change(screen.getByLabelText("Mô tả"), {
+      target: { value: "Vệ sinh nhà ở" },
+    });
+    const form = screen
+      .getByRole("button", { name: "Tạo bản nháp" })
+      .closest("form");
     fireEvent.submit(form!);
 
-    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith("provider/packages", expect.objectContaining({
-      method: "POST",
-      body: expect.stringContaining(`"providerPhone":"${accountPhone}"`),
-    })));
+    await waitFor(() =>
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        "provider/packages",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.stringContaining(`"providerPhone":"${accountPhone}"`),
+        }),
+      ),
+    );
   });
 
   it("prevents package creation when neither profile nor account has a phone number", async () => {
     mocks.apiRequest.mockImplementation(async (path: string) => {
       if (path === "me") return { role: "PROVIDER", phoneNumber: "" };
-      if (path === "catalog/categories") return [{ id: "cleaning", name: "Dọn dẹp" }];
-      if (path === "provider/packages/my?page=0&size=100") return { content: [] };
-      if (path === "provider/profile") return { ...providerProfile, phoneNumber: null };
+      if (path === "catalog/categories")
+        return [{ id: "cleaning", name: "Dọn dẹp" }];
+      if (path === "provider/packages/my?page=0&size=100")
+        return { content: [] };
+      if (path === "provider/profile")
+        return { ...providerProfile, phoneNumber: null };
       return {};
     });
 
     await renderPage();
 
-    expect(await screen.findByRole("textbox", { name: /Số điện thoại hiển thị trên gói/ })).toHaveValue("");
+    expect(
+      await screen.findByRole("textbox", {
+        name: /Số điện thoại hiển thị trên gói/,
+      }),
+    ).toHaveValue("");
     expect(screen.getByRole("button", { name: "Tạo bản nháp" })).toBeDisabled();
   });
 
   it("rejects durations above the Catalog maximum", async () => {
     await renderPage();
-    const duration = screen.getByRole("spinbutton", { name: "Thời lượng (phút)" }) as HTMLInputElement;
+    const duration = screen.getByRole("spinbutton", {
+      name: "Thời lượng (phút)",
+    }) as HTMLInputElement;
 
     duration.value = "1441";
     expect(duration.checkValidity()).toBe(false);
@@ -172,7 +247,9 @@ describe("provider package creation validation", () => {
 
   it("rejects prices above the Catalog integer precision", async () => {
     await renderPage();
-    const price = screen.getByRole("spinbutton", { name: "Giá cố định (VND)" }) as HTMLInputElement;
+    const price = screen.getByRole("spinbutton", {
+      name: "Giá cố định (VND)",
+    }) as HTMLInputElement;
 
     price.value = "10000000000";
     expect(price.checkValidity()).toBe(false);

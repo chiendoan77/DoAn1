@@ -6,7 +6,10 @@ import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { PageHeader } from "@/shared/ui/page-header";
 import { Tabs } from "@/shared/ui/tabs";
 import styles from "./backups-page.module.css";
-import { useAdminBackupsViewModel, type TabId } from "../view-model/use-backups";
+import {
+  useAdminBackupsViewModel,
+  type TabId,
+} from "../view-model/use-backups";
 
 import { BackupOverview } from "./backup-overview";
 import { BackupList } from "./backup-list";
@@ -19,29 +22,52 @@ import { formatRestoreTime } from "./backup-time";
 export function AdminBackupsPage() {
   const model = useAdminBackupsViewModel();
   const {
-    tab, setTab, busy, loading, error, createBackup,
-    confirmDrill, setConfirmDrill, startDrill,
-    confirmRestore, setConfirmRestore, startRestore, selectedRestoreBackup, restoreTargetTime,
+    tab,
+    setTab,
+    busy,
+    loading,
+    error,
+    createBackup,
+    confirmDrill,
+    setConfirmDrill,
+    startDrill,
+    confirmRestore,
+    setConfirmRestore,
+    startRestore,
+    selectedRestoreBackup,
+    restoreTargetTime,
   } = model;
 
   return (
     <main id="main-content" className="min-h-screen bg-bg">
       <SiteHeader />
-      <section id="content-start" tabIndex={-1} className={styles.adminBackupsLayout}>
+      <section
+        id="content-start"
+        tabIndex={-1}
+        className={styles.adminBackupsLayout}
+      >
         <div className={styles.adminBackupsContent}>
           <PageHeader
             title="Sao lưu và khôi phục dữ liệu"
             description="Quản trị Full Backup, diễn tập restore và so sánh dữ liệu."
             action={
               tab === "backups" ? (
-                <Button type="button" disabled={busy || loading} onClick={() => void createBackup()}>
+                <Button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void createBackup()}
+                >
                   Chạy backup ngay
                 </Button>
               ) : null
             }
           />
 
-          {error && <p role="alert" className={styles.errorMessage}>{error}</p>}
+          {error && (
+            <p role="alert" className={styles.errorMessage}>
+              {error}
+            </p>
+          )}
 
           <div className={styles.tabList}>
             <Tabs
@@ -58,30 +84,28 @@ export function AdminBackupsPage() {
             />
           </div>
 
-          {tab === "overview" && (
-            <BackupOverview model={model} />
-          )}
+          {tab === "overview" && <BackupOverview model={model} />}
 
-          {tab === "backups" && (
-            <BackupList model={model} />
-          )}
+          {tab === "backups" && <BackupList model={model} />}
 
-          {tab === "drill" && (
-            <BackupDrill model={model} />
-          )}
+          {tab === "drill" && <BackupDrill model={model} />}
 
-          {tab === "restore" && (
-            <BackupRestore model={model} />
-          )}
+          {tab === "restore" && <BackupRestore model={model} />}
 
-          {tab === "compare" && (
-            <BackupCompare model={model} />
-          )}
+          {tab === "compare" && <BackupCompare model={model} />}
         </div>
 
         <BackupLog model={model} />
       </section>
-      <ConfirmDialog open={confirmDrill} title="Bắt đầu diễn tập restore?" description="Diễn tập tải Full Backup và nạp vào mysql-recovery. MySQL chính không bị ghi đè." confirmLabel="Bắt đầu diễn tập" loading={busy} onCancel={() => setConfirmDrill(false)} onConfirm={() => void startDrill()} />
+      <ConfirmDialog
+        open={confirmDrill}
+        title="Bắt đầu diễn tập restore?"
+        description="Diễn tập tải Full Backup và nạp vào mysql-recovery. MySQL chính không bị ghi đè."
+        confirmLabel="Bắt đầu diễn tập"
+        loading={busy}
+        onCancel={() => setConfirmDrill(false)}
+        onConfirm={() => void startDrill()}
+      />
       <ConfirmDialog
         open={confirmRestore}
         title="Xác nhận khôi phục PITR?"
@@ -95,7 +119,10 @@ export function AdminBackupsPage() {
         <p>
           Backup: {selectedRestoreBackup?.backupId ?? "—"}
           <br />
-          Thời điểm: {restoreTargetTime ? formatRestoreTime(new Date(restoreTargetTime)) : "—"}
+          Thời điểm:{" "}
+          {restoreTargetTime
+            ? formatRestoreTime(new Date(restoreTargetTime))
+            : "—"}
         </p>
       </ConfirmDialog>
     </main>

@@ -11,7 +11,11 @@ type Props = {
 };
 
 export function BookingPackageOptions({
-  selectedPackage, visiblePackages, packagesLoading, packagesError, onChoosePackage,
+  selectedPackage,
+  visiblePackages,
+  packagesLoading,
+  packagesError,
+  onChoosePackage,
 }: Props) {
   return (
     <section aria-labelledby="booking-packages-title" className="grid gap-2">
@@ -19,7 +23,10 @@ export function BookingPackageOptions({
         Chọn gói dịch vụ
       </h3>
       {packagesError ? (
-        <p role="alert" className="rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">
+        <p
+          role="alert"
+          className="rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger"
+        >
           {packagesError}
         </p>
       ) : packagesLoading ? (
@@ -52,13 +59,23 @@ export function BookingPackageOptions({
               >
                 <span className="flex justify-between gap-3 font-bold">
                   {item.name}
-                  <span className="shrink-0 text-text">{new Intl.NumberFormat("vi-VN").format(item.price)} ₫</span>
+                  <span className="shrink-0 text-text">
+                    {new Intl.NumberFormat("vi-VN").format(item.price)} ₫
+                  </span>
                 </span>
                 <span className="mt-2 flex items-center gap-1 text-xs text-muted">
                   <Clock3 size={15} /> {item.durationMinutes} phút
-                  {isPackageSelected && <Check className="ml-auto text-brand-600" size={18} aria-hidden />}
+                  {isPackageSelected && (
+                    <Check
+                      className="ml-auto text-brand-600"
+                      size={18}
+                      aria-hidden
+                    />
+                  )}
                 </span>
-                <span className="mt-1 line-clamp-2 text-sm text-muted">{item.description}</span>
+                <span className="mt-1 line-clamp-2 text-sm text-muted">
+                  {item.description}
+                </span>
               </button>
             );
           })}

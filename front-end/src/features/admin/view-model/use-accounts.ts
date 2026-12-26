@@ -31,16 +31,31 @@ export function useAdminAccountsViewModel() {
       }
       setResult(await listAccounts(page, PAGE_SIZE));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được danh sách tài khoản.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được danh sách tài khoản.",
+      );
     } finally {
       setLoading(false);
     }
   }, [page, router]);
 
-  useEffect(() => { void Promise.resolve().then(loadAccounts); }, [loadAccounts]);
+  useEffect(() => {
+    void Promise.resolve().then(loadAccounts);
+  }, [loadAccounts]);
 
   const filteredAccounts = (result?.content ?? []).filter((item) =>
-    matchesAdminSearch(search, item.fullName, item.email, item.phoneNumber, item.username, item.role, item.status, item.id),
+    matchesAdminSearch(
+      search,
+      item.fullName,
+      item.email,
+      item.phoneNumber,
+      item.username,
+      item.role,
+      item.status,
+      item.id,
+    ),
   );
 
   async function changeStatus(reason?: string) {
@@ -49,11 +64,19 @@ export function useAdminAccountsViewModel() {
     try {
       const status = target.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE";
       await updateAccountStatus(target, status, reason);
-      toast.success(status === "SUSPENDED" ? "Đã tạm khóa tài khoản." : "Đã kích hoạt tài khoản.");
+      toast.success(
+        status === "SUSPENDED"
+          ? "Đã tạm khóa tài khoản."
+          : "Đã kích hoạt tài khoản.",
+      );
       setTarget(null);
       await loadAccounts();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không cập nhật được trạng thái tài khoản.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không cập nhật được trạng thái tài khoản.",
+      );
     } finally {
       setBusy(false);
     }

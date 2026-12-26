@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AdminAccount, AdminProvider, CategoryRequest } from "@/features/admin/model/admin-types";
+import type {
+  AdminAccount,
+  AdminProvider,
+  CategoryRequest,
+} from "@/features/admin/model/admin-types";
 import type { PageResult } from "@/shared/model/api-types";
 import type { Provider } from "@/shared/model/profile-types";
 import type { ServiceCategory } from "@/shared/model/catalog-types";
@@ -24,11 +28,15 @@ export function useAdminProviders() {
   const router = useRouter();
   const toast = useToast();
   const [pendingProviders, setPendingProviders] = useState<Provider[]>([]);
-  const [providerPage, setProviderPage] = useState<PageResult<AdminProvider> | null>(null);
+  const [providerPage, setProviderPage] =
+    useState<PageResult<AdminProvider> | null>(null);
   const [eligibleAccounts, setEligibleAccounts] = useState<AdminAccount[]>([]);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
-  const [activeTab, setActiveTab] = useState<"providers" | "category-requests">("providers");
-  const [categoryRequests, setCategoryRequests] = useState<PageResult<CategoryRequest> | null>(null);
+  const [activeTab, setActiveTab] = useState<"providers" | "category-requests">(
+    "providers",
+  );
+  const [categoryRequests, setCategoryRequests] =
+    useState<PageResult<CategoryRequest> | null>(null);
   const [requestStatusFilter, setRequestStatusFilter] =
     useState<CategoryRequest["status"]>("PENDING");
   const [requestPage, setRequestPage] = useState(0);
@@ -42,7 +50,8 @@ export function useAdminProviders() {
   const [error, setError] = useState("");
   const [approveProvider, setApproveProvider] = useState<Provider | null>(null);
   const [rejectProvider, setRejectProvider] = useState<Provider | null>(null);
-  const [suspensionTarget, setSuspensionTarget] = useState<AdminProvider | null>(null);
+  const [suspensionTarget, setSuspensionTarget] =
+    useState<AdminProvider | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -63,11 +72,14 @@ export function useAdminProviders() {
       setPendingProviders(pending);
       setProviderPage(providers);
       setEligibleAccounts(
-        users.filter((user) => user.role === "PROVIDER" && user.status === "ACTIVE"),
+        users.filter(
+          (user) => user.role === "PROVIDER" && user.status === "ACTIVE",
+        ),
       );
       setCategories(serviceCategories);
     } catch (cause) {
-      if (requestStatus(cause) === 401) router.replace("/login?next=/admin/providers");
+      if (requestStatus(cause) === 401)
+        router.replace("/login?next=/admin/providers");
       else
         setError(
           requestStatus(cause) === 403
@@ -87,12 +99,17 @@ export function useAdminProviders() {
     setRequestLoading(true);
     setError("");
     try {
-      const result = await listCategoryRequests(requestStatusFilter, requestPage, PAGE_SIZE);
+      const result = await listCategoryRequests(
+        requestStatusFilter,
+        requestPage,
+        PAGE_SIZE,
+      );
       setCategoryRequests(result);
     } catch (cause) {
       const message =
         requestStatus(cause) === 401
-          ? (router.replace("/login?next=/admin/providers"), "Phiên đăng nhập đã hết hạn.")
+          ? (router.replace("/login?next=/admin/providers"),
+            "Phiên đăng nhập đã hết hạn.")
           : requestStatus(cause) === 403
             ? "Bạn không có quyền duyệt yêu cầu danh mục."
             : errorMessage(cause, "Không tải được yêu cầu danh mục.");
@@ -103,23 +120,35 @@ export function useAdminProviders() {
   }, [requestPage, requestStatusFilter, router]);
 
   useEffect(() => {
-    if (activeTab === "category-requests") void Promise.resolve().then(loadCategoryRequests);
+    if (activeTab === "category-requests")
+      void Promise.resolve().then(loadCategoryRequests);
   }, [activeTab, loadCategoryRequests]);
 
-  async function decide(provider: Provider, approved: boolean, reason?: string) {
+  async function decide(
+    provider: Provider,
+    approved: boolean,
+    reason?: string,
+  ) {
     setActionBusy(true);
     setError("");
     try {
       await reviewProvider(provider, approved, reason);
-      toast.success(approved ? "Đã duyệt hồ sơ nhà cung cấp." : "Đã từ chối hồ sơ nhà cung cấp.");
+      toast.success(
+        approved
+          ? "Đã duyệt hồ sơ nhà cung cấp."
+          : "Đã từ chối hồ sơ nhà cung cấp.",
+      );
       setApproveProvider(null);
       setRejectProvider(null);
-      setPendingProviders((current) => current.filter((item) => item.id !== provider.id));
+      setPendingProviders((current) =>
+        current.filter((item) => item.id !== provider.id),
+      );
       if (approved) await loadData();
     } catch (cause) {
       const message =
         requestStatus(cause) === 401
-          ? (router.replace("/login?next=/admin/providers"), "Phiên đăng nhập đã hết hạn.")
+          ? (router.replace("/login?next=/admin/providers"),
+            "Phiên đăng nhập đã hết hạn.")
           : requestStatus(cause) === 403
             ? "Bạn không có quyền duyệt hồ sơ nhà cung cấp."
             : errorMessage(cause, "Không cập nhật được hồ sơ.");
@@ -142,16 +171,21 @@ export function useAdminProviders() {
           current && {
             ...current,
             content: current.content.map((provider) =>
-              provider.id === suspensionTarget.id ? { ...provider, suspended } : provider,
+              provider.id === suspensionTarget.id
+                ? { ...provider, suspended }
+                : provider,
             ),
           },
       );
-      toast.success(suspended ? "Đã tạm khóa nhà cung cấp." : "Đã mở khóa nhà cung cấp.");
+      toast.success(
+        suspended ? "Đã tạm khóa nhà cung cấp." : "Đã mở khóa nhà cung cấp.",
+      );
       setSuspensionTarget(null);
     } catch (cause) {
       const message =
         requestStatus(cause) === 401
-          ? (router.replace("/login?next=/admin/providers"), "Phiên đăng nhập đã hết hạn.")
+          ? (router.replace("/login?next=/admin/providers"),
+            "Phiên đăng nhập đã hết hạn.")
           : requestStatus(cause) === 403
             ? "Bạn không có quyền thay đổi trạng thái nhà cung cấp."
             : errorMessage(cause, "Không cập nhật được trạng thái.");
@@ -182,7 +216,8 @@ export function useAdminProviders() {
     } catch (cause) {
       const message =
         requestStatus(cause) === 401
-          ? (router.replace("/login?next=/admin/providers"), "Phiên đăng nhập đã hết hạn.")
+          ? (router.replace("/login?next=/admin/providers"),
+            "Phiên đăng nhập đã hết hạn.")
           : requestStatus(cause) === 403
             ? "Bạn không có quyền duyệt yêu cầu danh mục."
             : errorMessage(cause, "Không cập nhật được yêu cầu danh mục.");

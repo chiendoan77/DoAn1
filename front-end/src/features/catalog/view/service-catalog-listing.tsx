@@ -48,7 +48,9 @@ function CategoryBanner({ category }: { category: ServiceCategory }) {
   return (
     <div className="category-banner">
       <h1>{category.name}</h1>
-      <p ref={banner}><span>{category.description}</span></p>
+      <p ref={banner}>
+        <span>{category.description}</span>
+      </p>
     </div>
   );
 }
@@ -74,11 +76,7 @@ export function ServiceCatalogListing({
 }: Props) {
   return (
     <>
-      <section
-        id="content-start"
-        tabIndex={-1}
-        className="scroll-mt-28"
-      >
+      <section id="content-start" tabIndex={-1} className="scroll-mt-28">
         <div className="mx-auto max-w-[1328px] px-4 pt-7 sm:px-6">
           <div className="grid gap-6">
             <CategoryBanner category={category} />
@@ -89,7 +87,10 @@ export function ServiceCatalogListing({
               className="grid grid-cols-1 gap-x-3 gap-y-5 sm:grid-cols-[1fr_1fr_auto] lg:grid-cols-[minmax(0,1fr)_11rem_13rem_auto] items-end"
             >
               <div className="flex h-11 min-w-0 items-center gap-2 rounded-md border border-border bg-surface p-1 transition-colors focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 sm:col-span-3 lg:col-span-1">
-                <Search className="ml-2 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+                <Search
+                  className="ml-2 h-5 w-5 shrink-0 text-muted"
+                  aria-hidden="true"
+                />
                 <input
                   id="service-search"
                   type="search"
@@ -99,10 +100,7 @@ export function ServiceCatalogListing({
                   placeholder="Tìm theo tên hoặc khu vực..."
                   className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm text-text outline-none placeholder:text-muted"
                 />
-                <button
-                  type="submit"
-                  className="action primary sm shrink-0"
-                >
+                <button type="submit" className="action primary sm shrink-0">
                   Tìm kiếm
                 </button>
               </div>
@@ -114,7 +112,9 @@ export function ServiceCatalogListing({
                 <Select
                   id="service-min-rating"
                   value={minimumRating}
-                  onChange={(event) => onMinimumRatingChange(event.target.value)}
+                  onChange={(event) =>
+                    onMinimumRatingChange(event.target.value)
+                  }
                   className="h-11 w-full rounded-md border border-border bg-surface px-3 text-sm font-normal text-text outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                 >
                   <option value="">Mọi đánh giá</option>
@@ -122,7 +122,10 @@ export function ServiceCatalogListing({
                   <option value="4.5">Từ 4,5 sao</option>
                 </Select>
               </label>
-              <label htmlFor="service-sort" className="floating text-xs font-bold text-muted">
+              <label
+                htmlFor="service-sort"
+                className="floating text-xs font-bold text-muted"
+              >
                 <span>Sắp xếp</span>
                 <Select
                   id="service-sort"
@@ -155,11 +158,16 @@ export function ServiceCatalogListing({
           {category.name} gần bạn
         </h2>
         <div className="flex justify-end">
-          <p className="shrink-0 text-sm text-muted">{providers.length} kết quả trên trang</p>
+          <p className="shrink-0 text-sm text-muted">
+            {providers.length} kết quả trên trang
+          </p>
         </div>
 
         {error && (
-          <p role="alert" className="mt-5 rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger">
+          <p
+            role="alert"
+            className="mt-5 rounded-md border border-danger/20 bg-danger-bg p-4 text-sm text-danger"
+          >
             {error}
           </p>
         )}
@@ -202,7 +210,9 @@ export function ServiceCatalogListing({
             aria-label="Phân trang nhà cung cấp"
             className="mt-6 flex items-center justify-center gap-3"
           >
-            <Button variant="secondary" type="button"
+            <Button
+              variant="secondary"
+              type="button"
               disabled={providerPage === 0}
               onClick={() => setProviderPage((value) => value - 1)}
             >
@@ -211,7 +221,9 @@ export function ServiceCatalogListing({
             <span className="text-sm text-muted">
               Trang {providerPage + 1}/{providerResult.totalPages}
             </span>
-            <Button variant="secondary" type="button"
+            <Button
+              variant="secondary"
+              type="button"
               disabled={providerPage + 1 >= providerResult.totalPages}
               onClick={() => setProviderPage((value) => value + 1)}
             >

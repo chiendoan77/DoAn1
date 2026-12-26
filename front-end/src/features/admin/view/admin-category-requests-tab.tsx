@@ -39,7 +39,11 @@ export function AdminCategoryRequestsTab({
   onReject,
 }: Props) {
   return (
-    <section id="category-requests-panel" role="tabpanel" aria-labelledby="category-requests-tab">
+    <section
+      id="category-requests-panel"
+      role="tabpanel"
+      aria-labelledby="category-requests-tab"
+    >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-text">Yêu cầu danh mục</h2>
@@ -72,7 +76,11 @@ export function AdminCategoryRequestsTab({
         />
       </div>
       {requestLoading ? (
-        <div className="space-y-3" role="status" aria-label="Đang tải yêu cầu danh mục">
+        <div
+          className="space-y-3"
+          role="status"
+          aria-label="Đang tải yêu cầu danh mục"
+        >
           <Skeleton className="h-24" />
           <Skeleton className="h-24" />
         </div>
@@ -86,9 +94,11 @@ export function AdminCategoryRequestsTab({
               <div className="min-w-0">
                 <h3 className="font-bold text-text">{request.providerName}</h3>
                 <p className="mt-1 text-sm text-muted">
-                  {categories.find((category) => category.id === request.categoryId)?.name ??
-                    request.categoryId}
-                  {" · "}Gửi {new Date(request.requestedAt).toLocaleDateString("vi-VN")}
+                  {categories.find(
+                    (category) => category.id === request.categoryId,
+                  )?.name ?? request.categoryId}
+                  {" · "}Gửi{" "}
+                  {new Date(request.requestedAt).toLocaleDateString("vi-VN")}
                 </p>
                 {request.rejectionReason && (
                   <p className="mt-1 text-sm text-danger">
@@ -101,7 +111,11 @@ export function AdminCategoryRequestsTab({
                   <Button type="button" onClick={() => onApprove(request)}>
                     Duyệt
                   </Button>
-                  <Button type="button" variant="destructive" onClick={() => onReject(request)}>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    onClick={() => onReject(request)}
+                  >
                     Từ chối
                   </Button>
                 </div>
@@ -142,7 +156,9 @@ export function AdminCategoryRequestsTab({
           <Button
             type="button"
             variant="secondary"
-            disabled={requestPage + 1 >= categoryRequests.totalPages || requestLoading}
+            disabled={
+              requestPage + 1 >= categoryRequests.totalPages || requestLoading
+            }
             onClick={() => setRequestPage((current) => current + 1)}
           >
             Sau

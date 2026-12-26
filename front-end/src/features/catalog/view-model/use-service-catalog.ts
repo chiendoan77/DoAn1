@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import type { Provider } from "@/shared/model/profile-types";
-import type { ServiceCategory, ServicePackage } from "@/shared/model/catalog-types";
+import type {
+  ServiceCategory,
+  ServicePackage,
+} from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
 import { useSession } from "@/shared/state/session";
 import { useServiceProviders } from "./use-service-providers";
@@ -25,12 +28,18 @@ export function useServiceCatalog(category: ServiceCategory) {
   const [packagesLoading, setPackagesLoading] = useState(true);
   const [packagesError, setPackagesError] = useState("");
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
-  const [submittedSearch, setSubmittedSearch] = useState(searchParams.get("q") ?? "");
+  const [submittedSearch, setSubmittedSearch] = useState(
+    searchParams.get("q") ?? "",
+  );
   const [minimumRating, setMinimumRating] = useState("");
   const [submittedMinimumRating, setSubmittedMinimumRating] = useState("");
   const [sort, setSort] = useState("rating");
-  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
-  const [selectedPackage, setSelectedPackage] = useState<ServicePackage | null>(null);
+  const [selectedProvider, setSelectedProvider] = useState<Provider | null>(
+    null,
+  );
+  const [selectedPackage, setSelectedPackage] = useState<ServicePackage | null>(
+    null,
+  );
   const [scheduledAt, setScheduledAt] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
@@ -101,7 +110,12 @@ export function useServiceCatalog(category: ServiceCategory) {
     setBookingSubmitting(true);
     setBookingError("");
     try {
-      const booking = await createBooking(selectedPackage, scheduledAt, address, description);
+      const booking = await createBooking(
+        selectedPackage,
+        scheduledAt,
+        address,
+        description,
+      );
       toast.success(
         booking.status === "PENDING_ADMIN_REVIEW"
           ? "Lịch hẹn đang chờ quản trị viên duyệt trước khi chuyển tới nhà cung cấp."
@@ -109,7 +123,9 @@ export function useServiceCatalog(category: ServiceCategory) {
       );
       closeBooking();
     } catch (cause) {
-      setBookingError(cause instanceof Error ? cause.message : "Không thể tạo lịch hẹn.");
+      setBookingError(
+        cause instanceof Error ? cause.message : "Không thể tạo lịch hẹn.",
+      );
     } finally {
       setBookingSubmitting(false);
     }
@@ -130,7 +146,9 @@ export function useServiceCatalog(category: ServiceCategory) {
       setAddress(profile?.defaultAddress ?? "");
     } catch (cause) {
       setBookingError(
-        cause instanceof Error ? cause.message : "Không tải được hồ sơ khách hàng.",
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được hồ sơ khách hàng.",
       );
     }
   }
@@ -144,13 +162,19 @@ export function useServiceCatalog(category: ServiceCategory) {
   }
 
   const bookingComplete = Boolean(
-    selectedProvider && selectedPackage && scheduledAt && address.trim() && description.trim(),
+    selectedProvider &&
+    selectedPackage &&
+    scheduledAt &&
+    address.trim() &&
+    description.trim(),
   );
 
   function prepareBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!bookingComplete) {
-      setBookingError("Vui lòng chọn gói và nhập đầy đủ thời gian, địa chỉ và mô tả công việc.");
+      setBookingError(
+        "Vui lòng chọn gói và nhập đầy đủ thời gian, địa chỉ và mô tả công việc.",
+      );
       return;
     }
     setBookingError("");

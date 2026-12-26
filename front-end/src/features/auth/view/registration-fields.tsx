@@ -8,8 +8,13 @@ import type { RegistrationFieldsProps } from "./registration-field-types";
 import { RegistrationIdentityFields } from "./registration-identity-fields";
 import { RegistrationProviderFields } from "./registration-provider-fields";
 
-export function RegistrationFields({ role, onRoleChange, ...fields }: RegistrationFieldsProps) {
-  const { form, fieldErrors, onUpdate, onFieldError, onClearFieldError } = fields;
+export function RegistrationFields({
+  role,
+  onRoleChange,
+  ...fields
+}: RegistrationFieldsProps) {
+  const { form, fieldErrors, onUpdate, onFieldError, onClearFieldError } =
+    fields;
   return (
     <>
       <fieldset>

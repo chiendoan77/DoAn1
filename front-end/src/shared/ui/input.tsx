@@ -13,7 +13,10 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
   return (
     <div className="group relative">
       {icon && (
-        <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted transition-colors group-focus-within:text-brand-600 [&>svg]:h-5 [&>svg]:w-5">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted transition-colors group-focus-within:text-brand-600 [&>svg]:h-5 [&>svg]:w-5"
+        >
           {icon}
         </span>
       )}
@@ -24,7 +27,9 @@ export const Input = forwardRef<HTMLInputElement, Props>(function Input(
         className={`h-12 w-full rounded-md border bg-surface text-base text-text placeholder:text-muted/80 transition-colors duration-150 outline-none disabled:cursor-not-allowed disabled:bg-bg disabled:text-muted ${
           icon ? "pl-11" : "pl-3.5"
         } ${trailing ? "pr-12" : "pr-3.5"} ${
-          invalid ? "border-danger" : "border-[color:var(--color-border-control)]"
+          invalid
+            ? "border-danger"
+            : "border-[color:var(--color-border-control)]"
         } focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 ${className}`}
       />
       {trailing && (

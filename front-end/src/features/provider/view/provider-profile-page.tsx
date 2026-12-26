@@ -70,7 +70,8 @@ export function ProviderProfilePage() {
             icon: <CheckCircle aria-hidden="true" />,
             label: "Đã duyệt",
             title: "Hồ sơ đã được phê duyệt",
-            message: "Hồ sơ đang hiển thị với khách hàng và có thể nhận yêu cầu đặt lịch.",
+            message:
+              "Hồ sơ đang hiển thị với khách hàng và có thể nhận yêu cầu đặt lịch.",
             detail: "",
           }
         : profile.status === "PENDING"
@@ -79,7 +80,8 @@ export function ProviderProfilePage() {
               icon: <Clock aria-hidden="true" />,
               label: "Đang xét duyệt",
               title: "Hồ sơ đang chờ Admin duyệt",
-              message: "Hồ sơ tạm ẩn khỏi tìm kiếm công khai trong thời gian xét duyệt.",
+              message:
+                "Hồ sơ tạm ẩn khỏi tìm kiếm công khai trong thời gian xét duyệt.",
               detail: "",
             }
           : {
@@ -99,14 +101,18 @@ export function ProviderProfilePage() {
       <ProviderNav current="profile" />
       <main id="main-content" className={styles.wrapper}>
         <header id="content-start" tabIndex={-1} className={styles.pageHeader}>
-          <Link href="/provider-dashboard/packages" className="action secondary">
+          <Link
+            href="/provider-dashboard/packages"
+            className="action secondary"
+          >
             <ArrowLeft aria-hidden="true" />
             <span>Về quản lý gói dịch vụ</span>
           </Link>
           <p className={styles.badgeHeader}>Nhà cung cấp dịch vụ</p>
           <h1 className={styles.title}>Hồ sơ nhà cung cấp</h1>
           <p className={styles.subtitle}>
-            Cập nhật thông tin giới thiệu, hình ảnh và khu vực hoạt động của bạn.
+            Cập nhật thông tin giới thiệu, hình ảnh và khu vực hoạt động của
+            bạn.
           </p>
         </header>
 
@@ -126,10 +132,14 @@ export function ProviderProfilePage() {
               >
                 <span className={styles.noticeIcon}>{statusNotice.icon}</span>
                 <div className={styles.noticeContent}>
-                  <span className={styles.noticeLabel}>{statusNotice.label}</span>
+                  <span className={styles.noticeLabel}>
+                    {statusNotice.label}
+                  </span>
                   <h2>{statusNotice.title}</h2>
                   <p>{statusNotice.message}</p>
-                  {statusNotice.detail && <p className={styles.noticeDetail}>{statusNotice.detail}</p>}
+                  {statusNotice.detail && (
+                    <p className={styles.noticeDetail}>{statusNotice.detail}</p>
+                  )}
                 </div>
               </section>
             )}
@@ -157,8 +167,12 @@ export function ProviderProfilePage() {
               onCancel={goBack}
               onToggleCategory={toggleCategory}
               onToggleAdditionalCategory={toggleAdditionalCategory}
-              onRegisterAdditionalCategories={() => void registerAdditionalCategories()}
-              onWithdrawCategory={(categoryId) => void withdrawCategory(categoryId)}
+              onRegisterAdditionalCategories={() =>
+                void registerAdditionalCategories()
+              }
+              onWithdrawCategory={(categoryId) =>
+                void withdrawCategory(categoryId)
+              }
               onImageChange={handleImageChange}
             />
           </div>
@@ -179,7 +193,10 @@ export function ProviderProfilePage() {
         }}
       >
         {confirmError && (
-          <p role="alert" className="mb-4 rounded-md border border-danger/30 bg-danger-bg p-3 text-sm text-danger">
+          <p
+            role="alert"
+            className="mb-4 rounded-md border border-danger/30 bg-danger-bg p-3 text-sm text-danger"
+          >
             {confirmError}
           </p>
         )}

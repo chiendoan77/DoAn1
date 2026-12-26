@@ -17,7 +17,11 @@ export function useResetPasswordFormViewModel() {
       await resetPassword(token, password);
       setSubmitted(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.",
+      );
     } finally {
       setBusy(false);
     }

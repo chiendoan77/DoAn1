@@ -20,7 +20,9 @@ type Props = {
   onWithdrawCategory: (categoryId: string) => void;
 };
 
-function categoryStatusLabel(status: OwnProviderProfile["categories"][number]["status"]) {
+function categoryStatusLabel(
+  status: OwnProviderProfile["categories"][number]["status"],
+) {
   switch (status) {
     case "APPROVED":
       return "Đã duyệt";
@@ -54,17 +56,29 @@ export function ProviderProfileCategories({
             <li key={item.id} className={styles.categoryRow}>
               <div>
                 <strong>
-                  {categories.find((category) => category.id === item.id)?.name ?? item.id}
+                  {categories.find((category) => category.id === item.id)
+                    ?.name ?? item.id}
                 </strong>
-                <Badge tone={item.status === "APPROVED" ? "success" : item.status === "PENDING" ? "warning" : "danger"}>
+                <Badge
+                  tone={
+                    item.status === "APPROVED"
+                      ? "success"
+                      : item.status === "PENDING"
+                        ? "warning"
+                        : "danger"
+                  }
+                >
                   {categoryStatusLabel(item.status)}
                 </Badge>
                 {item.status === "REJECTED" && item.rejectionReason && (
-                  <p className={styles.categoryReason}>Lý do: {item.rejectionReason}</p>
+                  <p className={styles.categoryReason}>
+                    Lý do: {item.rejectionReason}
+                  </p>
                 )}
               </div>
               {item.status === "PENDING" && (
-                <Button variant="destructive"
+                <Button
+                  variant="destructive"
                   type="button"
                   disabled={categoryActionLoading}
                   onClick={() => onWithdrawCategory(item.id)}
@@ -103,7 +117,9 @@ export function ProviderProfileCategories({
       )}
       {profile?.status === "APPROVED" && (
         <div className={styles.additionalCategories}>
-          <p className={styles.fieldHint}>Đăng ký thêm danh mục mà bạn muốn cung cấp.</p>
+          <p className={styles.fieldHint}>
+            Đăng ký thêm danh mục mà bạn muốn cung cấp.
+          </p>
           {additionalCategories.length ? (
             <div className={styles.categoryGroup}>
               {additionalCategories.map((category) => (
@@ -134,7 +150,9 @@ export function ProviderProfileCategories({
         </div>
       )}
       {!profile && (
-        <span className={styles.fieldHint}>Chọn ít nhất một danh mục dịch vụ.</span>
+        <span className={styles.fieldHint}>
+          Chọn ít nhất một danh mục dịch vụ.
+        </span>
       )}
     </div>
   );

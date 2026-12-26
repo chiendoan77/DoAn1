@@ -8,13 +8,24 @@ import { Input } from "@/shared/ui/input";
 import type { RegistrationFieldsProps } from "./registration-field-types";
 
 export function RegistrationProviderFields({
-  form, fieldErrors, onUpdate, onFieldError, onClearFieldError,
-  categories, categoriesLoading, categoriesError, previewUrl, onToggleCategory, onImageChange,
+  form,
+  fieldErrors,
+  onUpdate,
+  onFieldError,
+  onClearFieldError,
+  categories,
+  categoriesLoading,
+  categoriesError,
+  previewUrl,
+  onToggleCategory,
+  onImageChange,
 }: Omit<RegistrationFieldsProps, "role" | "onRoleChange">) {
   return (
     <div className="grid grid-cols-1 gap-x-3 gap-y-5 rounded-md border border-border bg-bg p-3 sm:grid-cols-2">
       <div className="col-span-full">
-        <p className="text-sm font-semibold text-text">Thông tin hồ sơ dịch vụ</p>
+        <p className="text-sm font-semibold text-text">
+          Thông tin hồ sơ dịch vụ
+        </p>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {categoriesLoading ? (
             <Skeleton className="col-span-full h-12" />
