@@ -2,13 +2,10 @@
 
 import { Badge } from "@/shared/ui/badge";
 import type { Dispatch, SetStateAction } from "react";
-import type {
-  AdminAccount,
-  AdminProvider,
-  PageResult,
-  Provider,
-  ServiceCategory,
-} from "@/lib/api";
+import type { AdminAccount, AdminProvider } from "@/features/admin/model/admin-types";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { SafeImage } from "@/shared/ui/safe-image";
 import { Button } from "@/shared/ui/button";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Account, CustomerProfile, profileImageValidationError } from "@/lib/api";
+import type { Account } from "@/shared/model/account-types";
+import type { CustomerProfile } from "@/shared/model/profile-types";
+import { profileImageValidationError } from "@/lib/api";
 import { useToast } from "@/shared/ui/toast";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import { getCurrentAccount } from "@/shared/model/session";

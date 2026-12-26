@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { PageResult, Provider } from "@/lib/api";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
 import { findProviders, type ProviderFilters } from "../model/service-providers";
 
 export function useServiceProviders({

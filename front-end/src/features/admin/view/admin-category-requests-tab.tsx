@@ -2,7 +2,9 @@
 
 import { Select } from "@/shared/ui/select";
 import type { Dispatch, SetStateAction } from "react";
-import type { CategoryRequest, PageResult, ServiceCategory } from "@/lib/api";
+import type { CategoryRequest } from "@/features/admin/model/admin-types";
+import type { PageResult } from "@/shared/model/api-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { Button } from "@/shared/ui/button";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { AdminSearch } from "@/shared/ui/admin-search";

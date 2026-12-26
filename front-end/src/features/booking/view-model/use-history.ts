@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Account, Booking, Review } from "@/lib/api";
+import type { Account } from "@/shared/model/account-types";
+import type { Booking, Review } from "@/shared/model/booking-types";
 import { useToast } from "@/shared/ui/toast";
 import { getCurrentAccount } from "@/shared/model/session";
 import {

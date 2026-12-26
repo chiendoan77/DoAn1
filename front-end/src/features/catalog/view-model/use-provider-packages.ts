@@ -1,6 +1,8 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiRequestError, OwnProviderProfile, ServiceCategory, ServicePackage } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api";
+import type { OwnProviderProfile } from "@/shared/model/profile-types";
+import type { ServiceCategory, ServicePackage } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
 import { getCurrentAccount } from "@/shared/model/session";
 import { getProviderProfile } from "@/shared/model/profiles";

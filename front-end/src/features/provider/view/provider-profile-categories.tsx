@@ -2,7 +2,8 @@
 
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import type { OwnProviderProfile, ServiceCategory } from "@/lib/api";
+import type { OwnProviderProfile } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import type { ProfileFormData } from "../model/provider-profile-types";
 import styles from "./provider-profile-page.module.css";
 

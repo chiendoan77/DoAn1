@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import type { Account, CustomerProfile, Provider } from "@/lib/api";
+import type { Account } from "@/shared/model/account-types";
+import type { CustomerProfile, Provider } from "@/shared/model/profile-types";
 import { deleteSession, hasSessionCookies, getCurrentAccount } from "@/shared/model/session";
 import { getCustomerProfile, getProviderProfile } from "@/shared/model/profiles";
 

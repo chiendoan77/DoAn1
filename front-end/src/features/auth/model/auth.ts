@@ -1,10 +1,6 @@
-import {
-  Account,
-  CustomerProfile,
-  OwnProviderProfile,
-  apiRequest,
-  ProfileImageUploadResponse,
-} from "@/lib/api";
+import type { Account } from "@/shared/model/account-types";
+import type { CustomerProfile, OwnProviderProfile, ProfileImageUploadResponse } from "@/shared/model/profile-types";
+import { apiRequest } from "@/lib/api";
 import type { AuthFormData, AuthRole } from "@/features/auth/model/auth-form-types";
 
 export function loginAccount(form: AuthFormData) {

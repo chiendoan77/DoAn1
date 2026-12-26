@@ -7,7 +7,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { Select } from "@/shared/ui/select";
 import styles from "./provider-packages-page.module.css";
 import Link from "next/link";
-import type { ServicePackage } from "@/lib/api";
+import type { ServicePackage } from "@/shared/model/catalog-types";
 import { ProviderNav } from "@/shared/components/provider-nav";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";

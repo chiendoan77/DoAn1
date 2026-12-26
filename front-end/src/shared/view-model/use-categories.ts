@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiRequestError, ServiceCategory } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { getCategories } from "@/shared/model/categories";
 
 type CategoriesState = {

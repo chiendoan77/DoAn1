@@ -7,7 +7,7 @@ import { Select } from "@/shared/ui/select";
 import { formatBookingTime } from "@/shared/lib/booking-time";
 import styles from "./history-page.module.css";
 import Link from "next/link";
-import type { Booking } from "@/lib/api";
+import type { Booking } from "@/shared/model/booking-types";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useHistoryViewModel } from "../view-model/use-history";

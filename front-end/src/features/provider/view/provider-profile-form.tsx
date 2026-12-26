@@ -3,7 +3,8 @@
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
-import type { OwnProviderProfile, ServiceCategory } from "@/lib/api";
+import type { OwnProviderProfile } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { ProfileImageComparison } from "@/shared/ui/profile-image-comparison";
 import { ProviderProfileCategories } from "./provider-profile-categories";
 import type { ProfileFormData } from "../model/provider-profile-types";

@@ -1,4 +1,5 @@
-import { OwnProviderProfile, apiRequest } from "@/lib/api";
+import type { OwnProviderProfile } from "@/shared/model/profile-types";
+import { apiRequest } from "@/lib/api";
 import type { ProfileFormData } from "./provider-profile-types";
 
 export function requestCategories(additionalCategoryIds: string[]) {

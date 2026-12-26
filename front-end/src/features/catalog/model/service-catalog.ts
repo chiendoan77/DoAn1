@@ -1,5 +1,7 @@
 import { vietnamInputToIso } from "@/shared/lib/booking-time";
-import type { Booking, PageResult, ServicePackage } from "@/lib/api";
+import type { Booking } from "@/shared/model/booking-types";
+import type { PageResult } from "@/shared/model/api-types";
+import type { ServicePackage } from "@/shared/model/catalog-types";
 import { apiRequest } from "@/lib/api";
 
 export function listProviderPackages(service: string, providerId: string) {

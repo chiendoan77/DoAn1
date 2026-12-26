@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import type { Provider, ServiceCategory, ServicePackage } from "@/lib/api";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServiceCategory, ServicePackage } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
 import { useSession } from "@/shared/state/session";
 import { useServiceProviders } from "./use-service-providers";

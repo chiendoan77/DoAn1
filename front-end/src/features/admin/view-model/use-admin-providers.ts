@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type {
-  AdminAccount,
-  AdminProvider,
-  CategoryRequest,
-  PageResult,
-  Provider,
-  ServiceCategory,
-} from "@/lib/api";
+import type { AdminAccount, AdminProvider, CategoryRequest } from "@/features/admin/model/admin-types";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
 import { errorMessage, requestStatus } from "../model/admin-request";
 import { getCurrentAccount } from "@/shared/model/session";

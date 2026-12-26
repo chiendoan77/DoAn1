@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Provider, ServicePackage } from "@/lib/api";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServicePackage } from "@/shared/model/catalog-types";
 import { useCategories } from "@/shared/view-model/use-categories";
 import { getProvider, getCategoryPackages } from "../model/provider-detail";
 

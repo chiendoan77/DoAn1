@@ -1,4 +1,6 @@
-import { Backup, BackupBinlog, BackupStatus, PageResult, apiRequest } from "@/lib/api";
+import type { Backup, BackupBinlog, BackupStatus } from "@/features/admin/model/backup-types";
+import type { PageResult } from "@/shared/model/api-types";
+import { apiRequest } from "@/lib/api";
 
 type LogLevel = "INFO" | "OK" | "WARN" | "FAIL";
 

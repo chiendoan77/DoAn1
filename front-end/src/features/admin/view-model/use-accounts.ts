@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AdminAccount, PageResult } from "@/lib/api";
+import type { AdminAccount } from "@/features/admin/model/admin-types";
+import type { PageResult } from "@/shared/model/api-types";
 import { useToast } from "@/shared/ui/toast";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";

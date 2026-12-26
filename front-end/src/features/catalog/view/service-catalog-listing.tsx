@@ -5,7 +5,9 @@ import { Select } from "@/shared/ui/select";
 import { useLayoutEffect, useRef } from "react";
 import type { FormEvent, Dispatch, SetStateAction } from "react";
 import { Search } from "lucide-react";
-import type { PageResult, Provider, ServiceCategory } from "@/lib/api";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { ProviderCard } from "@/shared/ui/provider-card";
 

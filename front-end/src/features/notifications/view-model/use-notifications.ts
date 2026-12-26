@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Notification } from "@/lib/api";
+import type { Notification } from "@/features/notifications/model/notification";
 import { getCurrentAccount } from "@/shared/model/session";
 import { listNotifications } from "../model/notifications";
 

@@ -81,6 +81,19 @@ describe("Admin database backups", () => {
     expect(await screen.findByRole("log")).toBeInTheDocument();
   });
 
+  it("retains the backup filter and log when switching panels", async () => {
+    render(<AdminBackupsPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Bản sao lưu" }));
+    expect(await screen.findByText("doan1-full-20261209T120000Z")).toBeInTheDocument();
+    const search = screen.getByRole("searchbox", { name: "Tìm bản Full Backup" });
+    fireEvent.change(search, { target: { value: "other" } });
+    expect(screen.queryByText("doan1-full-20261209T120000Z")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Bản sao lưu" }));
+    expect(screen.getByRole("searchbox")).toHaveValue("other");
+    expect(screen.getByRole("log")).toHaveTextContent("Đã sao lưu");
+  });
+
   it("submits the selected backup and local restore time to the recovery instance", async () => {
     render(<AdminBackupsPage />);
     fireEvent.click(await screen.findByRole("tab", { name: "Khôi phục PITR" }));

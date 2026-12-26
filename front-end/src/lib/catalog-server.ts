@@ -1,4 +1,4 @@
-import type { ServiceCategory } from "@/lib/api";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 
 function isServiceCategory(value: unknown): value is ServiceCategory {
   if (!value || typeof value !== "object") return false;

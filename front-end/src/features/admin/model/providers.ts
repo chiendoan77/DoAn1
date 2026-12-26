@@ -1,4 +1,6 @@
-import type { AdminAccount, AdminProvider, CategoryRequest, PageResult, Provider } from "@/lib/api";
+import type { AdminAccount, AdminProvider, CategoryRequest } from "@/features/admin/model/admin-types";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
 import { apiRequest } from "@/lib/api";
 import { listAccounts } from "./accounts";
 

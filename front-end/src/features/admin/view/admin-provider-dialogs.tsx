@@ -1,7 +1,8 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import type { CategoryRequest, Provider, AdminProvider } from "@/lib/api";
+import type { CategoryRequest, AdminProvider } from "@/features/admin/model/admin-types";
+import type { Provider } from "@/shared/model/profile-types";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 
 type Props = {

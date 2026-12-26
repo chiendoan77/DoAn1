@@ -1,4 +1,5 @@
-import { Review, apiRequest } from "@/lib/api";
+import type { Review } from "@/shared/model/booking-types";
+import { apiRequest } from "@/lib/api";
 
 export function listReviews(page: number, pageSize: number) {
   return apiRequest<Review[]>(`admin/reviews?page=${page}&size=${pageSize}`);

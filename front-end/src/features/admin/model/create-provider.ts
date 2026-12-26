@@ -1,9 +1,5 @@
-import {
-  apiRequest,
-  profileImageValidationError,
-  uploadProfileImage,
-  ProfileImageUploadResponse,
-} from "@/lib/api";
+import { apiRequest, profileImageValidationError, uploadProfileImage } from "@/lib/api";
+import type { ProfileImageUploadResponse } from "@/shared/model/profile-types";
 
 export type ProviderForm = {
   identityAccountId: string;

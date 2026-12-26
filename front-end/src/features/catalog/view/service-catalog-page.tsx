@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { ServiceCategory } from "@/lib/api";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { SiteHeader } from "@/shared/components/site-header";
 import { Footer } from "@/shared/layout/footer";
-import { ServiceBookingDialogs } from "./service-booking-dialogs";
+import { ServiceBookingDialog } from "./service-booking-dialog";
+import { ServiceBookingAuthPrompt } from "./service-booking-auth-prompt";
+import { ServiceBookingConfirmation } from "./service-booking-confirmation";
 import { ServiceCatalogListing } from "./service-catalog-listing";
 import { useServiceCatalog } from "../view-model/use-service-catalog";
 
@@ -83,7 +85,7 @@ export function ServiceCatalogPage({ category }: Props) {
         onReset={catalog.resetFilters}
         onChooseProvider={catalog.chooseProviderFromListing}
       />
-      <ServiceBookingDialogs
+      <ServiceBookingDialog
         provider={catalog.selectedProvider}
         selectedPackage={catalog.selectedPackage}
         visiblePackages={catalog.visiblePackages}
@@ -94,11 +96,8 @@ export function ServiceCatalogPage({ category }: Props) {
         bookingComplete={catalog.bookingComplete}
         address={catalog.address}
         description={catalog.description}
-        confirmOpen={catalog.confirmOpen}
-        authPromptOpen={catalog.authPromptOpen}
         bookingError={catalog.bookingError}
         bookingSubmitting={catalog.bookingSubmitting}
-        servicePath={catalog.servicePath}
         bookingDialogRef={bookingDialogRef}
         closeButtonRef={closeButtonRef}
         onCloseBooking={catalog.closeBooking}
@@ -107,9 +106,21 @@ export function ServiceCatalogPage({ category }: Props) {
         onScheduledAtChange={catalog.setScheduledAt}
         onAddressChange={catalog.setAddress}
         onDescriptionChange={catalog.setDescription}
-        onConfirmBooking={() => void catalog.confirmBooking()}
-        onConfirmOpenChange={catalog.setConfirmOpen}
-        onAuthPromptOpenChange={catalog.setAuthPromptOpen}
+      />
+      <ServiceBookingConfirmation
+        provider={catalog.selectedProvider}
+        selectedPackage={catalog.selectedPackage}
+        scheduledAt={catalog.scheduledAt}
+        address={catalog.address}
+        open={catalog.confirmOpen}
+        loading={catalog.bookingSubmitting}
+        onCancel={() => catalog.setConfirmOpen(false)}
+        onConfirm={() => void catalog.confirmBooking()}
+      />
+      <ServiceBookingAuthPrompt
+        open={catalog.authPromptOpen}
+        servicePath={catalog.servicePath}
+        onClose={() => catalog.setAuthPromptOpen(false)}
       />
       <Footer />
     </main>

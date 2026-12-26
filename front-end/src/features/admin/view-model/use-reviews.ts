@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Review } from "@/lib/api";
+import type { Review } from "@/shared/model/booking-types";
 import { useToast } from "@/shared/ui/toast";
 import { errorMessage, requestStatus } from "../model/admin-request";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";

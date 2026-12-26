@@ -1,4 +1,6 @@
-import { PageResult, ServicePackage, apiRequest } from "@/lib/api";
+import type { PageResult } from "@/shared/model/api-types";
+import type { ServicePackage } from "@/shared/model/catalog-types";
+import { apiRequest } from "@/lib/api";
 
 export type PackageForm = {
   categoryId: string;

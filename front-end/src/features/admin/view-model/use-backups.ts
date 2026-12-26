@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Backup, BackupBinlog, BackupStatus } from "@/lib/api";
+import type { Backup, BackupBinlog, BackupStatus } from "@/features/admin/model/backup-types";
 import { useToast } from "@/shared/ui/toast";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
@@ -238,3 +238,5 @@ export function useAdminBackupsViewModel() {
     restoreBackupHasBinlog,
   };
 }
+
+export type AdminBackupsViewModel = ReturnType<typeof useAdminBackupsViewModel>;
