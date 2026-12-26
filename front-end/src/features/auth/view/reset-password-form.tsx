@@ -12,7 +12,7 @@ import { useResetPasswordFormViewModel } from "../view-model/use-reset-password-
 export function ResetPasswordForm() {
   const [visible, setVisible] = useState(false);
   const {
-    token,
+    hasToken,
     password,
     setPassword,
     busy,
@@ -27,7 +27,7 @@ export function ResetPasswordForm() {
         <div role="status" className="rounded-md border border-success/20 bg-success-bg p-4 text-sm leading-6 text-success">
           Mật khẩu đã được cập nhật. <Link href="/login" className="font-bold underline">Đăng nhập</Link>
         </div>
-      ) : !token ? (
+      ) : !hasToken ? (
         <p role="alert" className="rounded-md bg-danger-bg p-4 text-sm text-danger">Liên kết đặt lại mật khẩu không có mã hợp lệ.</p>
       ) : (
         <form onSubmit={submit} className="grid gap-5">

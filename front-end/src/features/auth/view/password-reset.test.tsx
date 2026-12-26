@@ -27,6 +27,13 @@ describe("password reset flow", () => {
     }));
   });
 
+  it("does not offer password submission without a token", () => {
+    render(<ResetPasswordForm />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Liên kết đặt lại mật khẩu không có mã hợp lệ.");
+    expect(screen.queryByRole("button", { name: "Đặt lại mật khẩu" })).not.toBeInTheDocument();
+    expect(apiRequest).not.toHaveBeenCalled();
+  });
+
   it("submits the token from the email link and new password", async () => {
     getToken.mockReturnValue("one-time-token");
     render(<ResetPasswordForm />);

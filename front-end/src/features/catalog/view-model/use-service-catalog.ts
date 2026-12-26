@@ -7,6 +7,11 @@ import { useSession } from "@/shared/state/session";
 import { useServiceProviders } from "./use-service-providers";
 import { getCustomerProfile } from "@/shared/model/profiles";
 import { listProviderPackages, createBooking } from "../model/service-catalog";
+import { vietnamInputValue } from "@/shared/lib/booking-time";
+
+function minimumDateTime() {
+  return vietnamInputValue(new Date(Date.now() + 60 * 60 * 1000));
+}
 
 export function useServiceCatalog(category: ServiceCategory) {
   const searchParams = useSearchParams();
@@ -137,15 +142,13 @@ export function useServiceCatalog(category: ServiceCategory) {
     void chooseProvider(provider);
   }
 
+  const bookingComplete = Boolean(
+    selectedProvider && selectedPackage && scheduledAt && address.trim() && description.trim(),
+  );
+
   function prepareBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      !selectedProvider ||
-      !selectedPackage ||
-      !scheduledAt ||
-      !address.trim() ||
-      !description.trim()
-    ) {
+    if (!bookingComplete) {
       setBookingError("Vui lòng chọn gói và nhập đầy đủ thời gian, địa chỉ và mô tả công việc.");
       return;
     }
@@ -184,6 +187,8 @@ export function useServiceCatalog(category: ServiceCategory) {
     packagesLoading,
     packagesError,
     scheduledAt,
+    minimumScheduledAt: selectedProvider ? minimumDateTime() : undefined,
+    bookingComplete,
     address,
     description,
     confirmOpen,

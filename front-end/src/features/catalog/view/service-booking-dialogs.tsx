@@ -3,7 +3,6 @@
 import { BookingClock } from "./booking-clock";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
-import { vietnamInputValue } from "@/shared/lib/booking-time";
 import type { FormEvent, RefObject } from "react";
 import { CalendarDays, Check, Clock3, MapPin, Sparkles, X } from "lucide-react";
 import type { Provider, ServicePackage } from "@/lib/api";
@@ -23,6 +22,8 @@ type Props = {
   packagesLoading: boolean;
   packagesError: string;
   scheduledAt: string;
+  minimumScheduledAt: string | undefined;
+  bookingComplete: boolean;
   address: string;
   description: string;
   confirmOpen: boolean;
@@ -43,10 +44,6 @@ type Props = {
   onAuthPromptOpenChange: (open: boolean) => void;
 };
 
-function minimumDateTime() {
-  return vietnamInputValue(new Date(Date.now() + 60 * 60 * 1000));
-}
-
 export function ServiceBookingDialogs({
   provider,
   selectedPackage,
@@ -54,6 +51,8 @@ export function ServiceBookingDialogs({
   packagesLoading,
   packagesError,
   scheduledAt,
+  minimumScheduledAt,
+  bookingComplete,
   address,
   description,
   confirmOpen,
@@ -186,7 +185,7 @@ export function ServiceBookingDialogs({
                     required
                     lang="vi-VN"
                     type="datetime-local"
-                    min={minimumDateTime()}
+                    min={minimumScheduledAt}
                     value={scheduledAt}
                     icon={<CalendarDays />}
                     onChange={(event) => onScheduledAtChange(event.target.value)}
@@ -228,19 +227,10 @@ export function ServiceBookingDialogs({
                 <div>
                   <Button loading={bookingSubmitting} size="lg"
                     type="submit"
-                    disabled={
-                      bookingSubmitting ||
-                      !selectedPackage ||
-                      !scheduledAt ||
-                      !address.trim() ||
-                      !description.trim()
-                    }
+                    disabled={bookingSubmitting || !bookingComplete}
                     className="w-full"
                   >Tiếp tục</Button>
-                  {(!selectedPackage ||
-                    !scheduledAt ||
-                    !address.trim() ||
-                    !description.trim()) && (
+                  {!bookingComplete && (
                     <p className="mt-2 text-sm text-muted">
                       Chọn gói, nhập thời gian, địa chỉ và mô tả công việc để tiếp tục.
                     </p>

@@ -90,6 +90,8 @@ export function ServiceCatalogPage({ category }: Props) {
         packagesLoading={catalog.packagesLoading}
         packagesError={catalog.packagesError}
         scheduledAt={catalog.scheduledAt}
+        minimumScheduledAt={catalog.minimumScheduledAt}
+        bookingComplete={catalog.bookingComplete}
         address={catalog.address}
         description={catalog.description}
         confirmOpen={catalog.confirmOpen}

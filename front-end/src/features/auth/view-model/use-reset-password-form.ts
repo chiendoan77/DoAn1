@@ -24,7 +24,7 @@ export function useResetPasswordFormViewModel() {
   }
 
   return {
-    token,
+    hasToken: Boolean(token),
     password,
     setPassword,
     busy,
