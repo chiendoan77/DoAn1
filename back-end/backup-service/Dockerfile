@@ -28,7 +28,7 @@ RUN mvn --batch-mode --no-transfer-progress \
     -DskipTests \
     package
 
-FROM eclipse-temurin:21-jre AS java-runtime
+FROM eclipse-temurin:25-jre AS java-runtime
 
 FROM mysql:8.0
 
