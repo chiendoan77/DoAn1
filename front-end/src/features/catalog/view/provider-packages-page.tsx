@@ -282,8 +282,7 @@ export function ProviderPackagesPage() {
                             Chỉnh sửa
                           </Button>
                         )}
-                      {(servicePackage.status === "DRAFT" ||
-                        servicePackage.status === "REJECTED") && (
+                      {servicePackage.status === "DRAFT" && (
                         <Button
                           type="button"
                           onClick={() => void submitForApproval(servicePackage)}
@@ -291,13 +290,14 @@ export function ProviderPackagesPage() {
                           Gửi duyệt
                         </Button>
                       )}
-                      {servicePackage.status !== "INACTIVE" && (
+                      {(servicePackage.status === "DRAFT" ||
+                        servicePackage.status === "REJECTED") && (
                         <Button
                           variant="destructive"
                           type="button"
                           onClick={() => setArchivePackage(servicePackage)}
                         >
-                          Ngừng hoạt động
+                          Lưu trữ
                         </Button>
                       )}
                     </div>
@@ -309,14 +309,15 @@ export function ProviderPackagesPage() {
         </div>
       </section>
       <ConfirmDialog
+        key={archivePackage?.id}
         open={archivePackage !== null}
         title={
           archivePackage
-            ? `Ngừng hoạt động "${archivePackage.name}"?`
-            : "Ngừng hoạt động gói?"
+            ? `Lưu trữ "${archivePackage.name}"?`
+            : "Lưu trữ gói?"
         }
-        description="Gói sẽ ngừng hiển thị với khách hàng. Các lịch hẹn đã tạo không bị ảnh hưởng."
-        confirmLabel="Ngừng hoạt động"
+        description="Gói sẽ biến mất khỏi danh sách của bạn. Bạn sẽ không thể chỉnh sửa hay gửi duyệt lại. Quản trị viên vẫn xem được lịch sử."
+        confirmLabel="Lưu trữ"
         requireText={archivePackage?.name}
         loading={archiving}
         onCancel={() => setArchivePackage(null)}

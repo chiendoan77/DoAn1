@@ -1,6 +1,7 @@
 package com.doan1.review.client;
 
 import com.doan1.review.dto.ReviewEligibility;
+import com.doan1.review.port.BookingEligibility;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class BookingReviewEligibilityClient {
+public class BookingReviewEligibilityClient implements BookingEligibility {
   private final RestClient rest;
   private final String key;
 
@@ -29,6 +30,7 @@ public class BookingReviewEligibilityClient {
     this.key = key;
   }
 
+  @Override
   public ReviewEligibility check(UUID bookingId, UUID accountId, String role) {
     if (key.isBlank())
       throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Thiếu Booking API key.");

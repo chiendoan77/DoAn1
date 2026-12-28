@@ -7,7 +7,7 @@ import com.doan1.profile.client.IdentityAccountClient;
 import com.doan1.profile.repository.CustomerProfileRepository;
 import com.doan1.profile.repository.ProfileOutboxEventRepository;
 import com.doan1.profile.repository.ProviderProfileRepository;
-import com.doan1.profile.service.ProfileImageStorage;
+import com.doan1.profile.storage.ProfileImageStorage;
 import com.doan1.security.test.JwtTestKeys;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;

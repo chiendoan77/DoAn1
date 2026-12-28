@@ -126,6 +126,7 @@ services:
       - --storage.tsdb.path=/prometheus
     volumes:
       - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/backup-rules.yml:/etc/prometheus/backup-rules.yml:ro
       - prometheus-data:/prometheus
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
@@ -492,6 +493,9 @@ services:
       R2_RESTORE_ACCESS_KEY_ID: ${R2_RESTORE_ACCESS_KEY_ID:-}
       R2_RESTORE_SECRET_ACCESS_KEY: ${R2_RESTORE_SECRET_ACCESS_KEY:-}
       R2_BUCKET: ${R2_BUCKET:-}
+      # Names only. Never give the worker the profile service's credentials.
+      PROFILE_IMAGE_PROVIDER_BUCKET: ${PROFILE_IMAGE_PROVIDER_BUCKET:-doan1}
+      PROFILE_IMAGE_CUSTOMER_BUCKET: ${PROFILE_IMAGE_CUSTOMER_BUCKET:-doan1}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_REGION: ${R2_REGION:-auto}
       JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}

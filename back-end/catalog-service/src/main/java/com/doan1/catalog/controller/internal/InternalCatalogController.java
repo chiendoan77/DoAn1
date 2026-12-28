@@ -1,7 +1,7 @@
 package com.doan1.catalog.controller.internal;
 
 import com.doan1.catalog.dto.response.PackageResponse;
-import com.doan1.catalog.service.PackageWorkflowService;
+import com.doan1.catalog.service.PackageQueryService;
 import com.doan1.security.ServiceApiKeyValidator;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,13 +16,12 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/internal/catalog/packages")
 public class InternalCatalogController {
-  private final PackageWorkflowService workflow;
+  private final PackageQueryService queries;
   private final String serviceApiKey;
 
   public InternalCatalogController(
-      PackageWorkflowService workflow,
-      @Value("${service.api-keys.booking:}") String serviceApiKey) {
-    this.workflow = workflow;
+      PackageQueryService queries, @Value("${service.api-keys.booking:}") String serviceApiKey) {
+    this.queries = queries;
     this.serviceApiKey = serviceApiKey;
   }
 
@@ -38,6 +37,6 @@ public class InternalCatalogController {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED, "A valid service API key is required.");
     }
-    return workflow.publicPackage(id);
+    return queries.publicPackage(id);
   }
 }

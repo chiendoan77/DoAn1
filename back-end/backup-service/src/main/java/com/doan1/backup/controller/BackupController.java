@@ -40,8 +40,8 @@ public class BackupController {
   }
 
   @GetMapping("/api/admin/backups/status")
-  public Map<String, Object> status(HttpServletRequest request) {
-    return backups.status();
+  public ResponseEntity<Map<String, Object>> status(HttpServletRequest request) {
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(backups.status());
   }
 
   @GetMapping("/api/admin/backups")
@@ -85,11 +85,26 @@ public class BackupController {
     return ResponseEntity.accepted().body(backups.startFullBackup(actor));
   }
 
+  @PostMapping("/api/admin/backups/binlogs/prepare")
+  public ResponseEntity<Map<String, Object>> prepareBinlogs(
+      HttpServletRequest request, @RequestBody(required = false) PrepareRequest input) {
+    String actor = principals.current(request).accountId().toString();
+    if (input == null || !Boolean.TRUE.equals(input.confirmed()))
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Phải xác nhận chuyển binlog trên MySQL chính.");
+    return ResponseEntity.accepted().body(backups.startPrepareBinlogs(actor));
+  }
+
+  public record PrepareRequest(Boolean confirmed) {}
+
   @PostMapping("/api/admin/backups/drill")
   public ResponseEntity<Map<String, Object>> drill(
       HttpServletRequest request, @RequestBody(required = false) DrillRequest input) {
     String actor = principals.current(request).accountId().toString();
-    String backupId = input == null ? null : input.backupId();
+    if (input == null || !Boolean.TRUE.equals(input.confirmed()))
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Phải xác nhận thay dữ liệu trên mysql-recovery.");
+    String backupId = input.backupId();
     return ResponseEntity.accepted().body(backups.startDrill(actor, backupId));
   }
 
@@ -133,7 +148,7 @@ public class BackupController {
   public record RestoreRequest(
       String backupId, String targetTime, String target, Boolean confirmed) {}
 
-  public record DrillRequest(String backupId) {}
+  public record DrillRequest(String backupId, Boolean confirmed) {}
 
   public record CompareRequest(String schema, java.util.List<String> tables) {}
 }

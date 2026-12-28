@@ -6,16 +6,23 @@ import styles from "./admin-packages-page.module.css";
 import { SiteHeader } from "@/shared/components/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { AdminSearch } from "@/shared/ui/admin-search";
+import type { PackageApproval } from "../model/package-approval";
 import {
   useAdminPackagesViewModel,
   statusLabels,
 } from "../view-model/use-admin-packages";
 
 const actionLabels: Record<string, string> = {
+  CREATED: "Tạo gói",
+  UPDATED: "Cập nhật",
+  EDITED_AFTER_REJECTION: "Chỉnh sửa sau khi bị từ chối",
+  EDITED_AFTER_INACTIVATION: "Chỉnh sửa sau khi ngừng hoạt động",
   SUBMITTED: "Gửi duyệt",
+  RESUBMITTED: "Gửi duyệt lại",
   APPROVED: "Duyệt gói",
   REJECTED: "Từ chối",
-  INACTIVE: "Ngừng hoạt động",
+  DEACTIVATED: "Ngừng hoạt động",
+  DELETED: "Đã xóa khỏi danh sách",
 };
 
 function formatDateTime(value: string) {
@@ -23,6 +30,26 @@ function formatDateTime(value: string) {
     dateStyle: "short",
     timeStyle: "short",
   }).format(new Date(value));
+}
+
+function PackageHistory({ items }: { items: PackageApproval[] }) {
+  if (!items.length) return <p>Chưa có lịch sử cho gói này.</p>;
+  return (
+    <ol className={styles.orderedList} aria-label="Lịch sử gói dịch vụ">
+      {items.map((item) => (
+        <li key={item.id} className={styles.listItem}>
+          <span className={styles.inlineLabelPrimary}>
+            {actionLabels[item.action] ?? "Cập nhật"}
+          </span>{" "}
+          · {formatDateTime(item.createdAt)} · Phiên bản {item.packageVersion}
+          {item.reason ? ` · ${item.reason}` : ""}
+          {item.action === "DELETED" && (
+            <p className="break-all">Tài khoản thực hiện · {item.actorId}</p>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
 }
 
 export function AdminPackagesPage() {
@@ -43,6 +70,7 @@ export function AdminPackagesPage() {
     search,
     setSearch,
     filteredPackages,
+    historyLookupId,
     approve,
     reject,
     deactivate,
@@ -81,6 +109,9 @@ export function AdminPackagesPage() {
             value={search}
             onChange={setSearch}
           />
+          <p className="mt-2 text-sm text-muted">
+            Nhập đủ mã gói để tra lịch sử, kể cả khi gói đã được lưu trữ.
+          </p>
         </div>
         {error && (
           <p role="alert" className={styles.supportingTextSecondary}>
@@ -94,6 +125,23 @@ export function AdminPackagesPage() {
           >
             Đang tải…
           </p>
+        ) : historyLookupId ? (
+          <section
+            className={`mt-5 ${styles.card}`}
+            aria-label="Tra lịch sử theo mã gói"
+          >
+            <p className="mb-3 break-all">Mã gói · {historyLookupId}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void showHistory(historyLookupId)}
+            >
+              Tra lịch sử theo mã
+            </Button>
+            {history[historyLookupId] && (
+              <PackageHistory items={history[historyLookupId]} />
+            )}
+          </section>
         ) : filteredPackages.length === 0 ? (
           <p className={`empty-art ${styles.supportingTextCompact}`}>
             {packages.length
@@ -165,26 +213,13 @@ export function AdminPackagesPage() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => void showHistory(servicePackage)}
+                    onClick={() => void showHistory(servicePackage.id)}
                   >
                     Lịch sử duyệt
                   </Button>
                 </div>
                 {history[servicePackage.id] && (
-                  <ol className={styles.orderedList}>
-                    {history[servicePackage.id].map((item, index) => (
-                      <li
-                        key={item.id ?? `${item.createdAt}-${index}`}
-                        className={styles.listItem}
-                      >
-                        <span className={styles.inlineLabelPrimary}>
-                          {actionLabels[item.action] ?? "Cập nhật"}
-                        </span>{" "}
-                        · {formatDateTime(item.createdAt)}
-                        {item.reason ? ` · ${item.reason}` : ""}
-                      </li>
-                    ))}
-                  </ol>
+                  <PackageHistory items={history[servicePackage.id]} />
                 )}
               </article>
             ))}

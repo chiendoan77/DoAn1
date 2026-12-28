@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProviderPackagesPage } from "@/features/catalog/view/provider-packages-page";
 
 const mocks = vi.hoisted(() => ({
@@ -59,7 +59,6 @@ vi.mock("next/link", () => ({
 vi.mock("@/shared/components/site-header", () => ({
   SiteHeader: () => <header />,
 }));
-vi.mock("@/shared/ui/confirm-dialog", () => ({ ConfirmDialog: () => null }));
 vi.mock("@/shared/ui/toast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
@@ -81,6 +80,64 @@ describe("provider package creation validation", () => {
       if (path === "provider/profile") return providerProfile;
       return {};
     });
+  });
+
+  it.each(["DRAFT", "REJECTED"])("archives %s with the displayed version and clears its editor", async (status) => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    let removed = false;
+    mocks.apiRequest.mockImplementation(async (path: string, options?: RequestInit) => {
+      if (path.startsWith("provider/packages/my?")) {
+        return { content: removed ? [] : [{ ...existingPackage, status }] };
+      }
+      if (options?.method === "DELETE") {
+        removed = true;
+        return;
+      }
+      return base(path);
+    });
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Chỉnh sửa" }));
+    expect(Boolean(screen.queryByRole("button", { name: "Gửi duyệt" }))).toBe(status === "DRAFT");
+    fireEvent.click(screen.getByRole("button", { name: "Lưu trữ" }));
+    const dialog = within(screen.getByRole("dialog"));
+    const confirm = dialog.getByRole("button", { name: "Lưu trữ" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(dialog.getByRole("textbox"), { target: { value: existingPackage.name } });
+    fireEvent.click(confirm);
+    expect(await screen.findByText("Bạn chưa tạo gói dịch vụ nào.")).toBeInTheDocument();
+    expect(mocks.apiRequest).toHaveBeenCalledWith(
+      "provider/packages/package-1?expectedVersion=3", { method: "DELETE" },
+    );
+    expect(screen.getByLabelText("Tên gói")).toHaveValue("");
+  });
+
+  it.each(["APPROVED", "PENDING_APPROVAL", "INACTIVE"])("does not offer deletion for %s", async (status) => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    mocks.apiRequest.mockImplementation(async (path: string) =>
+      path.startsWith("provider/packages/my?") ? { content: [{ ...existingPackage, status }] } : base(path),
+    );
+    await renderPage();
+    await screen.findByRole("heading", { name: existingPackage.name });
+    expect(screen.queryByRole("button", { name: /Lưu trữ|Ngừng hoạt động/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the package visible when the version is stale", async () => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    mocks.apiRequest.mockImplementation(async (path: string, options?: RequestInit) => {
+      if (path.startsWith("provider/packages/my?")) {
+        return { content: [{ ...existingPackage, status: "DRAFT" }] };
+      }
+      if (options?.method === "DELETE") throw new Error("Phiên bản đã thay đổi.");
+      return base(path);
+    });
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Lưu trữ" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByRole("textbox"), { target: { value: existingPackage.name } });
+    fireEvent.click(dialog.getByRole("button", { name: "Lưu trữ" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Phiên bản đã thay đổi.");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: existingPackage.name })).toBeInTheDocument();
   });
 
   it("uses the provider's profile phone as a read-only package value", async () => {

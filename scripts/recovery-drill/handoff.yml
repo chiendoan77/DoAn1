@@ -1,0 +1,30 @@
+# Synthetic test only. No access to any application database or network.
+x-database: &database
+  image: mysql:8.0.46
+  network_mode: none
+  tmpfs:
+    - /var/lib/mysql
+  healthcheck:
+    test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
+
+services:
+  mysql:
+    <<: *database
+    hostname: source-${COMPOSE_PROJECT_NAME}
+    command: ["--server-id=61", "--log-bin=doan1-bin", "--event-scheduler=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TEST_SOURCE_SECRET:?}
+      MYSQL_BACKUP_USERNAME: fixture_backup
+      MYSQL_BACKUP_PASSWORD: ${TEST_BACKUP_SECRET:?}
+    volumes:
+      - ../../docker/mysql/init/001-create-schemas.sql:/docker-entrypoint-initdb.d/001-create-schemas.sql:ro
+      - ../../docker/mysql/init/002-create-backup-user.sh:/docker-entrypoint-initdb.d/002-create-backup-user.sh:ro
+  mysql-recovery:
+    <<: *database
+    hostname: mysql-recovery-${COMPOSE_PROJECT_NAME}
+    command: ["--server-id=62", "--event-scheduler=OFF"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${TEST_TARGET_SECRET:?}

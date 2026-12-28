@@ -4,20 +4,20 @@ import type {
   Backup,
   BackupBinlog,
   BackupStatus,
+  CompareResult,
 } from "@/features/admin/model/backup-types";
-import { useToast } from "@/shared/ui/toast";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   type LogEntry,
   type DrillState,
-  type CompareTable,
   listBackups,
   getBackupStatus,
   listBinlogs,
   getLatestDrill,
   getBackupLogs,
   startBackupJob,
+  prepareBinlogs,
   restoreBackup,
   startDrillJob,
   compareTables,
@@ -25,9 +25,16 @@ import {
 
 export type TabId = "overview" | "backups" | "drill" | "restore" | "compare";
 
+const jobNames = {
+  full_backup: "Full Backup",
+  prepare_binlogs: "Chuẩn bị binlog",
+  restore_recovery: "Khôi phục PITR",
+  drill_restore: "Diễn tập Restore",
+};
+type Job = { id: string; action: keyof typeof jobNames };
+
 export function useAdminBackupsViewModel() {
   const router = useRouter();
-  const toast = useToast();
   const [tab, setTab] = useState<TabId>("overview");
   const [backups, setBackups] = useState<Backup[]>([]);
   const [binlogs, setBinlogs] = useState<BackupBinlog[]>([]);
@@ -42,49 +49,73 @@ export function useAdminBackupsViewModel() {
   const [logConnected, setLogConnected] = useState(true);
   const [drill, setDrill] = useState<DrillState>({ status: "NONE" });
   const [confirmDrill, setConfirmDrill] = useState(false);
+  const [drillBackupId, setDrillBackupId] = useState("");
   const [confirmRestore, setConfirmRestore] = useState(false);
+  const [confirmPrepare, setConfirmPrepare] = useState(false);
+  const [tracked, setTracked] = useState<Job | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState("");
+  const [authorized, setAuthorized] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
   const [restoreBackupId, setRestoreBackupId] = useState("");
   const [restoreTargetTime, setRestoreTargetTime] = useState("");
   const [schema, setSchema] = useState("doan1_identity");
   const [tables, setTables] = useState("");
-  const [compareResult, setCompareResult] = useState<{
-    tables: CompareTable[];
-  } | null>(null);
+  const [compareResult, setCompareResult] = useState<CompareResult | null>(
+    null,
+  );
   const [selectedTable, setSelectedTable] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const account = await getCurrentAccount();
-      if (account.role !== "ADMIN") {
-        router.replace("/login?next=/admin/backups");
-        return;
+  const load = useCallback(
+    async (latest?: BackupStatus) => {
+      setLoading(true);
+      if (latest) setStatus(latest);
+      try {
+        const account = await getCurrentAccount();
+        if (account.role !== "ADMIN") {
+          setAuthorized(false);
+          setIncomplete(false);
+          router.replace("/login?next=/admin/backups");
+          return;
+        }
+        setAuthorized(true);
+        const [backupPage, statusValue, binlogPage, drillValue] =
+          await Promise.allSettled([
+            listBackups(),
+            latest ? Promise.resolve(latest) : getBackupStatus(),
+            listBinlogs(),
+            getLatestDrill(),
+          ]);
+        setStatus(
+          statusValue.status === "fulfilled" ? statusValue.value : null,
+        );
+        setBackups(
+          backupPage.status === "fulfilled" ? backupPage.value.content : [],
+        );
+        setBinlogs(
+          binlogPage.status === "fulfilled" ? binlogPage.value.content : [],
+        );
+        setDrill(
+          drillValue.status === "fulfilled"
+            ? drillValue.value
+            : { status: "NONE" },
+        );
+        setIncomplete(
+          [backupPage, statusValue, binlogPage, drillValue].some(
+            (part) => part.status === "rejected",
+          ),
+        );
+      } catch {
+        setStatus(null);
+        setIncomplete(true);
+      } finally {
+        setLoading(false);
       }
-      const [backupPage, statusValue, binlogPage, drillValue] =
-        await Promise.all([
-          listBackups(),
-          getBackupStatus(),
-          listBinlogs(),
-          getLatestDrill(),
-        ]);
-      setBackups(backupPage.content);
-      setStatus(statusValue);
-      setBinlogs(binlogPage.content);
-      setDrill(drillValue);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Không tải được trạng thái sao lưu.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
+    },
+    [router],
+  );
 
   useEffect(() => {
-    void Promise.resolve().then(load);
+    void Promise.resolve().then(() => load());
   }, [load]);
 
   const pollLogs = useCallback(async () => {
@@ -132,64 +163,143 @@ export function useAdminBackupsViewModel() {
     ),
   );
 
-  async function createBackup() {
+  async function submit(
+    action: Job["action"],
+    send: () => Promise<{ jobId: string; status: string }>,
+  ) {
     setBusy(true);
     setError("");
+    setUnconfirmed("");
     try {
-      await startBackupJob();
-      toast.success("Đã bắt đầu tạo Full Backup.");
-      await load();
+      const job = await send();
+      if (!job?.jobId || job.status !== "RUNNING")
+        throw new Error(
+          "Chưa nhận được mã tác vụ. Hãy kiểm tra trạng thái trước khi thử lại.",
+        );
+      setTracked({ id: job.jobId, action });
+      if (action === "prepare_binlogs") setRestoreTargetTime("");
+      if (action === "drill_restore")
+        setDrill({ jobId: job.jobId, status: "RUNNING" });
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "Không thể tạo Full Backup.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function startRestore() {
-    if (!selectedRestoreBackup || !restoreTimeValid) return;
-    setBusy(true);
-    setError("");
-    try {
-      await restoreBackup(selectedRestoreBackup, restoreTargetTime);
-      setConfirmRestore(false);
-      toast.success("Đã bắt đầu khôi phục PITR vào recovery instance.");
-      await load();
-    } catch (cause) {
-      setConfirmRestore(false);
       setError(
         cause instanceof Error
           ? cause.message
-          : "Không thể bắt đầu khôi phục PITR.",
+          : "Không xác nhận được yêu cầu. Hãy kiểm tra trạng thái trước khi thử lại.",
       );
     } finally {
-      setBusy(false);
-    }
-  }
-
-  async function startDrill() {
-    setBusy(true);
-    setError("");
-    try {
-      await startDrillJob();
-      toast.success("Đã bắt đầu diễn tập restore.");
+      setConfirmRestore(false);
+      setConfirmPrepare(false);
       setConfirmDrill(false);
-      await load();
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Không thể bắt đầu diễn tập restore.",
-      );
-    } finally {
       setBusy(false);
     }
   }
+
+  const createBackup = () => submit("full_backup", startBackupJob);
+  const startPrepare = () => submit("prepare_binlogs", prepareBinlogs);
+  const startDrill = () =>
+    submit("drill_restore", () => startDrillJob(drillBackupId));
+  function startRestore() {
+    if (!selectedRestoreBackup || !restoreTimeValid || !restoreBackupHasBinlog)
+      return;
+    return submit("restore_recovery", () =>
+      restoreBackup(selectedRestoreBackup, restoreTargetTime),
+    );
+  }
+
+  // Follow the accepted job across tabs. Transport errors do not complete it.
+  const observedId = status?.operationId;
+  const observedRunning = status?.operationStatus === "RUNNING";
+  const startedAt = status?.workerStartedAt;
+  const fullId = status?.lastFullBackup?.backupId;
+  const uploadedAt = status?.lastBinlogUploadAt;
+  const disconnected = status === null;
+  useEffect(() => {
+    if (loading || busy) return;
+    if (!authorized) {
+      if (!incomplete) return;
+      const retry = setTimeout(() => void load(), 2000);
+      return () => clearTimeout(retry);
+    }
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const next = await getBackupStatus();
+        if (stopped) return;
+        if (!next) throw new Error();
+        const changed =
+          next.operationId !== observedId ||
+          next.workerStartedAt !== startedAt ||
+          next.lastFullBackup?.backupId !== fullId ||
+          next.lastBinlogUploadAt !== uploadedAt;
+        if (
+          tracked &&
+          (next.operationId !== tracked.id ||
+            next.operationStatus !== "RUNNING")
+        ) {
+          const matching =
+            next.operationId === tracked.id &&
+            (!next.operation || next.operation === tracked.action);
+          if (
+            !matching ||
+            !["SUCCEEDED", "FAILED"].includes(next.operationStatus ?? "")
+          ) {
+            setUnconfirmed(
+              `Chưa xác nhận được kết quả ${jobNames[tracked.action]} · ${tracked.id}. Kiểm tra nhật ký theo mã tác vụ.`,
+            );
+          }
+          setTracked(null);
+          void load(next);
+          return;
+        }
+        if (
+          !tracked &&
+          (incomplete ||
+            disconnected ||
+            changed ||
+            (observedRunning && next.operationStatus !== "RUNNING"))
+        ) {
+          void load(next);
+          return;
+        }
+        setStatus(next);
+        timer = setTimeout(
+          refresh,
+          tracked || next.operationStatus === "RUNNING" ? 2000 : 15000,
+        );
+      } catch {
+        if (stopped) return;
+        setStatus(null);
+        timer = setTimeout(refresh, 2000);
+      }
+    }
+    timer = setTimeout(
+      refresh,
+      tracked ? 500 : observedRunning || disconnected ? 2000 : 15000,
+    );
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [
+    authorized,
+    busy,
+    loading,
+    tracked,
+    observedId,
+    observedRunning,
+    startedAt,
+    fullId,
+    uploadedAt,
+    disconnected,
+    incomplete,
+    load,
+  ]);
 
   async function runCompare() {
     setBusy(true);
+    setCompareResult(null);
+    setSelectedTable("");
     setError("");
     try {
       const result = await compareTables(schema, tables);
@@ -204,27 +314,49 @@ export function useAdminBackupsViewModel() {
     }
   }
 
+  const operationName = tracked
+    ? jobNames[tracked.action]
+    : (jobNames[status?.operation as keyof typeof jobNames] ?? "Tác vụ");
+  const operationMessage =
+    tracked && tracked.id !== status?.operationId
+      ? `Đã tiếp nhận ${operationName} · ${tracked.id}. Đang chờ kết quả.`
+      : !status?.operationId
+        ? ""
+        : status.operationStatus === "RUNNING"
+          ? `${operationName} đang xử lý · ${status.operationId}`
+          : status.operationStatus === "SUCCEEDED"
+            ? `${operationName} đã hoàn tất · ${status.operationId}`
+            : status.operationStatus === "FAILED"
+              ? `${operationName} thất bại · ${status.operationId}`
+              : "";
+
   const selected =
     compareResult?.tables.find((table) => table.name === selectedTable) ?? null;
   const selectedRestoreBackup =
     backups.find((backup) => backup.backupId === restoreBackupId) ?? null;
-  const latestBinlog = binlogs.reduce<BackupBinlog | null>((latest, item) => {
-    if (
-      !latest ||
-      new Date(item.lastModified).getTime() >
-        new Date(latest.lastModified).getTime()
-    ) {
-      return item;
-    }
-    return latest;
-  }, null);
+  // A later verified transaction is required to prove the end of a target second.
+  const lastCommit = new Date(status?.lastVerifiedCommitAt ?? "").getTime();
+  const lastTargetSecond = Math.floor(lastCommit / 1000) * 1000 - 1000;
+  const createdAt = Date.parse(selectedRestoreBackup?.createdAt ?? "");
+  const restoreLimit =
+    lastTargetSecond >= createdAt &&
+    status?.scanConfirmed !== false &&
+    status?.stateAvailable !== false &&
+    !status?.missingBinlogs?.length &&
+    !status?.lastBinlogArchiveError &&
+    (status?.binlogHealth === "IDLE" || status?.binlogHealth === "PENDING")
+      ? new Date(lastTargetSecond).toISOString()
+      : undefined;
   const restoreTime = new Date(restoreTargetTime).getTime();
   const restoreTimeValid =
+    !loading &&
+    !tracked &&
+    !incomplete &&
+    status?.operationStatus !== "RUNNING" &&
     Number.isFinite(restoreTime) &&
     Boolean(selectedRestoreBackup) &&
-    Boolean(latestBinlog) &&
-    restoreTime >= new Date(selectedRestoreBackup?.createdAt ?? "").getTime() &&
-    restoreTime <= new Date(latestBinlog?.lastModified ?? "").getTime();
+    restoreTime >= createdAt &&
+    restoreTime <= new Date(restoreLimit ?? "").getTime();
   const restoreBackupHasBinlog = Boolean(
     selectedRestoreBackup &&
     binlogs.some((item) => item.file === selectedRestoreBackup.binlogStartFile),
@@ -237,7 +369,11 @@ export function useAdminBackupsViewModel() {
     binlogs,
     status,
     loading,
-    busy,
+    busy: busy || Boolean(tracked) || status?.operationStatus === "RUNNING",
+    tracked,
+    incomplete,
+    unconfirmed,
+    operationMessage,
     error,
     search,
     setSearch,
@@ -248,17 +384,29 @@ export function useAdminBackupsViewModel() {
     logConnected,
     drill,
     confirmDrill,
+    drillBackupId,
+    setDrillBackupId,
     setConfirmDrill,
     confirmRestore,
+    confirmPrepare,
+    setConfirmPrepare,
+    startPrepare,
+    preparing: tracked?.action === "prepare_binlogs",
     setConfirmRestore,
     restoreBackupId,
     setRestoreBackupId,
     restoreTargetTime,
     setRestoreTargetTime,
     schema,
-    setSchema,
+    setSchema: (value: string) => {
+      setSchema(value);
+      setCompareResult(null);
+    },
     tables,
-    setTables,
+    setTables: (value: string) => {
+      setTables(value);
+      setCompareResult(null);
+    },
     compareResult,
     selectedTable,
     setSelectedTable,
@@ -270,7 +418,7 @@ export function useAdminBackupsViewModel() {
     runCompare,
     selected,
     selectedRestoreBackup,
-    latestBinlog,
+    restoreLimit,
     restoreTimeValid,
     restoreBackupHasBinlog,
   };

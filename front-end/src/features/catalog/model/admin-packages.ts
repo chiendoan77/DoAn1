@@ -44,8 +44,8 @@ export function deactivatePackageRequest(servicePackage: ServicePackage) {
   );
 }
 
-export function getPackageHistory(servicePackage: ServicePackage) {
+export function getPackageHistory(packageId: string) {
   return apiRequest<PackageApproval[]>(
-    `admin/packages/${servicePackage.id}/history`,
+    `admin/packages/${encodeURIComponent(packageId)}/history`,
   );
 }

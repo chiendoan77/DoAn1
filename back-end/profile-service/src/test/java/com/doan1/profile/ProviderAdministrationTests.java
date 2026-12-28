@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.doan1.profile.entity.ProviderProfile;
 import com.doan1.profile.enums.ProviderStatus;
-import com.doan1.profile.service.ProviderProfileService;
+import com.doan1.profile.service.ProviderRatingService;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,13 +36,15 @@ import org.springframework.http.MediaType;
     })
 @AutoConfigureMockMvc
 class ProviderAdministrationTests extends ProfileServiceTestSupport {
-  @Autowired private ProviderProfileService providerProfiles;
+  @Autowired private ProviderRatingService ratings;
 
   @Test
   void adminCanCreateProviderProfileDirectly() throws Exception {
     UUID accountId = UUID.randomUUID();
-    when(identity.isActive(accountId)).thenReturn(true);
-    when(identity.hasRole(accountId, "PROVIDER")).thenReturn(true);
+    when(identity.fetchStatus(accountId))
+        .thenReturn(
+            new com.doan1.profile.client.IdentityAccountClient.AccountStatusResponse(
+                "ACTIVE", "PROVIDER"));
 
     UUID adminId = UUID.randomUUID();
     String adminToken = "Bearer " + token(adminId, "ADMIN");
@@ -181,7 +183,7 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 java.time.Instant.now()));
     UUID reviewId = UUID.randomUUID();
     for (int attempt = 0; attempt < 2; attempt++) {
-      providerProfiles.addRatingReview(reviewId, profile.getId(), 5);
+      ratings.applyRating(reviewId, profile.getId(), 5, false, java.time.Instant.now());
     }
     ProviderProfile updated = providers.findById(profile.getId()).orElseThrow();
     org.junit.jupiter.api.Assertions.assertEquals(1, updated.getReviewCount());
@@ -204,9 +206,9 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 java.time.Instant.now()));
     UUID first = UUID.randomUUID();
     UUID second = UUID.randomUUID();
-    providerProfiles.addRatingReview(first, profile.getId(), 5);
-    providerProfiles.addRatingReview(second, profile.getId(), 3);
-    providerProfiles.addRatingReview(first, profile.getId(), 1);
+    ratings.applyRating(first, profile.getId(), 5, false, java.time.Instant.now());
+    ratings.applyRating(second, profile.getId(), 3, false, java.time.Instant.now());
+    ratings.applyRating(first, profile.getId(), 1, false, java.time.Instant.now());
     ProviderProfile updated = providers.findById(profile.getId()).orElseThrow();
     org.junit.jupiter.api.Assertions.assertEquals(2, updated.getReviewCount());
     org.junit.jupiter.api.Assertions.assertEquals(2.0, updated.getRating());
@@ -228,13 +230,13 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
                 java.time.Instant.now()));
     UUID first = UUID.randomUUID();
     UUID second = UUID.randomUUID();
-    providerProfiles.addRatingReview(first, profile.getId(), 5);
-    providerProfiles.addRatingReview(second, profile.getId(), 3);
-    providerProfiles.setRatingReviewVisibility(first, profile.getId(), 5, true);
+    ratings.applyRating(first, profile.getId(), 5, false, java.time.Instant.now());
+    ratings.applyRating(second, profile.getId(), 3, false, java.time.Instant.now());
+    ratings.applyRating(first, profile.getId(), 5, true, java.time.Instant.now());
     ProviderProfile hidden = providers.findById(profile.getId()).orElseThrow();
     org.junit.jupiter.api.Assertions.assertEquals(1, hidden.getReviewCount());
     org.junit.jupiter.api.Assertions.assertEquals(3.0, hidden.getRating());
-    providerProfiles.setRatingReviewVisibility(first, profile.getId(), 5, false);
+    ratings.applyRating(first, profile.getId(), 5, false, java.time.Instant.now());
     ProviderProfile restored = providers.findById(profile.getId()).orElseThrow();
     org.junit.jupiter.api.Assertions.assertEquals(2, restored.getReviewCount());
     org.junit.jupiter.api.Assertions.assertEquals(4.0, restored.getRating());

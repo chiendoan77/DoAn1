@@ -1,5 +1,6 @@
 package com.doan1.profile.client;
 
+import com.doan1.profile.port.CategoryDirectory;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,7 +13,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class CatalogCategoryClient {
+public class CatalogCategoryClient implements CategoryDirectory {
   private final RestClient client;
   private final String apiKey;
 
@@ -27,6 +28,7 @@ public class CatalogCategoryClient {
     this.apiKey = apiKey;
   }
 
+  @Override
   public CategoryDetails requireActiveCategory(String categoryId) {
     if (apiKey.length() < 32) {
       throw new ResponseStatusException(
@@ -56,6 +58,4 @@ public class CatalogCategoryClient {
           HttpStatus.SERVICE_UNAVAILABLE, "Không thể xác minh danh mục với Catalog.");
     }
   }
-
-  public record CategoryDetails(String id, String name, boolean active) {}
 }

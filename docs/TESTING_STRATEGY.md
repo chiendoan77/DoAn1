@@ -2,6 +2,8 @@
 
 ## Trạng thái
 
+Ngày 28/12/2026 đã [kiểm thử thủ công Backup](./BACKUP_HANDOVER.md#kiểm-thử-thủ-công-ngày-28122026) bằng giao diện Admin, Gateway, Identity, Mailpit và MySQL cô lập. Đánh dấu `FAIL` khi đã thực hiện nhưng kết quả trái với điều kiện mong đợi. Phân biệt bằng chứng chạy trên kho HTTPS mô phỏng và ca yêu cầu Cloudflare R2 thật.
+
 Kịch bản chi tiết và trạng thái gần nhất nằm trong [TEST_CASES.csv](./TEST_CASES.csv). `PASS` chỉ dành cho testcase được chạy và có test report; `NOT_RUN` nghĩa là chưa có bằng chứng thực thi; `NOT_IMPLEMENTED` dùng cho hành vi chưa có implementation. Không coi cấu hình, route, build hoặc test context-load là bằng chứng E2E.
 
 Ngày 2026-11-29 full Maven reactor đã pass: 36 tests/9 suites trên toàn bộ modules, không failure/error/skip. [TEST_CASES.csv](./TEST_CASES.csv) có 92 test cases: 48 `PASS`, 12 `NOT_RUN`, 4 `NOT_IMPLEMENTED`, 28 `PLANNED`. Frontend lint/typecheck/build pass; Compose config cũng đã pass; full runtime Compose, các luồng browser E2E mới, production MySQL migration rehearsal và Pact suite chưa được xác minh. Xem [CSV testcase](./TEST_CASES.csv) để tra trạng thái từng case và bằng chứng.
@@ -20,9 +22,36 @@ Sau thay đổi Admin logout, `IdentityServiceApplicationTests` chạy qua Maven
 4. **Frontend checks:** lint, TypeScript typecheck, Vitest unit/component tests và production build.
 5. **E2E/runtime:** `npm run test:e2e` dùng mock Gateway/API để kiểm tra UI độc lập. Kịch bản backend thật được tách riêng bằng `npm run test:e2e:full`, chạy với frontend, Gateway, các service, MySQL, RabbitMQ và Mailpit từ Compose; CI chỉ chạy job này khi `workflow_dispatch`.
 
+### Ranh giới backend
+
+`ServiceBoundaryTests` trong `common` dùng trình phân tích cú pháp của JDK để duyệt import và tên lớp có đường dẫn đầy đủ trong 9 module. Chạy riêng bằng `mvn -f back-end/pom.xml -pl common -Dtest=ServiceBoundaryTests test`.
+
+- Chặn phụ thuộc trực tiếp vào mã nguồn của service khác và sử dụng tiện ích JWT dành cho test trong production.
+- Controller không truy cập trực tiếp repository, entity hay HTTP client. Tầng service nghiệp vụ không nhập Spring Web, Servlet, controller hay HTTP client cụ thể. Backup có phạm vi vận hành riêng.
+- Entity, enum và port không phụ thuộc Spring hoặc các lớp service, controller, client, repository. Test này không kiểm tra SQL động, cấu hình runtime hoặc quyền truy cập database.
+
+`NotificationPersistenceTests` kiểm tra lưu thông báo danh mục và thời điểm gửi qua kênh tùy chọn. `ProviderSuspensionTests` kiểm tra sự kiện đánh giá lặp hoặc đảo thứ tự. Hai lớp `*ProjectionMigrationTests` chạy SQL nâng cấp cột trên bảng tối thiểu trong H2 chế độ MySQL.
+
 ## Chạy kiểm thử
 
 Các lệnh và prerequisites nằm trong [Hướng dẫn phát triển](./DEVELOPMENT_GUIDE.md). Backend tests chạy qua Maven reactor với H2; test report được lưu dưới `back-end/<module>/target/surefire-reports/`. Frontend gates là npm lint/typecheck/build. Container build cần Docker Desktop; không dùng `install` thay cho `test` để khẳng định testcase pass.
+
+### Kiểm tra nâng cấp và đối soát rating bằng Docker
+
+Chạy tại thư mục gốc bằng Python 3, JDK 21 trở lên và Docker Engine Linux cục bộ. Đóng gói lại Profile, Review và Notification nếu đã sửa mã nguồn. Bộ test dùng các thư viện trong JAR hiện có.
+
+```powershell
+mvn -f back-end/pom.xml -pl profile-service,review-service,notification-service -am -DskipTests package
+python scripts/test-rating-integration.py 2>&1 | Tee-Object -FilePath target/rating-docker-it.log
+```
+
+Tùy chọn `--check` chỉ kiểm tra SQL trong JAR, biên dịch chương trình kiểm thử và thử JWT tạm. Lượt tích hợp đầy đủ tạo mạng Docker nội bộ có tên ngẫu nhiên, MySQL 8.0.46, RabbitMQ 3.13.7 Management, ba service và một container kiểm thử dùng Java 21. Không đọc `.env`, không công bố cổng, không gắn thư mục hay volume cũ. Nếu máy chưa có image cần thiết thì Docker sẽ tải về.
+
+- Flyway dựng Profile V9 và Notification V2 rồi nạp dữ liệu giả lập. Các service tự nâng lên V10 và V3. Kiểm tra dữ liệu cũ, độ dài cột, trạng thái ẩn, lịch sử Flyway, validate và migrate lần hai.
+- Đối soát 201 đánh giá trên hai trang, dự kiến xử lý 200 và bỏ qua một hồ sơ không tồn tại. Kiểm tra quyền Admin, chạy lặp lại, sửa điểm, ẩn, hiện và phát lại sự kiện cũ.
+- Duyệt và từ chối danh mục qua API Profile. Kiểm tra xác nhận từ RabbitMQ, số thông báo sau khi phát lại và hai hàng đợi lỗi liên quan.
+
+Chỉ công nhận lượt chạy có dòng `PASS Docker rating integration` và mã thoát 0. Script dọn theo ID tài nguyên vừa tạo trong `finally` và kiểm tra phần còn sót. Nếu bị ngắt đột ngột, dùng nhãn `doan1.rating-it` với tên mạng của lượt chạy để xác định đúng tài nguyên.
 
 ### Playwright với backend thật
 

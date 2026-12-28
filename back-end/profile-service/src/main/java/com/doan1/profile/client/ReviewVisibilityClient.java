@@ -1,9 +1,9 @@
 package com.doan1.profile.client;
 
 import com.doan1.api.PageResponse;
+import com.doan1.profile.port.ReviewVisibilitySource;
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
@@ -14,7 +14,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class ReviewVisibilityClient {
+public class ReviewVisibilityClient implements ReviewVisibilitySource {
   private static final ParameterizedTypeReference<PageResponse<ReviewVisibilityItem>> PAGE_TYPE =
       new ParameterizedTypeReference<>() {};
 
@@ -32,6 +32,7 @@ public class ReviewVisibilityClient {
     this.apiKey = apiKey;
   }
 
+  @Override
   public PageResponse<ReviewVisibilityItem> providerVisibility(int page, int size) {
     if (apiKey == null || apiKey.length() < 32) {
       throw new ResponseStatusException(
@@ -61,6 +62,4 @@ public class ReviewVisibilityClient {
           HttpStatus.SERVICE_UNAVAILABLE, "Không thể lấy dữ liệu đánh giá từ Review.");
     }
   }
-
-  public record ReviewVisibilityItem(UUID reviewId, UUID targetId, int rating, boolean hidden) {}
 }

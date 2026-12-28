@@ -160,14 +160,19 @@ export function useProviderPackagesViewModel() {
     setError("");
     try {
       await archivePackageRequest(servicePackage);
-      toast.success("Đã ngừng hoạt động gói.");
+      if (editing?.id === servicePackage.id) resetForm();
+      setPackages((current) =>
+        current.filter((item) => item.id !== servicePackage.id),
+      );
+      toast.success("Đã lưu trữ gói dịch vụ.");
       setArchivePackage(null);
       await load();
     } catch (cause) {
+      setArchivePackage(null);
       setError(
         cause instanceof Error
           ? cause.message
-          : "Không ngừng hoạt động được gói dịch vụ.",
+          : "Không lưu trữ được gói dịch vụ.",
       );
     } finally {
       setArchiving(false);

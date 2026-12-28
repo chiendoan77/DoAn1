@@ -1,4 +1,4 @@
-package com.doan1.profile.service;
+package com.doan1.profile.storage;
 
 import com.doan1.profile.config.ProfileImageProperties;
 import java.io.IOException;

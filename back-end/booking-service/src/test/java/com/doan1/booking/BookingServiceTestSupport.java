@@ -57,7 +57,15 @@ abstract class BookingServiceTestSupport {
   void resetState() {
     bookings.deleteAll();
     outboxEvents.deleteAll();
-    when(catalog.getCategoryName(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+    when(catalog.getCategoryName(anyString()))
+        .thenAnswer(
+            invocation -> {
+              org.junit.jupiter.api.Assertions.assertFalse(
+                  org.springframework.transaction.support.TransactionSynchronizationManager
+                      .isActualTransactionActive(),
+                  "Catalog lookup must precede booking locks");
+              return invocation.getArgument(0);
+            });
   }
 
   protected int createBookingStatus(UUID customerId, UUID packageId, OffsetDateTime scheduledAt) {

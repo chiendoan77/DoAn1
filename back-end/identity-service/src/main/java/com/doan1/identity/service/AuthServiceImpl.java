@@ -1,6 +1,6 @@
 package com.doan1.identity.service;
 
-import com.doan1.api.CodedResponseStatusException;
+import com.doan1.api.BusinessException;
 import com.doan1.api.ErrorCode;
 import com.doan1.identity.dto.request.LoginRequest;
 import com.doan1.identity.dto.request.RegisterRequest;
@@ -15,19 +15,15 @@ import com.doan1.identity.enums.Role;
 import com.doan1.identity.mapper.AccountMapper;
 import com.doan1.identity.repository.AccountRepository;
 import com.doan1.identity.security.JwtTokenService;
-import jakarta.servlet.http.HttpServletRequest;
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -40,8 +36,6 @@ public class AuthServiceImpl implements AuthService {
   private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
   private final JwtTokenService tokens;
   private final RefreshTokenService refreshTokens;
-  private final com.doan1.identity.repository.PasswordResetTokenRepository resetTokens;
-  private final PasswordResetEmailSender resetEmail;
   private final EmailVerificationEmailSender emailVerificationEmail;
   private final LoginAttemptService loginAttempts;
   private final Clock clock;
@@ -50,16 +44,12 @@ public class AuthServiceImpl implements AuthService {
       AccountRepository accounts,
       JwtTokenService tokens,
       RefreshTokenService refreshTokens,
-      com.doan1.identity.repository.PasswordResetTokenRepository resetTokens,
-      PasswordResetEmailSender resetEmail,
       EmailVerificationEmailSender emailVerificationEmail,
       LoginAttemptService loginAttempts,
       Clock clock) {
     this.accounts = accounts;
     this.tokens = tokens;
     this.refreshTokens = refreshTokens;
-    this.resetTokens = resetTokens;
-    this.resetEmail = resetEmail;
     this.emailVerificationEmail = emailVerificationEmail;
     this.loginAttempts = loginAttempts;
     this.clock = clock;
@@ -68,17 +58,17 @@ public class AuthServiceImpl implements AuthService {
   @Override
   @Transactional
   public AccountResponse register(RegisterRequest request) {
-    requirePasswordWithinBcryptLimit(request.password());
+    AccountInputs.requirePasswordWithinBcryptLimit(request.password());
     String email = request.email().trim().toLowerCase(Locale.ROOT);
-    String phone = normalizePhone(request.phoneNumber());
+    String phone = AccountInputs.normalizePhone(request.phoneNumber());
     String username = request.username().trim();
     Role role = parseRegistrationRole(request.role());
 
     if (accounts.existsByEmailIgnoreCase(email)
         || accounts.existsByPhoneNumber(phone)
         || accounts.existsByUsernameIgnoreCase(username)) {
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "Email, số điện thoại hoặc tên đăng nhập đã được sử dụng.");
+      throw new BusinessException(
+          ErrorCode.CONFLICT, "Email, số điện thoại hoặc tên đăng nhập đã được sử dụng.");
     }
 
     Account account =
@@ -101,8 +91,7 @@ public class AuthServiceImpl implements AuthService {
     } catch (RuntimeException exception) {
       org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
           .warn("Registration email verification could not be delivered.");
-      throw new ResponseStatusException(
-          HttpStatus.SERVICE_UNAVAILABLE, "Không thể gửi mã xác thực email. Vui lòng thử lại sau.");
+      throw new VerificationDeliveryException();
     }
     return AccountMapper.toResponse(account);
   }
@@ -171,37 +160,32 @@ public class AuthServiceImpl implements AuthService {
     Account account =
         identifier.contains("@")
             ? accounts.findByEmailIgnoreCase(identifier.toLowerCase(Locale.ROOT)).orElse(null)
-            : accounts.findByPhoneNumber(normalizePhone(identifier)).orElse(null);
+            : accounts.findByPhoneNumber(AccountInputs.normalizePhone(identifier)).orElse(null);
 
     // Luôn trả lỗi giống nhau để chống dò tài khoản; kiểm tra lockout riêng
     if (account == null) {
-      throw new ResponseStatusException(
-          HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
+      throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
     }
 
     if (account.isTemporarilyLocked(clock.instant())) {
-      throw new CodedResponseStatusException(
-          HttpStatus.TOO_MANY_REQUESTS,
-          "Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau.",
-          ErrorCode.ACCOUNT_LOCKED);
+      throw new BusinessException(
+          ErrorCode.ACCOUNT_LOCKED,
+          "Tài khoản tạm thời bị khóa do nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau.");
     }
 
     if (!passwordEncoder.matches(request.password(), account.getPasswordHash())) {
       // Ghi counter trong transaction riêng (bean khác) để không bị rollback cùng lỗi
       loginAttempts.recordFailure(account.getId());
-      throw new ResponseStatusException(
-          HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
+      throw new BusinessException(ErrorCode.UNAUTHORIZED, "Thông tin đăng nhập không chính xác.");
     }
 
     if (!account.isEmailVerified()) {
-      throw new CodedResponseStatusException(
-          HttpStatus.FORBIDDEN,
-          "Email chưa được xác thực. Vui lòng nhập mã 8 số đã gửi.",
-          ErrorCode.EMAIL_NOT_VERIFIED);
+      throw new BusinessException(
+          ErrorCode.EMAIL_NOT_VERIFIED, "Email chưa được xác thực. Vui lòng nhập mã 8 số đã gửi.");
     }
 
     if (account.getStatus() != AccountStatus.ACTIVE) {
-      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản đã bị tạm ngưng.");
+      throw new BusinessException(ErrorCode.FORBIDDEN, "Tài khoản đã bị tạm ngưng.");
     }
 
     // Đăng nhập thành công — reset failed attempts
@@ -221,8 +205,7 @@ public class AuthServiceImpl implements AuthService {
             .findById(rotated.accountId())
             .orElseThrow(
                 () ->
-                    new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Tài khoản không còn tồn tại."));
+                    new BusinessException(ErrorCode.UNAUTHORIZED, "Tài khoản không còn tồn tại."));
     return response(account, rotated);
   }
 
@@ -241,110 +224,17 @@ public class AuthServiceImpl implements AuthService {
 
   @Override
   @Transactional(readOnly = true)
-  public AccountResponse currentAccount(HttpServletRequest request) {
-    UUID accountId = tokens.authenticate(request).accountId();
+  public AccountResponse currentAccount(UUID accountId) {
     Account account =
         accounts
             .findById(accountId)
             .orElseThrow(
                 () ->
-                    new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Tài khoản không còn tồn tại."));
+                    new BusinessException(ErrorCode.UNAUTHORIZED, "Tài khoản không còn tồn tại."));
     if (account.getStatus() != AccountStatus.ACTIVE) {
-      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản đã bị tạm ngưng.");
+      throw new BusinessException(ErrorCode.UNAUTHORIZED, "Tài khoản đã bị tạm ngưng.");
     }
     return AccountMapper.toResponse(account);
-  }
-
-  @Override
-  @Transactional
-  public com.doan1.identity.dto.response.ForgotPasswordResponse forgotPassword(
-      com.doan1.identity.dto.request.ForgotPasswordRequest request) {
-    String identifier = request.identifier().trim();
-    Account account =
-        identifier.contains("@")
-            ? accounts.findByEmailIgnoreCase(identifier.toLowerCase(Locale.ROOT)).orElse(null)
-            : accounts.findByPhoneNumber(normalizePhone(identifier)).orElse(null);
-
-    // Enumeration protection: return identical generic message whether account exists or not
-    String genericMessage =
-        "Nếu tài khoản tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.";
-    if (account == null || account.getStatus() != AccountStatus.ACTIVE || !resetEmail.isEnabled()) {
-      return new com.doan1.identity.dto.response.ForgotPasswordResponse(genericMessage);
-    }
-
-    String rawToken = UUID.randomUUID().toString().replace("-", "");
-    String tokenHash = hashToken(rawToken);
-    Instant now = clock.instant();
-    Instant expiresAt = now.plus(java.time.Duration.ofHours(1));
-
-    resetTokens.save(
-        new com.doan1.identity.entity.PasswordResetToken(
-            account.getId(), tokenHash, expiresAt, now));
-    try {
-      resetEmail.send(account.getEmail(), account.getFullName(), rawToken);
-    } catch (RuntimeException exception) {
-      resetTokens.deleteByTokenHash(tokenHash);
-      org.slf4j.LoggerFactory.getLogger(AuthServiceImpl.class)
-          .warn("Password reset email could not be delivered.");
-    }
-    return new com.doan1.identity.dto.response.ForgotPasswordResponse(genericMessage);
-  }
-
-  @Override
-  @Transactional
-  public void resetPassword(com.doan1.identity.dto.request.ResetPasswordRequest request) {
-    String tokenHash = hashToken(request.token().trim());
-    com.doan1.identity.entity.PasswordResetToken resetToken =
-        resetTokens
-            .findByTokenHash(tokenHash)
-            .orElseThrow(
-                () ->
-                    new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
-
-    if (resetToken.isUsed() || resetToken.getExpiresAt().isBefore(clock.instant())) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "Mã đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
-    }
-
-    requirePasswordWithinBcryptLimit(request.newPassword());
-    Account account =
-        accounts
-            .findById(resetToken.getAccountId())
-            .orElseThrow(
-                () ->
-                    new ResponseStatusException(HttpStatus.NOT_FOUND, "Tài khoản không tồn tại."));
-
-    account.setPasswordHash(passwordEncoder.encode(request.newPassword()));
-    resetToken.setUsed(true);
-    refreshTokens.revokeAndDeleteAllForAccount(account.getId());
-  }
-
-  /** BCrypt chỉ dùng 72 byte đầu; chặn sớm thay vì để mật khẩu bị cắt hoặc lỗi 500. */
-  private static void requirePasswordWithinBcryptLimit(String password) {
-    if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "Mật khẩu không được vượt quá 72 byte.");
-    }
-  }
-
-  private static String hashToken(String rawToken) {
-    try {
-      java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-      byte[] hash = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
-      StringBuilder hexString = new StringBuilder();
-      for (byte b : hash) {
-        String hex = Integer.toHexString(0xff & b);
-        if (hex.length() == 1) hexString.append('0');
-        hexString.append(hex);
-      }
-
-      return hexString.toString();
-    } catch (java.security.NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 algorithm not available", e);
-    }
   }
 
   private static String newEmailVerificationCode() {
@@ -360,7 +250,7 @@ public class AuthServiceImpl implements AuthService {
 
       return role;
     } catch (IllegalArgumentException exception) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vai trò đăng ký không hợp lệ.");
+      throw new BusinessException(ErrorCode.VALIDATION_FAILED, "Vai trò đăng ký không hợp lệ.");
     }
   }
 
@@ -371,9 +261,5 @@ public class AuthServiceImpl implements AuthService {
         refresh.value(),
         refresh.expiresIn(),
         AccountMapper.toResponse(account));
-  }
-
-  private static String normalizePhone(String phoneNumber) {
-    return phoneNumber.replaceAll("[\\s()-]", "");
   }
 }

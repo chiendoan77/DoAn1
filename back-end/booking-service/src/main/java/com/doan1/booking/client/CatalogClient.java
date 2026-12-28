@@ -2,6 +2,7 @@ package com.doan1.booking.client;
 
 import com.doan1.booking.dto.response.CatalogCategoryResponse;
 import com.doan1.booking.dto.response.PackageDetailsResponse;
+import com.doan1.booking.port.BookingCatalog;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
@@ -15,7 +16,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class CatalogClient {
+public class CatalogClient implements BookingCatalog {
   private final RestClient restClient;
   private final String serviceApiKey;
 
@@ -30,6 +31,7 @@ public class CatalogClient {
     this.serviceApiKey = serviceApiKey;
   }
 
+  @Override
   public PackageDetailsResponse getApprovedPackage(UUID packageId) {
     if (serviceApiKey.isBlank()) {
       throw new ResponseStatusException(
@@ -66,6 +68,7 @@ public class CatalogClient {
     }
   }
 
+  @Override
   public String getCategoryName(String categoryId) {
     try {
       CatalogCategoryResponse result =

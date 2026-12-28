@@ -1,6 +1,6 @@
 # Backend
 
-Java 21 / Spring Boot Maven reactor. It contains the API Gateway, shared security modules and six independently configured services: Identity, Profile, Catalog, Booking, Review and Notification.
+Java 21 / Spring Boot Maven reactor. It contains the API Gateway, the operational Backup Service, a shared common module and six business services (Identity, Profile, Catalog, Booking, Review and Notification).
 
 ## Architecture and API
 
@@ -11,6 +11,10 @@ See [service architecture](../docs/architecture/service-architecture.md), the [A
 ## Source layout
 
 Each service has its own `src/main/java` and `src/test/java` trees. Java code is grouped by controller, DTO, entity, repository, security, service, client/configuration and exception responsibilities where applicable.
+
+Booking, Catalog, Profile and Review use interfaces under `port` for calls to other services. HTTP clients implement those interfaces. Business rules report `BusinessException` with an error code. The shared HTTP handler maps that code to a status and problem response. Spring Data and JPA remain in use within each owning module.
+
+`JwtTestKeys` is shared through the test-scoped `common` test JAR. Build dependent services with `-am` from the reactor so the fixture is available.
 
 ## Build, test and run
 

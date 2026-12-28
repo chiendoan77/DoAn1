@@ -1,5 +1,6 @@
 package com.doan1.catalog.client;
 
+import com.doan1.catalog.port.ProviderEligibility;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -13,7 +14,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class ProviderEligibilityClient {
+public class ProviderEligibilityClient implements ProviderEligibility {
   private final RestClient restClient;
   private final String serviceApiKey;
 
@@ -28,6 +29,7 @@ public class ProviderEligibilityClient {
     this.serviceApiKey = serviceApiKey;
   }
 
+  @Override
   public UUID requireEligibleProvider(UUID accountId, String categoryId) {
     if (serviceApiKey.isBlank()) {
       throw unavailable();

@@ -1,0 +1,1 @@
+ALTER TABLE service_packages ADD COLUMN archived_at TIMESTAMP(6) NULL DEFAULT NULL;

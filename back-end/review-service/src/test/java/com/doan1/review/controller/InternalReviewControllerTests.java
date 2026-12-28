@@ -24,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(InternalReviewController.class)
+@org.springframework.context.annotation.Import(com.doan1.review.service.ReviewVisibilityQuery.class)
 class InternalReviewControllerTests {
   private static final String SERVICE_KEY = "profile-review-internal-key-1234567890";
   private static final String PATH = "/internal/reviews/provider-visibility";

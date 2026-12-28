@@ -1,5 +1,7 @@
 package com.doan1.catalog.service;
 
+import com.doan1.api.BusinessException;
+import com.doan1.api.ErrorCode;
 import com.doan1.catalog.dto.request.CategoryActiveRequest;
 import com.doan1.catalog.dto.request.CreateCategoryRequest;
 import com.doan1.catalog.dto.request.UpdateCategoryRequest;
@@ -13,10 +15,8 @@ import com.doan1.catalog.repository.CategoryRepository;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class CategoryService {
@@ -44,8 +44,7 @@ public class CategoryService {
         .findById(id)
         .filter(Category::isActive)
         .map(this::response)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found."));
+        .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Category not found."));
   }
 
   @Transactional(readOnly = true)
@@ -90,8 +89,8 @@ public class CategoryService {
     Category category = findCategory(id);
     String reason = input.reason() == null ? null : input.reason().trim();
     if (!input.active() && (reason == null || reason.isBlank())) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "A reason is required to deactivate a category.");
+      throw new BusinessException(
+          ErrorCode.VALIDATION_FAILED, "A reason is required to deactivate a category.");
     }
     if (category.isActive() != input.active()) {
       category.setActive(input.active(), clock.instant());
@@ -130,8 +129,7 @@ public class CategoryService {
   private Category findCategory(String id) {
     return categories
         .findById(id)
-        .orElseThrow(
-            () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Category not found."));
+        .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Category not found."));
   }
 
   private void record(String categoryId, UUID adminId, String action, String reason) {
@@ -148,7 +146,7 @@ public class CategoryService {
         category.isActive());
   }
 
-  private ResponseStatusException conflict(String message) {
-    return new ResponseStatusException(HttpStatus.CONFLICT, message);
+  private BusinessException conflict(String message) {
+    return new BusinessException(ErrorCode.CONFLICT, message);
   }
 }

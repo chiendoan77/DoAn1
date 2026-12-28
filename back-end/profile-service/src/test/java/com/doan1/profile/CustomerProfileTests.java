@@ -38,8 +38,10 @@ class CustomerProfileTests extends ProfileServiceTestSupport {
   @Test
   void adminCanUploadImageOnlyForActiveAccountWithoutProviderProfile() throws Exception {
     UUID accountId = UUID.randomUUID();
-    when(identity.isActive(accountId)).thenReturn(true);
-    when(identity.hasRole(accountId, "PROVIDER")).thenReturn(true);
+    when(identity.fetchStatus(accountId))
+        .thenReturn(
+            new com.doan1.profile.client.IdentityAccountClient.AccountStatusResponse(
+                "ACTIVE", "PROVIDER"));
     when(imageStorage.uploadProviderImage(eq(accountId), any()))
         .thenReturn("https://images.example.com/providers/profile");
 
@@ -51,6 +53,7 @@ class CustomerProfileTests extends ProfileServiceTestSupport {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.imageUrl", is("https://images.example.com/providers/profile")));
 
+    verify(identity).fetchStatus(accountId);
     verify(imageStorage).uploadProviderImage(eq(accountId), any());
   }
 

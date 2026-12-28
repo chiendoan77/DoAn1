@@ -1,15 +1,15 @@
 package com.doan1.profile.service;
 
+import com.doan1.api.BusinessException;
+import com.doan1.api.ErrorCode;
 import com.doan1.profile.dto.request.CustomerProfileRequest;
 import com.doan1.profile.dto.response.CustomerProfileResponse;
 import com.doan1.profile.entity.CustomerProfile;
 import com.doan1.profile.repository.CustomerProfileRepository;
 import java.time.Clock;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class CustomerProfileService {
@@ -27,9 +27,7 @@ public class CustomerProfileService {
         .findById(accountId)
         .map(CustomerProfileService::customerResponse)
         .orElseThrow(
-            () ->
-                new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Hồ sơ khách hàng chưa được tạo."));
+            () -> new BusinessException(ErrorCode.NOT_FOUND, "Hồ sơ khách hàng chưa được tạo."));
   }
 
   @Transactional

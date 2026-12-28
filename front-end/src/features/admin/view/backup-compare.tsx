@@ -1,7 +1,76 @@
 import type { AdminBackupsViewModel } from "../view-model/use-backups";
+import type { CompareTable, CompareResult } from "../model/backup-types";
 import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
 import styles from "./backups-page.module.css";
+
+const side = {
+  PRIMARY: "primary",
+  RECOVERY: "recovery",
+  BOTH: "cả hai nguồn",
+};
+
+function tableStatus(table: CompareTable) {
+  switch (table.status) {
+    case "MISSING_TABLE":
+      return table.missingIn
+        ? `Thiếu bảng ở ${side[table.missingIn]}`
+        : "Thiếu bảng";
+    case "STRUCTURE_DIFFERENT":
+      return "Khác cấu trúc";
+    case "DIFFERENT":
+      return "Khác dữ liệu";
+    case "SAME":
+      return "Trùng khi đọc";
+    default:
+      return table.skippedReason ?? "Chưa xác minh";
+  }
+}
+
+function Summary({ result }: { result: CompareResult }) {
+  const complete =
+    result.complete &&
+    !result.reason &&
+    !result.missingIn &&
+    (result.consistency === "FROZEN" ||
+      result.consistency === "OBSERVED_STABLE") &&
+    result.unprocessedTables?.length === 0 &&
+    result.tables.length > 0 &&
+    result.tables.length === result.requestedTableCount &&
+    result.comparedTableCount === result.requestedTableCount &&
+    result.tables.every((t) => t.status === "SAME" || t.status === "DIFFERENT");
+
+  return (
+    <section
+      className={styles.warningCard}
+      role={complete ? "status" : "alert"}
+    >
+      <h2>
+        {complete ? "Đã đối chiếu đủ số bảng yêu cầu" : "Kết quả chưa đầy đủ"}
+      </h2>
+      <p>
+        {result.schema} · Đã so sánh {result.comparedTableCount ?? "?"}/
+        {result.requestedTableCount ?? "?"} bảng
+      </p>
+      {result.missingIn && <p>Thiếu schema ở {side[result.missingIn]}.</p>}
+      {result.reason === "TIMEOUT" && <p>Đã hết thời gian 60 giây.</p>}
+      {result.reason === "NO_TABLES" && <p>Không có bảng để so sánh.</p>}
+      {!!result.unprocessedTables?.length && (
+        <p>
+          Chưa đối chiếu được dữ liệu của {result.unprocessedTables.join(", ")}.
+        </p>
+      )}
+      {result.consistency !== "FROZEN" && (
+        <p>
+          {result.consistency === "SOURCE_CHANGED"
+            ? "Nguồn dữ liệu thay đổi trong lúc đọc."
+            : "Chưa xác nhận cả hai nguồn đã khóa ghi."}{" "}
+          Kết quả chỉ để tham khảo.
+        </p>
+      )}
+    </section>
+  );
+}
 
 type Props = {
   model: Pick<
@@ -38,6 +107,7 @@ export function BackupCompare({ model }: Props) {
         <label>
           Schema
           <Select
+            disabled={busy}
             value={schema}
             onChange={(event) => setSchema(event.target.value)}
           >
@@ -52,6 +122,7 @@ export function BackupCompare({ model }: Props) {
         <label>
           Tùy chọn bảng
           <input
+            disabled={busy}
             value={tables}
             onChange={(event) => setTables(event.target.value)}
             placeholder="users, providers"
@@ -63,57 +134,77 @@ export function BackupCompare({ model }: Props) {
       </div>
       {compareResult && (
         <>
-          <table
-            className={styles.dataTable}
-            aria-label="Tóm tắt so sánh dữ liệu"
-          >
-            <thead>
-              <tr>
-                <th scope="col">Bảng</th>
-                <th scope="col">Primary</th>
-                <th scope="col">Recovery</th>
-                <th scope="col">Trạng thái</th>
-              </tr>
-            </thead>
-            <tbody>
-              {compareResult.tables.map((table) => (
-                <tr
-                  key={table.name}
-                  className={
-                    selectedTable === table.name
-                      ? styles.selectedRow
-                      : undefined
-                  }
-                  onClick={() => setSelectedTable(table.name)}
-                >
-                  <td>{table.name}</td>
-                  <td>{table.primaryRows}</td>
-                  <td>{table.recoveryRows}</td>
-                  <td>{table.status}</td>
+          <Summary result={compareResult} />
+          <div className={styles.tableCard}>
+            <table
+              className={styles.dataTable}
+              aria-label="Tóm tắt so sánh dữ liệu"
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Bảng</th>
+                  <th scope="col">Primary</th>
+                  <th scope="col">Recovery</th>
+                  <th scope="col">Trạng thái</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          {selected && (
+              </thead>
+              <tbody>
+                {compareResult.tables.map((table) => (
+                  <tr
+                    key={table.name}
+                    className={
+                      selectedTable === table.name
+                        ? styles.selectedRow
+                        : undefined
+                    }
+                    onClick={() => setSelectedTable(table.name)}
+                  >
+                    <td>
+                      <button
+                        type="button"
+                        aria-pressed={selectedTable === table.name}
+                        onClick={() => setSelectedTable(table.name)}
+                      >
+                        {table.name}
+                      </button>
+                    </td>
+                    <td>{table.primaryRows ?? "—"}</td>
+                    <td>{table.recoveryRows ?? "—"}</td>
+                    <td>{tableStatus(table)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {selected?.status === "DIFFERENT" && compareResult.consistency && (
             <section className={styles.detailCard}>
-              <p>Chỉ đọc. Nội dung hiển thị cho Admin, cột nhạy cảm đã che.</p>
-              <h3>Dòng nghi bị xóa</h3>
-              {selected.missingInPrimary.map((row) => (
-                <p key={row.key}>
-                  {row.key}: {JSON.stringify(row.row)}
+              <h2>{selected.name}</h2>
+              <p>
+                Dữ liệu xem trước đã che thông tin nhạy cảm. Không dùng để nạp
+                lại SQL.
+              </p>
+              <h3>Thiếu ở primary ({selected.missingCount})</h3>
+              {selected.missingInPrimary.map((row, index) => (
+                <p key={index}>
+                  {row.key} · {JSON.stringify(row.row)}
                 </p>
               ))}
-              <h3>Dòng mới ở primary</h3>
-              {selected.addedInPrimary.map((row) => (
-                <p key={row.key}>{row.key}</p>
+              <h3>Chỉ có ở primary ({selected.addedCount})</h3>
+              {selected.addedInPrimary.map((row, index) => (
+                <p key={index}>{row.key}</p>
               ))}
-              <h3>Dòng bị sửa (tên cột)</h3>
-              {selected.changed.map((row) => (
-                <p key={row.key}>
-                  {row.key}: {row.columns.join(", ")}
+              <h3>Dòng có giá trị khác ({selected.changedCount})</h3>
+              {selected.changed.map((row, index) => (
+                <p key={index}>
+                  {row.key} · {row.columns.join(", ")}
                 </p>
               ))}
-              {selected.truncated && <p>Kết quả đã cắt ở giới hạn 50 dòng.</p>}
+              {selected.truncated && (
+                <p>
+                  Chỉ hiển thị tối đa 50 dòng mỗi nhóm. Số đếm bao gồm tất cả
+                  dòng đã đối chiếu.
+                </p>
+              )}
             </section>
           )}
         </>

@@ -141,11 +141,18 @@ export function useAdminPackagesViewModel() {
     }
   }
 
-  async function showHistory(servicePackage: ServicePackage) {
+  const historyLookupId =
+    !loading &&
+    filteredPackages.length === 0 &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(search.trim())
+      ? search.trim().toLowerCase()
+      : null;
+
+  async function showHistory(packageId: string) {
     setError("");
     try {
-      const items = await getPackageHistory(servicePackage);
-      setHistory((current) => ({ ...current, [servicePackage.id]: items }));
+      const items = await getPackageHistory(packageId);
+      setHistory((current) => ({ ...current, [packageId]: items }));
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -172,6 +179,7 @@ export function useAdminPackagesViewModel() {
     search,
     setSearch,
     filteredPackages,
+    historyLookupId,
     approve,
     reject,
     deactivate,

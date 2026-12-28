@@ -68,6 +68,41 @@ export function AdminBackupsPage() {
               {error}
             </p>
           )}
+          {!loading && (!model.status || model.incomplete) && (
+            <p role="alert" className={styles.errorMessage}>
+              {!model.status
+                ? "Mất kết nối với trạng thái sao lưu. Đang thử lại."
+                : "Chưa tải đủ danh sách hoặc kết quả. Đang thử lại."}
+            </p>
+          )}
+          {model.unconfirmed ? (
+            <p role="alert" className={styles.errorMessage}>
+              {model.unconfirmed}
+            </p>
+          ) : (
+            model.operationMessage && (
+              <p role="status" className={styles.operationNotice}>
+                {model.operationMessage}
+                {model.status?.operationDurationMs != null &&
+                  (!model.tracked ||
+                    model.status.operationId === model.tracked.id) && (
+                    <>
+                      {" "}
+                      · {Math.floor(
+                        model.status.operationDurationMs / 1000,
+                      )}{" "}
+                      giây
+                    </>
+                  )}
+              </p>
+            )
+          )}
+          {!model.tracked && model.status?.operationStatus === "FAILED" && (
+            <p role="alert" className={styles.errorMessage}>
+              {model.status.operationError ||
+                "Tác vụ không hoàn tất. Kiểm tra nhật ký trước khi thử lại."}
+            </p>
+          )}
 
           <div className={styles.tabList}>
             <Tabs
@@ -98,9 +133,20 @@ export function AdminBackupsPage() {
         <BackupLog model={model} />
       </section>
       <ConfirmDialog
+        open={model.confirmPrepare}
+        title="Chuyển binlog trên MySQL chính?"
+        description="Worker sẽ kiểm tra và lưu các file đã đóng lên R2, chuyển sang file mới rồi xác minh lại. MySQL có thể dọn log hết hạn khi chuyển file. Chỉ tiếp tục khi MySQL chính đang hoạt động."
+        requireText="BINLOG"
+        confirmLabel="Chuyển và lưu binlog"
+        loading={busy}
+        onCancel={() => model.setConfirmPrepare(false)}
+        onConfirm={() => void model.startPrepare()}
+      />
+      <ConfirmDialog
         open={confirmDrill}
         title="Bắt đầu diễn tập restore?"
-        description="Diễn tập tải Full Backup và nạp vào mysql-recovery. MySQL chính không bị ghi đè."
+        description={`Dữ liệu hiện tại của sáu schema trên mysql-recovery sẽ bị xóa và thay bằng ${model.drillBackupId || "Full Backup mới nhất"}. Hãy hủy nếu đang điều tra. Diễn tập này chưa kiểm thử PITR.`}
+        requireText="DIEN TAP"
         confirmLabel="Bắt đầu diễn tập"
         loading={busy}
         onCancel={() => setConfirmDrill(false)}

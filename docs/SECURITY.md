@@ -29,6 +29,13 @@ Refresh token có rotation/revoke theo token family; access JWT stateless vẫn 
 - Script tạo tài khoản chạy tự động khi MySQL khởi tạo volume mới. Với volume đã có, sau khi thêm biến DB riêng vào `.env`, chạy script một lần bằng `docker compose exec -T mysql bash /docker-entrypoint-initdb.d/003-create-service-users.sh`, rồi khởi động lại các service. Không xóa volume để áp dụng thay đổi này.
 - MySQL, RabbitMQ và các cổng host của stack chỉ bind vào `127.0.0.1`; giao tiếp nội bộ dùng Docker network.
 
+### Kho backup và dữ liệu phục hồi
+
+- Dùng bucket riêng tư dành cho một lịch sử MySQL. Tắt truy cập công khai và không kết nối tên miền hay đường dẫn phân phối ảnh. Tách quyền quản trị bucket, ghi backup, đọc phục hồi và tải ảnh. Giới hạn từng token trong đúng bucket. Xem [quyền token R2](https://developers.cloudflare.com/r2/api/tokens/).
+- Nếu kho ảnh trùng kho backup, worker chặn ghi. Không mở rộng quyền để bỏ qua chặn. Nếu đã từng dùng chung, coi đây là nguy cơ lộ dữ liệu. Báo người phụ trách, hạn chế truy cập công khai theo quy trình sự cố, giữ lại lịch sử truy cập và danh mục object, rà soát phạm vi, thay khóa dùng chung. Giữ đường đọc riêng cho bản sao cũ trong suốt quá trình. Không thử tải dump qua URL công khai.
+- Hạn chế người có quyền đọc biến môi trường, volume, log, báo cáo và trang Admin. Bật mã hóa ổ đĩa lưu dữ liệu tạm và bản lưu bằng chứng theo chính sách triển khai. Gzip và SHA256 không bảo mật nội dung. Không đưa khóa vào tham số lệnh, ảnh chụp, vé hỗ trợ hoặc tệp Git. Tránh in cấu hình Compose đã nội suy.
+- Xem [phạm vi khóa object, thay khóa và dọn dữ liệu tạm](./BACKUP_RECOVERY.md#bảo-vệ-r2-và-dữ-liệu-tạm-giai-đoạn-7).
+
 ### Actuator và metrics
 
 Actuator của API Gateway lắng nghe trên cổng quản lý nội bộ `8089`, không publish ra host; Prometheus scrape metrics qua `api-gateway:8089`. Compose healthcheck cũng dùng cổng này. Gateway không chuyển tiếp route `/actuator/**`; Nginx chỉ chuyển `/api/**` tới Gateway, còn `/actuator/prometheus` không được expose công khai.

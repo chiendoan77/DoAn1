@@ -1,5 +1,12 @@
 # Quyết định và đề xuất kiến trúc
 
+## DEC-033 — Phân tách nghiệp vụ và giao tiếp HTTP trong backend
+
+- **Trạng thái** Đã áp dụng ngày 2026-12-28.
+- **Quyết định** Controller nhận request và xác thực, chuyển xử lý dữ liệu sang service. Các lời gọi liên dịch vụ của luồng nghiệp vụ đi qua interface do bên gọi định nghĩa trong `port`. Client triển khai interface. Nghiệp vụ dùng `BusinessException` và `ErrorCode`, tầng HTTP ánh xạ lỗi sang phản hồi hiện hành.
+- **Phạm vi** Giữ Spring Data, JPA và transaction trong từng module. Gateway và Backup tiếp tục phụ trách giao tiếp và vận hành. Không tạo thêm dịch vụ triển khai hay thay đổi schema sở hữu.
+- **Lý do** Có thể kiểm tra quy tắc nghiệp vụ độc lập với cách trả lỗi HTTP và tách lời gọi mạng khỏi đoạn giữ khóa đặt lịch.
+
 ## DEC-032 — Tổ chức frontend theo MVVM trong từng tính năng
 
 - **Trạng thái** Đã triển khai ngày 2026-12-25.
@@ -22,6 +29,9 @@
 ## DEC-028 — R2 restore key tùy chọn và không có restore ghi đè primary
 
 - **Trạng thái:** Đã triển khai.
+- **Phạm vi 1C ngày 2026-12-27.** PITR độc lập chỉ đọc các object đã có trên R2, không xoay log ở primary. Mốc giờ dùng để tìm điểm dừng theo giao dịch. Chỉ phát lại theo vị trí đã xác minh. Chỉ cấp quyền phát lại và thiết lập biến phiên trong project PITR mới. Không tự hạ điểm dừng hoặc chuyển sang `FULL_ONLY` khi thiếu bằng chứng.
+- **Phạm vi ngày 2026-12-27.** Với `FULL_ONLY` độc lập (1B), chỉ CLI có đường ra R2 và dùng cặp khóa đọc. MySQL mới ở mạng nội bộ riêng. CLI không nhận mật khẩu root, chỉ dùng tài khoản nạp giới hạn và yêu cầu phê duyệt kế hoạch gắn với UUID. Nếu nạp dở, giữ nguyên volume và thử trên project mới. Luồng Admin hiện hữu giữ nguyên.
+- **Phạm vi ngày 2026-12-26.** Quy tắc dùng khóa chính thay thế chỉ áp dụng cho worker và API Admin hiện hữu. Lệnh độc lập `recovery check` (1A) bắt buộc có cặp khóa restore riêng để môi trường phục hồi không cần nhận khóa ghi. Lệnh chỉ kiểm tra cấu hình và đích MySQL mới trên mạng cách ly, chưa kết nối R2. Giữ nguyên DEC-027.
 - **Quyết định:** `R2_RESTORE_*` là cặp tùy chọn; khi thiếu, `backup-service` dùng khóa R2 chính cho thao tác đọc. Compose không bắt buộc cặp khóa này. PITR và diễn tập chỉ dựng dữ liệu trong `mysql-recovery`; restore lên MySQL chính chỉ chạy bằng runbook thủ công sau khi dừng toàn bộ writer.
 - **Lý do:** Duy trì fallback hợp lý cho triển khai nhỏ nhưng tách khóa read-only là lựa chọn bảo mật khuyến nghị; chặn restore ghi đè tự động khỏi API Admin.
 
@@ -87,7 +97,9 @@
 
 ## DEC-010 — Provider packages cần Admin duyệt
 
-- **Trạng thái:** Đã xác nhận và triển khai một phần.
+- **Trạng thái** Đã xác nhận. Ngày 2026-12-28 chốt cách lưu trữ khi xóa gói trong Catalog.
+- **Phạm vi giai đoạn 8** Chủ sở hữu có vai trò PROVIDER và đúng phiên bản được lưu trữ gói `DRAFT` hoặc `REJECTED`. Không xóa vật lý. Giữ nội dung và trạng thái trước khi lưu trữ, ghi `archived_at`, tăng phiên bản và ghi hành động `DELETED` cùng tài khoản thực hiện trong một giao dịch. Không sử dụng `INACTIVE` cho thao tác này.
+- **Quyền truy cập** Gói đã lưu trữ không xuất hiện trong danh sách, tìm kiếm, chi tiết hoặc API lấy gói cho Booking. Chỉ ADMIN được tra lịch sử theo mã gói, kể cả với bản ghi `DELETED` còn lại sau khi xóa cứng ở phiên bản cũ. Không tự dựng lại gói, không sửa lịch hẹn cũ. Quyết định chỉ áp dụng cho gói dịch vụ của Catalog.
 - **Quyết định:** Provider tạo/sửa/archive gói dịch vụ; giá là VND nguyên số, phone theo gói được hiển thị sau duyệt; sửa gói APPROVED đưa về `PENDING_APPROVAL`; xóa là archive. Admin moderation thuộc Catalog.
 - **Ranh giới:** Catalog sở hữu package, category, giá và moderation; Profile sở hữu provider profile. Booking liên kết package và lưu price snapshot theo DEC-015.
 - **Implementation note:** Workflow, API và migration có trong `catalog-service`; xem [Catalog service docs](./services/catalog/README.md) và [development status](./DEVELOPMENT_STATUS.md).
@@ -174,7 +186,7 @@
 
 ## DEC-022 — Backup Service là operational service
 
-- **Trạng thái:** Đã triển khai; full backup/binlog archive đã xác minh runtime (2026-12-09). PITR Java và khôi phục schema về MySQL chính chưa xác minh runtime.
+- **Trạng thái.** Full Backup và lưu binlog đã được kiểm tra ngày 2026-12-09. Ngày 2026-12-27 đã kiểm tra PITR Java độc lập bằng dump và binlog MySQL thật với dữ liệu mẫu qua kho HTTPS mô phỏng S3. Đợt thử này chưa kiểm tra Cloudflare R2 thật, luồng PITR qua Admin hoặc việc khôi phục về MySQL chính.
 - **Quyết định:** Thay Python backup worker bằng Java Spring Boot `backup-service`; giữ nguyên API Admin, định dạng status/audit và tên volume local để chuyển đổi không mất trạng thái. Gateway tiếp tục xác thực JWT/role ADMIN và service cũng xác minh role.
 - **Ranh giới:** Đây là hạ tầng vận hành, không phải domain service và không sở hữu schema nghiệp vụ. Service dùng tài khoản backup chỉ-đọc để dump/archive. PITR luôn dựng ở recovery trước; thao tác khôi phục schema chính riêng, có xác nhận và dùng credential vận hành khác theo DEC-027. Có thể flush binary log trên MySQL chính để đóng file cần archive.
 - **Rollback:** Khôi phục phiên bản triển khai trước đó hoặc build lại service từ Git; giữ nguyên volume `backup-worker-state` và R2 object format. Không xóa database/recovery volumes trong quá trình chuyển đổi.

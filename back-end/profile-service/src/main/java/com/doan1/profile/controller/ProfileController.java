@@ -15,10 +15,12 @@ import com.doan1.profile.dto.response.ProviderResponse;
 import com.doan1.profile.dto.response.RatingReconciliationResponse;
 import com.doan1.profile.enums.ProviderCategoryStatus;
 import com.doan1.profile.service.CustomerProfileService;
-import com.doan1.profile.service.ProfileImageStorage;
+import com.doan1.profile.service.ProviderAdministrationService;
 import com.doan1.profile.service.ProviderCategoryService;
+import com.doan1.profile.service.ProviderDiscoveryService;
 import com.doan1.profile.service.ProviderProfileService;
 import com.doan1.profile.service.RatingReconciliationService;
+import com.doan1.profile.storage.ProfileImageStorage;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRole;
 import com.doan1.security.Roles;
@@ -35,6 +37,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProfileController {
   private final CustomerProfileService customerProfiles;
   private final ProviderProfileService providerProfiles;
+  private final ProviderAdministrationService administration;
+  private final ProviderDiscoveryService discovery;
   private final ProviderCategoryService providerCategories;
   private final JwtPrincipalService principals;
   private final ProfileImageStorage imageStorage;
@@ -43,12 +47,16 @@ public class ProfileController {
   public ProfileController(
       CustomerProfileService customerProfiles,
       ProviderProfileService providerProfiles,
+      ProviderAdministrationService administration,
+      ProviderDiscoveryService discovery,
       ProviderCategoryService providerCategories,
       JwtPrincipalService principals,
       ProfileImageStorage imageStorage,
       RatingReconciliationService ratingReconciliation) {
     this.customerProfiles = customerProfiles;
     this.providerProfiles = providerProfiles;
+    this.administration = administration;
+    this.discovery = discovery;
     this.providerCategories = providerCategories;
     this.principals = principals;
     this.imageStorage = imageStorage;
@@ -81,7 +89,7 @@ public class ProfileController {
   @GetMapping("/services/{categoryId}/providers")
   public List<ProviderResponse> providers(
       @PathVariable String categoryId, @RequestParam(defaultValue = "10") int limit) {
-    return providerProfiles.providers(categoryId, limit);
+    return discovery.providers(categoryId, limit);
   }
 
   @GetMapping("/services/{categoryId}/providers/page")
@@ -89,7 +97,7 @@ public class ProfileController {
       @PathVariable String categoryId,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int limit) {
-    return providerProfiles.providerPage(categoryId, page, limit);
+    return discovery.providerPage(categoryId, page, limit);
   }
 
   @GetMapping("/services/providers/search")
@@ -100,18 +108,18 @@ public class ProfileController {
       @RequestParam(defaultValue = "rating") String sort,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "10") int limit) {
-    return providerProfiles.searchProviders(categoryId, q, minRating, sort, page, limit);
+    return discovery.searchProviders(categoryId, q, minRating, sort, page, limit);
   }
 
   @GetMapping("/services/providers/{providerId}")
   public ProviderResponse provider(@PathVariable UUID providerId) {
-    return providerProfiles.provider(providerId);
+    return discovery.provider(providerId);
   }
 
   @GetMapping("/services/{categoryId}/providers/{providerId}")
   public ProviderResponse providerForCategory(
       @PathVariable String categoryId, @PathVariable UUID providerId) {
-    return providerProfiles.providerForCategory(categoryId, providerId);
+    return discovery.providerForCategory(categoryId, providerId);
   }
 
   @PostMapping("/provider/applications")
@@ -166,7 +174,7 @@ public class ProfileController {
   @GetMapping("/admin/providers/pending")
   @RequiresRole(Roles.ADMIN)
   public List<ProviderResponse> pendingProviders(HttpServletRequest request) {
-    return providerProfiles.pendingProviders();
+    return administration.pendingProviders();
   }
 
   @GetMapping("/admin/providers")
@@ -175,7 +183,7 @@ public class ProfileController {
       HttpServletRequest request,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
-    return providerProfiles.adminProviders(page, size);
+    return administration.adminProviders(page, size);
   }
 
   @GetMapping("/admin/providers/category-requests")
@@ -206,7 +214,7 @@ public class ProfileController {
       @PathVariable UUID providerId,
       @Valid @RequestBody ProviderDecisionRequest decision) {
     var admin = principals.current(request);
-    return providerProfiles.decideProvider(admin.accountId(), providerId, decision);
+    return administration.decideProvider(admin.accountId(), providerId, decision);
   }
 
   @PostMapping("/admin/providers")
@@ -215,7 +223,7 @@ public class ProfileController {
       HttpServletRequest request,
       @Valid @RequestBody com.doan1.profile.dto.request.AdminCreateProviderRequest input) {
     var admin = principals.current(request);
-    return providerProfiles.adminCreateProvider(admin.accountId(), input);
+    return administration.adminCreateProvider(admin.accountId(), input);
   }
 
   @PostMapping(
@@ -226,7 +234,7 @@ public class ProfileController {
       HttpServletRequest request,
       @PathVariable UUID identityAccountId,
       @RequestPart("file") MultipartFile file) {
-    providerProfiles.requireNewAdminProviderImageTarget(identityAccountId);
+    administration.requireNewAdminProviderImageTarget(identityAccountId);
     return new ProfileImageUploadResponse(
         imageStorage.uploadProviderImage(identityAccountId, file));
   }
@@ -244,7 +252,7 @@ public class ProfileController {
       @PathVariable UUID providerId,
       @RequestBody SuspensionRequest input) {
     var admin = principals.current(request);
-    providerProfiles.setSuspended(admin.accountId(), providerId, input.suspended());
+    administration.setSuspended(admin.accountId(), providerId, input.suspended());
   }
 
   public record SuspensionRequest(boolean suspended) {}

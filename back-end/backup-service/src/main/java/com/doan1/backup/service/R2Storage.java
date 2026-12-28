@@ -13,9 +13,13 @@ import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.core.interceptor.Context;
+import software.amazon.awssdk.core.interceptor.ExecutionAttributes;
+import software.amazon.awssdk.core.interceptor.ExecutionInterceptor;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.S3ClientBuilder;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.AbortMultipartUploadRequest;
 import software.amazon.awssdk.services.s3.model.CompleteMultipartUploadRequest;
@@ -40,24 +44,117 @@ public class R2Storage {
   private static final long MULTIPART_THRESHOLD = 64L * 1024 * 1024;
 
   private final BackupProperties.R2 properties;
+  private final boolean imageBucket;
 
-  public R2Storage(BackupProperties backupProperties) {
-    this.properties = backupProperties.r2();
+  // Also applies to the Admin fallback in DEC-028. Cloud-side permissions remain essential.
+  private final ExecutionInterceptor readOnlyGuard =
+      new ExecutionInterceptor() {
+        @Override
+        public void beforeExecution(
+            Context.BeforeExecution context, ExecutionAttributes attributes) {
+          var request = context.request();
+          String target =
+              switch (request) {
+                case ListObjectsV2Request list -> list.bucket();
+                case HeadObjectRequest head -> head.bucket();
+                case GetObjectRequest get -> get.bucket();
+                default -> null;
+              };
+          if (!bucket().equals(target)) {
+            throw new IllegalStateException("R2_ACCESS_DENIED");
+          }
+        }
+      };
+
+  @org.springframework.beans.factory.annotation.Autowired
+  public R2Storage(
+      BackupProperties backupProperties,
+      @org.springframework.beans.factory.annotation.Value("${PROFILE_IMAGE_PROVIDER_BUCKET:doan1}")
+          String providerBucket,
+      @org.springframework.beans.factory.annotation.Value("${PROFILE_IMAGE_CUSTOMER_BUCKET:doan1}")
+          String customerBucket) {
+    this(backupProperties.r2(), List.of(providerBucket, customerBucket));
+    for (String code : warnings())
+      org.slf4j.LoggerFactory.getLogger(R2Storage.class)
+          .warn("Backup R2 configuration warning {}", code);
+  }
+
+  List<String> warnings() {
+    var warnings = new ArrayList<String>();
+    if (imageBucket) warnings.add("R2_IMAGE_BUCKET_CONFLICT");
+    if (blank(properties.restoreAccessKeyId())
+        || blank(properties.restoreSecretAccessKey())
+        || properties.restoreAccessKeyId().equals(properties.accessKeyId())
+        || properties.restoreSecretAccessKey().equals(properties.secretAccessKey())) {
+      warnings.add("R2_RESTORE_KEY_NOT_SEPARATE");
+    }
+    return List.copyOf(warnings);
+  }
+
+  private R2Storage(BackupProperties.R2 properties, List<String> imageBuckets) {
+    this.properties = properties;
+    this.imageBucket =
+        !blank(bucket())
+            && imageBuckets.stream()
+                .anyMatch(name -> bucket().trim().equalsIgnoreCase(name.trim()));
+  }
+
+  void requireBackupBucket() {
+    if (imageBucket) throw new IllegalStateException("R2_IMAGE_BUCKET_CONFLICT");
+  }
+
+  public static R2Storage recoveryReader(
+      String account, String endpoint, String bucket, String region, String access, String secret) {
+    if (blank(access) || blank(secret)) {
+      throw new IllegalArgumentException("Missing read-only R2 credentials.");
+    }
+    return new R2Storage(
+        new BackupProperties.R2(account, "", "", access, secret, bucket, endpoint, region),
+        List.of());
+  }
+
+  String origin() {
+    return blank(properties.endpoint())
+        ? "https://" + properties.accountId() + ".r2.cloudflarestorage.com"
+        : properties.endpoint();
   }
 
   public String bucket() {
     return properties.bucket();
   }
 
+  private static boolean blank(String value) {
+    return value == null || value.isBlank();
+  }
+
+  public static URI checkedEndpoint(String endpoint) {
+    try {
+      URI uri = URI.create(endpoint);
+      if ("https".equalsIgnoreCase(uri.getScheme())
+          && uri.getHost() != null
+          && uri.getUserInfo() == null
+          && uri.getQuery() == null
+          && uri.getFragment() == null
+          && (uri.getPath().isEmpty() || uri.getPath().equals("/"))) return uri;
+    } catch (IllegalArgumentException invalid) {
+      // Never include a potentially sensitive URL in diagnostics.
+    }
+    throw new IllegalArgumentException("Invalid R2_ENDPOINT. Use HTTPS.");
+  }
+
+  S3ClientBuilder clientBuilder() {
+    return S3Client.builder();
+  }
+
   public S3Client openClient(boolean readOnly) {
+    if (!readOnly) requireBackupBucket();
     String accessKey = properties.accessKeyId();
     String secretKey = properties.secretAccessKey();
     if (readOnly) {
-      boolean hasRestoreAccess = !properties.restoreAccessKeyId().isBlank();
-      boolean hasRestoreSecret = !properties.restoreSecretAccessKey().isBlank();
+      boolean hasRestoreAccess = !blank(properties.restoreAccessKeyId());
+      boolean hasRestoreSecret = !blank(properties.restoreSecretAccessKey());
       if (hasRestoreAccess != hasRestoreSecret) {
-        throw new IllegalStateException(
-            "Both read-only R2 credentials must be configured together.");
+        throw new IllegalStateException("R2_CONFIGURATION_INVALID");
       }
       if (hasRestoreAccess) {
         accessKey = properties.restoreAccessKeyId();
@@ -65,19 +162,21 @@ public class R2Storage {
       }
     }
 
-    String endpoint = properties.endpoint();
-    if (endpoint.isBlank() && !properties.accountId().isBlank()) {
-      endpoint = "https://" + properties.accountId() + ".r2.cloudflarestorage.com";
-    }
-    if (accessKey.isBlank()
-        || secretKey.isBlank()
-        || properties.bucket().isBlank()
-        || endpoint.isBlank()) {
-      throw new IllegalStateException("R2 is not fully configured.");
+    if (blank(accessKey)
+        || blank(secretKey)
+        || blank(properties.bucket())
+        || blank(properties.region())
+        || (blank(properties.endpoint())
+            && (blank(properties.accountId())
+                || !properties.accountId().matches("[a-zA-Z0-9-]+")))) {
+      throw new IllegalStateException("R2_CONFIGURATION_INVALID");
     }
 
-    return S3Client.builder()
-        .endpointOverride(URI.create(endpoint))
+    var builder = clientBuilder();
+    if (readOnly)
+      builder.overrideConfiguration(config -> config.addExecutionInterceptor(readOnlyGuard));
+    return builder
+        .endpointOverride(checkedEndpoint(origin()))
         .region(Region.of(properties.region()))
         .credentialsProvider(
             StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
@@ -118,6 +217,7 @@ public class R2Storage {
     if (length <= MULTIPART_THRESHOLD) {
       client.putObject(
           PutObjectRequest.builder()
+              .ifNoneMatch("*")
               .bucket(bucket())
               .key(key)
               .contentLength(length)
@@ -130,9 +230,39 @@ public class R2Storage {
     multipartUpload(client, key, file, length, contentType, metadata);
   }
 
-  public void uploadBytes(S3Client client, String key, byte[] content, String contentType) {
+  void uploadBytes(
+      S3Client client,
+      String key,
+      byte[] content,
+      String contentType,
+      Map<String, String> metadata) {
+    put(client, key, content, contentType, metadata, null);
+  }
+
+  void writeManifest(
+      S3Client client, byte[] content, Map<String, String> metadata, String previousETag) {
+    put(
+        client,
+        "metadata/binlog-manifest.json",
+        content,
+        "application/json",
+        metadata,
+        previousETag);
+  }
+
+  private void put(
+      S3Client client,
+      String key,
+      byte[] content,
+      String contentType,
+      Map<String, String> metadata,
+      String previousETag) {
+    var request = PutObjectRequest.builder();
+    if (previousETag == null) request.ifNoneMatch("*");
+    else request.ifMatch(previousETag);
     client.putObject(
-        PutObjectRequest.builder()
+        request
+            .metadata(metadata)
             .bucket(bucket())
             .key(key)
             .contentLength((long) content.length)
@@ -191,6 +321,7 @@ public class R2Storage {
       }
       client.completeMultipartUpload(
           CompleteMultipartUploadRequest.builder()
+              .ifNoneMatch("*")
               .bucket(bucket())
               .key(key)
               .uploadId(created.uploadId())

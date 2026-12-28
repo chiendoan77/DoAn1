@@ -34,7 +34,7 @@ Booking ghi `BookingCompletedEvent` và `BookingCancelledEvent` vào outbox; Rab
 
 ## Quy tắc nghiệp vụ riêng
 
-- Tạo booking lấy package đã duyệt và snapshot từ Catalog, xác minh provider/category qua Profile; tên category lấy từ Catalog do Catalog sở hữu dữ liệu này.
+- Tạo booking lấy package đã duyệt và snapshot từ Catalog, xác minh provider/category qua Profile; tên category lấy từ Catalog do Catalog sở hữu dữ liệu này. Các lần gọi HTTP hoàn tất trước khi `BookingCreationService.reserve` mở giao dịch. Khóa, kiểm tra trùng, quota, overlap và lưu booking vẫn cùng giao dịch.
 - Chặn slot overlap theo khoảng `[scheduledAt, endAt)`. Tối đa hai booking mở cho cùng customer/category; booking thứ hai thành `PENDING_ADMIN_REVIEW`, lần ba bị chặn.
 - Open statuses là `REQUESTED`, `PENDING_ADMIN_REVIEW`, `ACCEPTED`; pending giữ quota/slot đến khi Admin quyết định hoặc khách hủy. Approve thành `REQUESTED`; reject thành `REJECTED`.
 - Provider chỉ xử lý booking được gán; Review eligibility yêu cầu trạng thái COMPLETED và đúng participant.

@@ -42,15 +42,14 @@ public class BackupExceptionHandler {
 
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<ProblemDetail> invalidRequest(IllegalArgumentException exception) {
-    String detail =
-        exception.getMessage() == null ? "Yêu cầu không hợp lệ." : exception.getMessage();
+    String detail = "Yêu cầu backup không hợp lệ.";
     return ResponseEntity.badRequest()
         .body(ProblemDetails.of(HttpStatus.BAD_REQUEST, detail, ErrorCode.VALIDATION_FAILED));
   }
 
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ProblemDetail> failure(Exception exception) {
-    LOGGER.error("Backup API request failed", exception);
+    LOGGER.error("Backup API request failed");
     return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
         .body(
             ProblemDetails.of(

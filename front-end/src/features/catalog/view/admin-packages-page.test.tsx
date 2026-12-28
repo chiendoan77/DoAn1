@@ -59,6 +59,30 @@ describe("Admin package management", () => {
     });
   });
 
+  it("can inspect deleted package history by ID without exposing a moderation action", async () => {
+    const id = "aabbccdd-1111-4111-8111-aaaaaaaaaaaa";
+    const base = mocks.apiRequest.getMockImplementation()!;
+    mocks.apiRequest.mockImplementation(async (path: string) =>
+      path === `admin/packages/${id}/history`
+        ? [{ id: "history-1", packageId: id, actorId: "provider-account-1", action: "DELETED",
+            adminId: null, packageVersion: 4, createdAt: "2026-01-02T12:00:00Z" }]
+        : base(path),
+    );
+    render(<AdminPackagesPage />);
+    await screen.findByRole("heading", { name: "Gói sửa điện" });
+    const search = screen.getByRole("searchbox");
+    fireEvent.change(search, { target: { value: "../history" } });
+    expect(screen.queryByRole("button", { name: "Tra lịch sử theo mã" })).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: id } });
+    fireEvent.click(screen.getByRole("button", { name: "Tra lịch sử theo mã" }));
+    expect(await screen.findByText("Đã xóa khỏi danh sách")).toBeInTheDocument();
+    expect(screen.getByText(/provider-account-1/)).toBeInTheDocument();
+    expect(screen.getByText(/Phiên bản 4/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Duyệt" })).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(screen.queryByText(/provider-account-1/)).not.toBeInTheDocument();
+  });
+
   it("filters packages by text on the current list", async () => {
     render(<AdminPackagesPage />);
 

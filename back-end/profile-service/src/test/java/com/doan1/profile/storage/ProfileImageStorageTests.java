@@ -1,4 +1,4 @@
-package com.doan1.profile.service;
+package com.doan1.profile.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

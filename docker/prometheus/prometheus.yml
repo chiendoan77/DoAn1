@@ -2,7 +2,14 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+rule_files:
+  - backup-rules.yml
+
 scrape_configs:
+  - job_name: backup-service
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backup-service:8090"]
   - job_name: api-gateway
     metrics_path: /actuator/prometheus
     static_configs:

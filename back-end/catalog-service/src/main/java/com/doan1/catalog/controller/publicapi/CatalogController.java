@@ -4,7 +4,7 @@ import com.doan1.api.PageResponse;
 import com.doan1.catalog.dto.response.CategoryResponse;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.service.CategoryService;
-import com.doan1.catalog.service.PackageWorkflowService;
+import com.doan1.catalog.service.PackageQueryService;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import java.math.BigDecimal;
@@ -21,11 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/catalog")
 @Validated
 public class CatalogController {
-  private final PackageWorkflowService workflow;
+  private final PackageQueryService queries;
   private final CategoryService categories;
 
-  public CatalogController(PackageWorkflowService workflow, CategoryService categories) {
-    this.workflow = workflow;
+  public CatalogController(PackageQueryService queries, CategoryService categories) {
+    this.queries = queries;
     this.categories = categories;
   }
 
@@ -42,13 +42,13 @@ public class CatalogController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "createdAt") String sort,
       @RequestParam(defaultValue = "DESC") String direction) {
-    return workflow.publicPackages(
+    return queries.publicPackages(
         categoryId, providerId, q, minPrice, maxPrice, page, size, sort, direction);
   }
 
   @GetMapping("/packages/{id}")
   public PackageResponse packageById(@PathVariable UUID id) {
-    return workflow.publicPackage(id);
+    return queries.publicPackage(id);
   }
 
   @GetMapping("/categories")

@@ -15,10 +15,12 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "service_packages")
+@SQLRestriction("archived_at IS NULL")
 public class ServicePackage {
   @Id
   @JdbcTypeCode(SqlTypes.VARCHAR)
@@ -73,6 +75,9 @@ public class ServicePackage {
 
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
+
+  @Column(name = "archived_at")
+  private Instant archivedAt;
 
   protected ServicePackage() {}
 
@@ -150,6 +155,11 @@ public class ServicePackage {
 
   public void deactivate(Instant now) {
     this.status = PackageStatus.INACTIVE;
+    this.updatedAt = now;
+  }
+
+  public void archive(Instant now) {
+    this.archivedAt = now;
     this.updatedAt = now;
   }
 

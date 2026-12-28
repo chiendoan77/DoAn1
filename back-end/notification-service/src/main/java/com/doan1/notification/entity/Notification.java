@@ -30,7 +30,7 @@ public class Notification {
   @Column(name = "related_id")
   private UUID relatedId;
 
-  @Column(name = "related_type", length = 16)
+  @Column(name = "related_type", length = 32)
   private String relatedType;
 
   @Column(nullable = false, length = 1000)

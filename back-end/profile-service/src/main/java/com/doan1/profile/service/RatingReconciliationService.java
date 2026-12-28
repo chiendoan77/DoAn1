@@ -1,11 +1,12 @@
 package com.doan1.profile.service;
 
+import com.doan1.api.BusinessException;
+import com.doan1.api.ErrorCode;
 import com.doan1.api.PageResponse;
-import com.doan1.profile.client.ReviewVisibilityClient;
-import com.doan1.profile.client.ReviewVisibilityClient.ReviewVisibilityItem;
 import com.doan1.profile.dto.response.RatingReconciliationResponse;
+import com.doan1.profile.port.ReviewVisibilitySource;
+import com.doan1.profile.port.ReviewVisibilitySource.ReviewVisibilityItem;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 /**
  * One-off catch-up after deploying the visibility and suspension events: 1) re-applies review
@@ -17,12 +18,20 @@ import org.springframework.web.server.ResponseStatusException;
 public class RatingReconciliationService {
   private static final int PAGE_SIZE = 200;
 
-  private final ReviewVisibilityClient reviews;
-  private final ProfileService profiles;
+  private final ReviewVisibilitySource reviews;
+  private final ProviderAdministrationService administration;
+  private final ProviderRatingService ratings;
+  private final java.time.Clock clock;
 
-  public RatingReconciliationService(ReviewVisibilityClient reviews, ProfileService profiles) {
+  public RatingReconciliationService(
+      ReviewVisibilitySource reviews,
+      ProviderAdministrationService administration,
+      ProviderRatingService ratings,
+      java.time.Clock clock) {
+    this.ratings = ratings;
+    this.clock = clock;
     this.reviews = reviews;
-    this.profiles = profiles;
+    this.administration = administration;
   }
 
   // Deliberately not @Transactional: each review is applied in its own transaction, so one
@@ -32,13 +41,15 @@ public class RatingReconciliationService {
     int skipped = 0;
     int page = 0;
     while (true) {
+      var snapshotAt = clock.instant();
       PageResponse<ReviewVisibilityItem> batch = reviews.providerVisibility(page, PAGE_SIZE);
       for (ReviewVisibilityItem item : batch.content()) {
         try {
-          profiles.setRatingReviewVisibility(
-              item.reviewId(), item.targetId(), item.rating(), item.hidden());
+          ratings.applyRating(
+              item.reviewId(), item.targetId(), item.rating(), item.hidden(), snapshotAt);
           processed++;
-        } catch (ResponseStatusException missingProvider) {
+        } catch (BusinessException missingProvider) {
+          if (missingProvider.code() != ErrorCode.NOT_FOUND) throw missingProvider;
           skipped++;
         }
       }
@@ -47,7 +58,7 @@ public class RatingReconciliationService {
       }
       page++;
     }
-    int republished = profiles.republishSuspensionState();
+    int republished = administration.republishSuspensionState();
     return new RatingReconciliationResponse(processed, skipped, republished);
   }
 }
