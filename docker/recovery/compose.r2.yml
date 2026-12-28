@@ -1,4 +1,4 @@
-# Use with docker-compose.recovery.yml on a fresh project, from initial DB creation.
+# Use with compose.yml on a fresh project, from initial DB creation.
 services:
   recovery-db:
     command: ["--event-scheduler=OFF", "--local-infile=OFF"]
@@ -7,7 +7,7 @@ services:
       MYSQL_USER: doan1_import
       MYSQL_PASSWORD: ${DR_MYSQL_IMPORT_PASSWORD:?Set a separate DR_MYSQL_IMPORT_PASSWORD}
     volumes:
-      - ./docker/mysql/recovery/grants.sql:/docker-entrypoint-initdb.d/001-recovery-grants.sql:ro
+      - ../mysql/recovery/grants.sql:/docker-entrypoint-initdb.d/001-recovery-grants.sql:ro
 
   recovery-cli:
     environment:

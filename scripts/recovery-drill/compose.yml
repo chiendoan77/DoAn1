@@ -7,7 +7,7 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: "-Djava.io.tmpdir=/dev/shm -Djavax.net.ssl.trustStore=/drill/trust.p12 -Djavax.net.ssl.trustStorePassword=changeit"
     volumes:
-      - ./scripts/recovery-drill/probe.sh:/drill/probe.sh:ro
+      - ../../scripts/recovery-drill/probe.sh:/drill/probe.sh:ro
       - ${DRILL_TRUST:?}:/drill/trust.p12:ro
 
   fixture:

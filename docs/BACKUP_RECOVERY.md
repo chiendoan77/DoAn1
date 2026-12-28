@@ -72,13 +72,13 @@ Khi để trống `R2_ENDPOINT`, dùng `R2_ACCOUNT_ID` chỉ gồm chữ cái AS
 
 Chọn ngay từ đầu giữa **chỉ kiểm tra đích** (1A), **khôi phục Full Backup** (1B) và **khôi phục đến một giao dịch đã xác minh** (1C). Tạo một project mới với các file Compose tương ứng vì script cấp quyền chỉ chạy khi khởi tạo volume. Khi mất primary, dùng CLI và kho chỉ đọc. Không chạy worker ghi hoặc thao tác chuẩn bị binlog.
 
-Dùng máy sạch, quyền vận hành Docker và bản mã nguồn có `docker-compose.recovery.yml`, `back-end/backup-service/Dockerfile` cùng toàn bộ build context `back-end/`. Chuẩn bị trước các image và cache cần thiết nếu máy bị giới hạn mạng. File Compose này chạy riêng, không ghép với `docker-compose.yml`. Dùng project mới mỗi lần để có mạng và volume mới. Không dùng tên project của hệ thống đang phục vụ.
+Dùng máy sạch, quyền vận hành Docker và bản mã nguồn có `docker/recovery/compose.yml`, target `backup` trong `back-end/Dockerfile` cùng toàn bộ build context `back-end/`. Chuẩn bị trước các image và cache cần thiết nếu máy bị giới hạn mạng. File Compose này chạy riêng, không ghép với `docker-compose.yml`. Dùng project mới mỗi lần để có mạng và volume mới. Không dùng tên project của hệ thống đang phục vụ.
 
 Trong phiên PowerShell riêng tại gốc repo, cấp các biến sau qua kho bí mật hoặc môi trường của tiến trình. Không đưa giá trị bí mật vào lệnh, log hoặc Git.
 
 - `DR_MYSQL_ROOT_PASSWORD` là mật khẩu mới chỉ dùng cho instance này. Chỉ 1A chuyển mật khẩu root cho CLI.
-- Với 1B và 1C, chuẩn bị thêm `DR_MYSQL_IMPORT_PASSWORD` riêng, `docker-compose.recovery.r2.yml` và `docker/mysql/recovery/grants.sql`. CLI dùng `doan1_import` với quyền xem danh sách DB và quyền nạp trong sáu schema. Root chỉ kết nối tại DB. Chỉ CLI có thêm mạng ra ngoài cho R2. Giới hạn đường ra theo endpoint tại hạ tầng nếu cần. MySQL chỉ tham gia mạng nội bộ.
-- Riêng 1C cần thêm `docker-compose.recovery.pitr.yml` và `docker/mysql/recovery/pitr.sql`. Tài khoản nạp trên đích mới có thêm `UPDATE`, `DELETE` trong sáu schema và `REPLICATION_APPLIER`, `SESSION_VARIABLES_ADMIN` để chạy đầu ra của `mysqlbinlog`. Không cấp các quyền này trên primary.
+- Với 1B và 1C, chuẩn bị thêm `DR_MYSQL_IMPORT_PASSWORD` riêng, `docker/recovery/compose.r2.yml` và `docker/mysql/recovery/grants.sql`. CLI dùng `doan1_import` với quyền xem danh sách DB và quyền nạp trong sáu schema. Root chỉ kết nối tại DB. Chỉ CLI có thêm mạng ra ngoài cho R2. Giới hạn đường ra theo endpoint tại hạ tầng nếu cần. MySQL chỉ tham gia mạng nội bộ.
+- Riêng 1C cần thêm `docker/recovery/compose.pitr.yml` và `docker/mysql/recovery/pitr.sql`. Tài khoản nạp trên đích mới có thêm `UPDATE`, `DELETE` trong sáu schema và `REPLICATION_APPLIER`, `SESSION_VARIABLES_ADMIN` để chạy đầu ra của `mysqlbinlog`. Không cấp các quyền này trên primary.
 - `R2_BUCKET` và `R2_ACCOUNT_ID` hoặc `R2_ENDPOINT` HTTPS. Dùng cả `R2_RESTORE_ACCESS_KEY_ID` và `R2_RESTORE_SECRET_ACCESS_KEY` của khóa chỉ đọc riêng (List/Get/Head). Không cấp khóa ghi, mật khẩu primary hay JWT. Khi kiểm thử 1A có thể dùng giá trị mẫu vì CLI không truy cập R2.
 
 **1. Dựng một MySQL mới.** Đặt tên dạng `doan1-dr-<id>`, với ID dài 1–39 ký tự gồm chữ thường, số và dấu gạch ngang, bắt đầu bằng chữ hoặc số. Tắt tự nạp `.env` của dự án. Giữ lại tên project cho toàn bộ lần chạy.
@@ -86,11 +86,11 @@ Trong phiên PowerShell riêng tại gốc repo, cấp các biến sau qua kho b
 ```powershell
 $env:COMPOSE_DISABLE_ENV_FILE = '1'
 $project = 'doan1-dr-' + [guid]::NewGuid().ToString('N')
-$dc = @('compose', '-p', $project, '-f', 'docker-compose.recovery.yml')
+$dc = @('compose', '-p', $project, '-f', 'docker/recovery/compose.yml')
 $mode = Read-Host 'Nhập CHECK, FULL_ONLY hoặc PITR'
 if ($mode -notin @('CHECK','FULL_ONLY','PITR')) { throw 'Chế độ không hợp lệ' }
-if ($mode -ne 'CHECK') { $dc += @('-f', 'docker-compose.recovery.r2.yml') }
-if ($mode -eq 'PITR') { $dc += @('-f', 'docker-compose.recovery.pitr.yml') }
+if ($mode -ne 'CHECK') { $dc += @('-f', 'docker/recovery/compose.r2.yml') }
+if ($mode -eq 'PITR') { $dc += @('-f', 'docker/recovery/compose.pitr.yml') }
 docker @dc --profile check config -q
 if ($LASTEXITCODE -ne 0) { throw 'Cấu hình Compose lỗi' }
 docker @dc build recovery-cli
