@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28 — Chuẩn hóa Docker Compose
+
+- Giữ một Compose ứng dụng ở gốc và chuyển cấu hình CLI khôi phục độc lập vào `docker/recovery/`. Khi chạy lại lệnh cũ, cập nhật đường dẫn theo [hướng dẫn khôi phục](./BACKUP_RECOVERY.md).
+- Dùng chung bước build Maven trong `back-end/Dockerfile`. Backup và CLI chọn target `backup`. CI kiểm tra cấu hình ứng dụng, CHECK, FULL_ONLY và PITR.
+
 ## 2026-12-28 — Sửa thông báo danh mục và điểm đánh giá, tách trách nhiệm backend
 
 - Notification V3 tăng độ dài `related_type`. Kênh tùy chọn chỉ gửi sau khi commit inbox.
@@ -79,7 +84,7 @@
 
 ## 2026-12-26 — Kiểm tra môi trường recovery độc lập (1A)
 
-- Thêm `docker-compose.recovery.yml` và lệnh `recovery check` trong image Backup. Có thể kiểm tra đích mới khi thiếu MySQL chính, JWT và volume cũ.
+- Thêm `docker/recovery/compose.yml` và lệnh `recovery check` trong image Backup. Có thể kiểm tra đích mới khi thiếu MySQL chính, JWT và volume cũ.
 - Kiểm tra cấu hình khóa đọc riêng, UUID, hostname, tài khoản, khóa phiên và schema. Chưa đọc object R2 hay nạp dữ liệu ở chế độ độc lập.
 - Bổ sung [hướng dẫn vận hành](./BACKUP_RECOVERY.md) và kiểm thử hồi quy cho CLI, quyền Admin và lịch worker.
 

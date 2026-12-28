@@ -4,6 +4,18 @@
 
 Docker Compose hiện phục vụ local development, không phải production deployment. Cần Docker Desktop đang chạy; tạo RSA keypair local theo [SECURITY.md](./SECURITY.md) trước khi bật stack. Dùng secret/key riêng cho mỗi môi trường, không commit `.env`.
 
+## Chọn cấu hình Docker
+
+Chạy các lệnh từ thư mục gốc. `docker-compose.yml` là cấu hình duy nhất của ứng dụng. Giữ tên project `doan1` để dùng lại các volume hiện có.
+
+| Nhu cầu | Cách chạy |
+|---|---|
+| Chạy ứng dụng | `docker compose up -d --build` |
+| Bật thêm Mailpit, Nginx hoặc MySQL phục vụ diễn tập qua Admin | Dùng `--profile mail`, `--profile nginx` hoặc `--profile recovery` trước `up`. Có thể kết hợp nhiều profile. |
+| Khôi phục khi mất hệ thống chính | Dùng [quy trình recovery độc lập](./BACKUP_RECOVERY.md) với project mới và các file trong `docker/recovery/`. |
+
+Các dịch vụ Java dùng chung `back-end/Dockerfile`. Target mặc định `service` chạy ứng dụng Java. Target `backup` có thêm công cụ MySQL cho Backup và CLI khôi phục. Frontend dùng `front-end/Dockerfile` để build Next.js.
+
 ## Cấu hình môi trường và secrets
 
 Toàn bộ secret và thông tin xác thực được truyền qua biến môi trường. Tạo `.env` từ `.env.example` ở repository root, thay mọi `change_me_*`, và không commit `.env`:

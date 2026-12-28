@@ -1,6 +1,31 @@
 # Keep doan1_mysql-data and the backup state stable across checkout directories.
 name: doan1
 
+x-backend: &backend
+  restart: unless-stopped
+  mem_limit: 512m
+  networks: [backend]
+
+x-java-env: &java-env
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+  JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
+
+x-rabbit-env: &rabbit-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
+
+x-http-health: &http-health
+  interval: 10s
+  timeout: 5s
+  retries: 20
+  start_period: 60s
+
+x-healthy: &healthy
+  condition: service_healthy
+
 services:
   mysql:
     image: mysql:8.0.46
@@ -38,7 +63,7 @@ services:
       - ./docker/mysql/init/001-create-schemas.sql:/docker-entrypoint-initdb.d/001-create-schemas.sql:ro
       - ./docker/mysql/init/002-create-backup-user.sh:/docker-entrypoint-initdb.d/002-create-backup-user.sh:ro
       - ./docker/mysql/init/003-create-service-users.sh:/docker-entrypoint-initdb.d/003-create-service-users.sh:ro
-    healthcheck:
+    healthcheck: &mysql-health
       test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
       interval: 5s
       timeout: 5s
@@ -68,12 +93,7 @@ services:
       - "127.0.0.1:${RECOVERY_MYSQL_PORT:-3307}:3306"
     volumes:
       - mysql-recovery-data:/var/lib/mysql
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=root", "--silent"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 30s
+    healthcheck: *mysql-health
     networks:
       - backend
 
@@ -152,21 +172,18 @@ services:
       - backend
 
   identity-service:
-    restart: unless-stopped
-    mem_limit: 512m
+    <<: *backend
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: identity-service
     environment:
+      <<: *java-env
       SERVER_PORT: "8081"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       IDENTITY_DB_URL: jdbc:mysql://mysql:3306/doan1_identity?serverTimezone=UTC
       DB_USERNAME: ${IDENTITY_DB_USERNAME:-doan1_identity}
       DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?Cần đặt IDENTITY_DB_PASSWORD trong .env}
       JWT_PRIVATE_KEY_BASE64: ${JWT_PRIVATE_KEY_BASE64:?Cần đặt JWT_PRIVATE_KEY_BASE64 trong .env}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       PROFILE_IDENTITY_API_KEY: ${PROFILE_IDENTITY_API_KEY:?Cần đặt PROFILE_IDENTITY_API_KEY trong .env}
       NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:?Cần đặt NOTIFICATION_IDENTITY_API_KEY trong .env}
       BOOTSTRAP_ADMIN_ENABLED: ${BOOTSTRAP_ADMIN_ENABLED:-false}
@@ -187,32 +204,24 @@ services:
     ports:
       - "127.0.0.1:${IDENTITY_PORT:-8081}:8081"
     depends_on:
-      mysql:
-        condition: service_healthy
+      mysql: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   profile-service:
-    restart: unless-stopped
+    <<: *backend
     mem_limit: 768m
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: profile-service
     environment:
+      <<: [*java-env, *rabbit-env]
       SERVER_PORT: "8085"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       PROFILE_DB_URL: jdbc:mysql://mysql:3306/doan1_profile?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${PROFILE_DB_USERNAME:-doan1_profile}
       DB_PASSWORD: ${PROFILE_DB_PASSWORD:?Cần đặt PROFILE_DB_PASSWORD trong .env}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
       CATALOG_SERVICE_URL: http://catalog-service:8086
       REVIEW_SERVICE_URL: http://review-service:8088
@@ -228,172 +237,107 @@ services:
       PROFILE_IMAGE_PROVIDER_PUBLIC_BASE_URL: ${PROFILE_IMAGE_PROVIDER_PUBLIC_BASE_URL:-https://pub-5b57cb62709248a29f43f36cdf8135ee.r2.dev}
       PROFILE_IMAGE_CUSTOMER_BUCKET: ${PROFILE_IMAGE_CUSTOMER_BUCKET:-doan1}
       PROFILE_IMAGE_CUSTOMER_PUBLIC_BASE_URL: ${PROFILE_IMAGE_CUSTOMER_PUBLIC_BASE_URL:-https://pub-5b57cb62709248a29f43f36cdf8135ee.r2.dev}
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${PROFILE_PORT:-8085}:8085"
     depends_on:
-      mysql:
-        condition: service_healthy
-      identity-service:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      mysql: *healthy
+      identity-service: *healthy
+      rabbitmq: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8085/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   catalog-service:
-    restart: unless-stopped
-    mem_limit: 512m
+    <<: *backend
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: catalog-service
     environment:
+      <<: [*java-env, *rabbit-env]
       SERVER_PORT: "8086"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       CATALOG_DB_URL: jdbc:mysql://mysql:3306/doan1_catalog?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${CATALOG_DB_USERNAME:-doan1_catalog}
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Cần đặt CATALOG_DB_PASSWORD trong .env}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_PROFILE_API_KEY: ${CATALOG_PROFILE_API_KEY:?Cần đặt CATALOG_PROFILE_API_KEY trong .env}
       CATALOG_BOOKING_API_KEY: ${CATALOG_BOOKING_API_KEY:?Cần đặt CATALOG_BOOKING_API_KEY trong .env}
       PROFILE_CATALOG_API_KEY: ${PROFILE_CATALOG_API_KEY:?Cần đặt PROFILE_CATALOG_API_KEY trong .env}
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${CATALOG_PORT:-8086}:8086"
     depends_on:
-      mysql:
-        condition: service_healthy
-      profile-service:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      mysql: *healthy
+      profile-service: *healthy
+      rabbitmq: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8086/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   booking-service:
-    restart: unless-stopped
-    mem_limit: 512m
+    <<: *backend
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: booking-service
     environment:
+      <<: [*java-env, *rabbit-env]
       SERVER_PORT: "8083"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BOOKING_DB_URL: jdbc:mysql://mysql:3306/doan1_booking?serverTimezone=UTC
       DB_USERNAME: ${BOOKING_DB_USERNAME:-doan1_booking}
       DB_PASSWORD: ${BOOKING_DB_PASSWORD:?Cần đặt BOOKING_DB_PASSWORD trong .env}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       BOOKING_PROFILE_API_KEY: ${BOOKING_PROFILE_API_KEY:?Cần đặt BOOKING_PROFILE_API_KEY trong .env}
       BOOKING_CATALOG_API_KEY: ${BOOKING_CATALOG_API_KEY:?Cần đặt BOOKING_CATALOG_API_KEY trong .env}
       REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:?Cần đặt REVIEW_BOOKING_API_KEY trong .env}
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_SERVICE_URL: http://catalog-service:8086
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${BOOKING_PORT:-8083}:8083"
     depends_on:
-      mysql:
-        condition: service_healthy
-      profile-service:
-        condition: service_healthy
-      catalog-service:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      mysql: *healthy
+      profile-service: *healthy
+      catalog-service: *healthy
+      rabbitmq: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8083/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   review-service:
-    restart: unless-stopped
-    mem_limit: 512m
+    <<: *backend
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: review-service
     environment:
+      <<: [*java-env, *rabbit-env]
       SERVER_PORT: "8088"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       REVIEW_DB_URL: jdbc:mysql://mysql:3306/doan1_review?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${REVIEW_DB_USERNAME:-doan1_review}
       DB_PASSWORD: ${REVIEW_DB_PASSWORD:?Cần đặt REVIEW_DB_PASSWORD trong .env}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       REVIEW_BOOKING_API_KEY: ${REVIEW_BOOKING_API_KEY:?Cần đặt REVIEW_BOOKING_API_KEY trong .env}
       PROFILE_REVIEW_API_KEY: ${PROFILE_REVIEW_API_KEY:?Cần đặt PROFILE_REVIEW_API_KEY trong .env}
       BOOKING_SERVICE_URL: http://booking-service:8083
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
     ports:
       - "127.0.0.1:${REVIEW_PORT:-8088}:8088"
     depends_on:
-      mysql:
-        condition: service_healthy
-      booking-service:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      mysql: *healthy
+      booking-service: *healthy
+      rabbitmq: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8088/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   notification-service:
-    restart: unless-stopped
-    mem_limit: 512m
+    <<: *backend
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: notification-service
     environment:
+      <<: [*java-env, *rabbit-env]
       SERVER_PORT: "8087"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       NOTIFICATION_DB_URL: jdbc:mysql://mysql:3306/doan1_notification?createDatabaseIfNotExist=true&serverTimezone=UTC
       DB_USERNAME: ${NOTIFICATION_DB_USERNAME:-doan1_notification}
       DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Cần đặt NOTIFICATION_DB_PASSWORD trong .env}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: "5672"
-      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-doan1}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Cần đặt RABBITMQ_PASSWORD trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
       NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:?Cần đặt NOTIFICATION_IDENTITY_API_KEY trong .env}
       NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
@@ -409,33 +353,22 @@ services:
     ports:
       - "127.0.0.1:${NOTIFICATION_PORT:-8087}:8087"
     depends_on:
-      mysql:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      identity-service:
-        condition: service_healthy
+      mysql: *healthy
+      rabbitmq: *healthy
+      identity-service: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8087/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   api-gateway:
-    restart: unless-stopped
-    mem_limit: 512m
+    <<: *backend
     build:
       context: ./back-end
       args:
         SERVICE_MODULE: api-gateway
     environment:
+      <<: *java-env
       SERVER_PORT: "8080"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
       PROFILE_SERVICE_URL: http://profile-service:8085
       CATALOG_SERVICE_URL: http://catalog-service:8086
@@ -446,39 +379,28 @@ services:
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     depends_on:
-      identity-service:
-        condition: service_healthy
-      profile-service:
-        condition: service_healthy
-      catalog-service:
-        condition: service_healthy
-      booking-service:
-        condition: service_healthy
-      review-service:
-        condition: service_healthy
-      notification-service:
-        condition: service_healthy
-      backup-service:
-        condition: service_healthy
+      identity-service: *healthy
+      profile-service: *healthy
+      catalog-service: *healthy
+      booking-service: *healthy
+      review-service: *healthy
+      notification-service: *healthy
+      backup-service: *healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8089/actuator/health || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
-    networks:
-      - backend
+      <<: *http-health
 
   backup-service:
+    <<: *backend
     build:
       context: ./back-end
-      dockerfile: backup-service/Dockerfile
-    restart: unless-stopped
+      target: backup
+      args:
+        SERVICE_MODULE: backup-service
     mem_limit: 768m
     environment:
+      <<: *java-env
       SERVER_PORT: "8090"
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       BACKUP_STATE_DIR: /var/lib/backup-worker
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
@@ -498,15 +420,13 @@ services:
       PROFILE_IMAGE_CUSTOMER_BUCKET: ${PROFILE_IMAGE_CUSTOMER_BUCKET:-doan1}
       R2_ENDPOINT: ${R2_ENDPOINT:-}
       R2_REGION: ${R2_REGION:-auto}
-      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64:?Cần đặt JWT_PUBLIC_KEY_BASE64 trong .env}
       BACKUP_SCHEDULE_SECONDS: ${BACKUP_SCHEDULE_SECONDS:-86400}
       BACKUP_BINLOG_ARCHIVE_SECONDS: ${BACKUP_BINLOG_ARCHIVE_SECONDS:-60}
     volumes:
       - mysql-data:/var/lib/mysql:ro
       - backup-worker-state:/var/lib/backup-worker
     depends_on:
-      mysql:
-        condition: service_healthy
+      mysql: *healthy
       jaeger:
         condition: service_started
     healthcheck:
@@ -514,8 +434,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 10
-    networks:
-      - backend
 
   frontend:
     restart: unless-stopped
@@ -528,18 +446,14 @@ services:
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
     depends_on:
-      api-gateway:
-        condition: service_healthy
+      api-gateway: *healthy
     healthcheck:
       test:
         - CMD
         - node
         - -e
         - "fetch('http://127.0.0.1:3000/api/health').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 60s
+      <<: *http-health
     networks:
       - backend
 
@@ -556,10 +470,8 @@ services:
       - "127.0.0.1:80:80"
       - "127.0.0.1:443:443"
     depends_on:
-      api-gateway:
-        condition: service_healthy
-      frontend:
-        condition: service_healthy
+      api-gateway: *healthy
+      frontend: *healthy
     networks:
       - backend
 

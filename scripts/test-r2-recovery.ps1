@@ -117,8 +117,8 @@ function New-DrillTarget([string]$Suffix,[string]$Mode) {
     $context.RECOVERY_EXPECTED_UUID=''
     $context.DR_MYSQL_ROOT_PASSWORD=[guid]::NewGuid().ToString('N')
     $context.DR_MYSQL_IMPORT_PASSWORD=[guid]::NewGuid().ToString('N')
-    $script:dc = @('compose','-p',$project,'-f','docker-compose.recovery.yml','-f','docker-compose.recovery.r2.yml')
-    if ($Mode -eq 'PITR') { $script:dc += @('-f','docker-compose.recovery.pitr.yml') }
+    $script:dc = @('compose','-p',$project,'-f','docker/recovery/compose.yml','-f','docker/recovery/compose.r2.yml')
+    if ($Mode -eq 'PITR') { $script:dc += @('-f','docker/recovery/compose.pitr.yml') }
     $script:dc += @('-f','scripts/recovery-drill/compose.yml')
     $old = Invoke-DrillDocker @('volume','ls','--filter',"name=$project",'--format','{{.Name}}')
     Assert-Drill (!$old) 'Refusing an existing project volume'
@@ -469,7 +469,7 @@ foreach ($n in 1..7) { $report.cases["DR-0$n"]='NOT_RUN' }
 Save-Evidence
 try {
     Initialize-DrillBucket
-    $null = Invoke-DrillDocker @('build','-t',$context.DRILL_IMAGE,'-f','back-end/backup-service/Dockerfile','back-end')
+    $null = Invoke-DrillDocker @('build','-t',$context.DRILL_IMAGE,'--target','backup','--build-arg','SERVICE_MODULE=backup-service','back-end')
     $report.cliImage = Invoke-DrillDocker @('image','inspect','--format','{{.Id}}',$context.DRILL_IMAGE)
     New-DrillSource
     $report.mysqlImage = $mysqlImage

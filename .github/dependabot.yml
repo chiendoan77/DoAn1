@@ -25,6 +25,6 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: /back-end/backup-service
+    directory: /docker/recovery
     schedule:
       interval: weekly

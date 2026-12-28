@@ -46,7 +46,7 @@ Mục tiêu là phục hồi sáu schema trên MySQL 8.0.46 trống sau khi máy
 
 ### Chạy lại từ đầu
 
-1. Dùng bản mã nguồn có cả ba file `docker-compose.recovery*.yml` và thư mục `scripts/recovery-drill`. Mở PowerShell 7.3 trở lên tại thư mục gốc. Cần JDK 21 trở lên có `javac` và `keytool`, Docker chạy Linux containers và Compose v2 có `--wait`. Docker phải đọc được thư mục dự án. Lần dựng image đầu có thể cần tải image và phụ thuộc. Dành chỗ cho năm bộ volume MySQL và audit, kể cả khi các container đã dừng.
+1. Dùng bản mã nguồn có cả ba file `docker/recovery/compose*.yml` và thư mục `scripts/recovery-drill`. Mở PowerShell 7.3 trở lên tại thư mục gốc. Cần JDK 21 trở lên có `javac` và `keytool`, Docker chạy Linux containers và Compose v2 có `--wait`. Docker phải đọc được thư mục dự án. Lần dựng image đầu có thể cần tải image và phụ thuộc. Dành chỗ cho năm bộ volume MySQL và audit, kể cả khi các container đã dừng.
 2. Chọn mã người chạy không chứa bí mật. Lệnh dưới tạo nguồn, đóng binlog, dừng và kiểm tra đã mất nguồn, sau đó mới tạo các đích. Mỗi lượt có mã ngẫu nhiên khác nhau. Không cần sao chép `.env` hay dừng MySQL đang dùng.
 
 ```powershell

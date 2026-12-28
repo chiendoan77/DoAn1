@@ -6,12 +6,14 @@ on:
     paths:
       - 'front-end/**'
       - 'docker-compose.yml'
+      - 'docker/recovery/**'
       - '.github/workflows/frontend-and-docker.yml'
   pull_request:
     branches: [main]
     paths:
       - 'front-end/**'
       - 'docker-compose.yml'
+      - 'docker/recovery/**'
       - '.github/workflows/frontend-and-docker.yml'
   workflow_dispatch:
 
@@ -81,10 +83,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare Compose environment
-        run: cp .env.example .env
-      - name: Validate Docker Compose Configuration
-        run: docker compose config -q
+      - name: Validate application and optional profiles
+        run: docker compose --env-file .env.example --profile '*' config -q
+      - name: Validate standalone recovery without application credentials
+        env:
+          COMPOSE_DISABLE_ENV_FILE: '1'
+          DR_MYSQL_ROOT_PASSWORD: config-only-root
+          DR_MYSQL_IMPORT_PASSWORD: config-only-import
+        run: |
+          dr=(docker compose -p doan1-dr-ci --profile check -f docker/recovery/compose.yml)
+          "${dr[@]}" config -q
+          dr+=(-f docker/recovery/compose.r2.yml)
+          "${dr[@]}" config -q
+          "${dr[@]}" -f docker/recovery/compose.pitr.yml config -q
       - name: Build frontend image without pushing
         run: docker build --tag doan1/frontend:ci ./front-end
 
