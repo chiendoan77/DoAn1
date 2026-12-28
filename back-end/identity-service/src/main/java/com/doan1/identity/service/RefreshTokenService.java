@@ -1,5 +1,7 @@
 package com.doan1.identity.service;
 
+import com.doan1.api.BusinessException;
+import com.doan1.api.ErrorCode;
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.entity.RefreshToken;
 import com.doan1.identity.repository.AccountRepository;
@@ -15,10 +17,8 @@ import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class RefreshTokenService {
@@ -111,17 +111,17 @@ public class RefreshTokenService {
     }
   }
 
-  private static ResponseStatusException invalidToken() {
-    return new ResponseStatusException(
-        HttpStatus.UNAUTHORIZED, "Refresh token không hợp lệ hoặc đã hết hạn.");
+  private static BusinessException invalidToken() {
+    return new BusinessException(
+        ErrorCode.UNAUTHORIZED, "Refresh token không hợp lệ hoặc đã hết hạn.");
   }
 
   public record IssuedToken(UUID accountId, String value, long expiresIn) {}
 
-  public static final class TokenReuseException extends ResponseStatusException {
+  public static final class TokenReuseException extends BusinessException {
     public TokenReuseException() {
       super(
-          HttpStatus.UNAUTHORIZED, "Refresh token đã được sử dụng; phiên đăng nhập đã bị thu hồi.");
+          ErrorCode.UNAUTHORIZED, "Refresh token đã được sử dụng; phiên đăng nhập đã bị thu hồi.");
     }
   }
 }

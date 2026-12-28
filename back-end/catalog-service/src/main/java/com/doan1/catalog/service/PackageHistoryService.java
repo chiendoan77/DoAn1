@@ -1,5 +1,7 @@
 package com.doan1.catalog.service;
 
+import com.doan1.api.BusinessException;
+import com.doan1.api.ErrorCode;
 import com.doan1.catalog.dto.response.HistoryResponse;
 import com.doan1.catalog.entity.PackageHistory;
 import com.doan1.catalog.entity.ServicePackage;
@@ -9,10 +11,8 @@ import com.doan1.catalog.repository.ServicePackageRepository;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class PackageHistoryService {
@@ -29,10 +29,13 @@ public class PackageHistoryService {
 
   @Transactional(readOnly = true)
   public List<HistoryResponse> history(UUID packageId) {
-    if (!packages.existsById(packageId)) {
-      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Package not found.");
+    var entries = history.findAllByPackageIdOrderByCreatedAtAsc(packageId);
+    // Archived rows are hidden by Hibernate. Older hard deletes also retain their audit trail.
+    if (entries.stream().noneMatch(item -> item.getAction() == HistoryAction.DELETED)
+        && !packages.existsById(packageId)) {
+      throw new BusinessException(ErrorCode.NOT_FOUND, "Package not found.");
     }
-    return history.findAllByPackageIdOrderByCreatedAtAsc(packageId).stream()
+    return entries.stream()
         .map(
             item ->
                 new HistoryResponse(

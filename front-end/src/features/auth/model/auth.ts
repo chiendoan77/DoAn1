@@ -1,11 +1,14 @@
-import {
-  Account,
+import type { Account } from "@/shared/model/account-types";
+import type {
   CustomerProfile,
   OwnProviderProfile,
-  apiRequest,
   ProfileImageUploadResponse,
-} from "@/lib/api";
-import type { AuthFormData, AuthRole } from "@/features/auth/model/auth-form-types";
+} from "@/shared/model/profile-types";
+import { apiRequest } from "@/lib/api";
+import type {
+  AuthFormData,
+  AuthRole,
+} from "@/features/auth/model/auth-form-types";
 
 export function loginAccount(form: AuthFormData) {
   return apiRequest<{ account: Account }>("auth/login", {
@@ -17,7 +20,10 @@ export function loginAccount(form: AuthFormData) {
   });
 }
 
-export function applyAsProvider(form: AuthFormData, uploadedImage: ProfileImageUploadResponse) {
+export function applyAsProvider(
+  form: AuthFormData,
+  uploadedImage: ProfileImageUploadResponse,
+) {
   return apiRequest<OwnProviderProfile>("provider/applications", {
     method: "POST",
     body: JSON.stringify({

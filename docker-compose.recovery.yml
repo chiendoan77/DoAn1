@@ -1,0 +1,48 @@
+# Standalone project only. Use a fresh -p doan1-dr-<id> for each recovery.
+services:
+  recovery-db:
+    image: mysql:8.0.46
+    hostname: mysql-recovery-${COMPOSE_PROJECT_NAME}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DR_MYSQL_ROOT_PASSWORD:?Set a new DR_MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - recovery-data:/var/lib/mysql
+    networks:
+      isolated:
+        aliases: [mysql-recovery]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  recovery-cli:
+    profiles: [check]
+    build:
+      context: ./back-end
+      dockerfile: backup-service/Dockerfile
+    command: ["recovery", "check"]
+    restart: "no"
+    environment:
+      BACKUP_RECOVERY_ONLY: "true"
+      RECOVERY_PROJECT: ${COMPOSE_PROJECT_NAME}
+      RECOVERY_MYSQL_ROOT_PASSWORD: ${DR_MYSQL_ROOT_PASSWORD:?Set a new DR_MYSQL_ROOT_PASSWORD}
+      RECOVERY_EXPECTED_UUID: ${RECOVERY_EXPECTED_UUID:-}
+      R2_RESTORE_ACCESS_KEY_ID: ${R2_RESTORE_ACCESS_KEY_ID:-}
+      R2_RESTORE_SECRET_ACCESS_KEY: ${R2_RESTORE_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ENDPOINT: ${R2_ENDPOINT:-}
+    depends_on:
+      recovery-db:
+        condition: service_healthy
+    networks: [isolated]
+
+networks:
+  isolated:
+    internal: true
+
+volumes:
+  recovery-data:

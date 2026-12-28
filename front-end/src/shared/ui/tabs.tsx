@@ -9,7 +9,11 @@ type Props = {
 
 export function Tabs({ tabs, value, onChange, label }: Props) {
   return (
-    <div role="tablist" aria-label={label} className="flex gap-2 overflow-x-auto border-b border-border">
+    <div
+      role="tablist"
+      aria-label={label}
+      className="flex gap-2 overflow-x-auto border-b border-border"
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}

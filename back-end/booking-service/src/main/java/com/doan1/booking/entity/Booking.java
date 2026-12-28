@@ -114,7 +114,7 @@ public class Booking {
     this.packagePrice = packagePrice;
     this.packageDurationMinutes = packageDurationMinutes;
     this.scheduledAt = scheduledAt;
-    this.endAt = scheduledAt.plusMinutes(packageDurationMinutes > 0 ? packageDurationMinutes : 60);
+    this.endAt = endTime(scheduledAt, packageDurationMinutes);
     this.address = address;
     this.description = description;
     this.status = BookingStatus.REQUESTED;
@@ -171,6 +171,10 @@ public class Booking {
 
   public OffsetDateTime getScheduledAt() {
     return scheduledAt;
+  }
+
+  public static OffsetDateTime endTime(OffsetDateTime start, int durationMinutes) {
+    return start.plusMinutes(durationMinutes > 0 ? durationMinutes : 60);
   }
 
   public OffsetDateTime getEndAt() {

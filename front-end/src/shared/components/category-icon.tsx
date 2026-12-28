@@ -37,6 +37,8 @@ export function CategoryIcon({
   icon,
   ...props
 }: ComponentProps<typeof LayoutGrid> & { icon?: string }) {
-  const Icon = categoryIconOptions.find((option) => option.value === icon)?.Icon ?? BriefcaseBusiness;
+  const Icon =
+    categoryIconOptions.find((option) => option.value === icon)?.Icon ??
+    BriefcaseBusiness;
   return <Icon {...props} />;
 }

@@ -1,4 +1,8 @@
-import { apiRequest, uploadProfileImage, type CustomerProfile, type OwnProviderProfile } from "@/lib/api";
+import { apiRequest, uploadProfileImage } from "@/lib/api";
+import type {
+  CustomerProfile,
+  OwnProviderProfile,
+} from "@/shared/model/profile-types";
 
 export function getCustomerProfile() {
   return apiRequest<CustomerProfile>("customer/profile");

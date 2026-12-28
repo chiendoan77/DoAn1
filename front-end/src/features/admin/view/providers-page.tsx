@@ -31,12 +31,17 @@ export function AdminProvidersPage() {
       >
         <header>
           <p className="text-sm font-bold text-brand-600">Quản trị</p>
-          <h1 className="mt-2 text-3xl font-bold text-text">Quản lý nhà cung cấp</h1>
+          <h1 className="mt-2 text-3xl font-bold text-text">
+            Quản lý nhà cung cấp
+          </h1>
           <p className="mt-2 text-sm text-muted">
             Duyệt hồ sơ đăng ký, quản lý trạng thái và tạo hồ sơ theo yêu cầu.
           </p>
           {admin.error && (
-            <p role="alert" className="mt-5 rounded-md bg-danger-bg p-4 text-sm text-danger">
+            <p
+              role="alert"
+              className="mt-5 rounded-md bg-danger-bg p-4 text-sm text-danger"
+            >
               {admin.error}
             </p>
           )}
@@ -89,7 +94,9 @@ export function AdminProvidersPage() {
             setPage={admin.setPage}
             onCreated={admin.handleCreated}
             onUnauthorized={admin.redirectToLogin}
-            onForbidden={() => admin.setError("Bạn không có quyền tạo hồ sơ nhà cung cấp.")}
+            onForbidden={() =>
+              admin.setError("Bạn không có quyền tạo hồ sơ nhà cung cấp.")
+            }
             onApprove={admin.setApproveProvider}
             onReject={admin.setRejectProvider}
             onSuspend={admin.setSuspensionTarget}

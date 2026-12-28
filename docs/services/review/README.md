@@ -29,7 +29,7 @@ Không có foreign key xuyên service. Profile sở hữu rating projection; Rev
 
 ## Sự kiện
 
-Review gọi Booking eligibility API trước khi ghi. Review và `ReviewSubmittedEvent` outbox row được commit atomically; publisher gửi qua RabbitMQ sau broker confirmation. Profile tiêu thụ event idempotently theo review ID để cập nhật rating projection.
+Review gọi Booking eligibility API trước khi mở giao dịch ghi. Trường `occurredAt` của `ReviewSubmitted` là thời điểm tạo khi gửi lần đầu và thời điểm sửa khi cập nhật. Review và `ReviewSubmittedEvent` outbox row được commit atomically; publisher gửi qua RabbitMQ sau broker confirmation. Profile tiêu thụ event idempotently theo review ID để cập nhật rating projection.
 
 ## Quy tắc nghiệp vụ riêng
 

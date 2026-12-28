@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.doan1.api.BusinessException;
 import com.doan1.identity.entity.Account;
 import com.doan1.identity.entity.RefreshToken;
 import com.doan1.identity.enums.Role;
@@ -25,8 +26,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 class RefreshTokenServiceTests {
   private RefreshTokenRepository refreshTokens;
@@ -99,10 +98,10 @@ class RefreshTokenServiceTests {
             UUID.randomUUID(), UUID.randomUUID(), hash(rawToken), now.minusSeconds(1), now);
     when(refreshTokens.findByTokenHashForUpdate(hash(rawToken))).thenReturn(Optional.of(token));
 
-    ResponseStatusException exception =
-        assertThrows(ResponseStatusException.class, () -> service.rotate(rawToken));
+    BusinessException exception =
+        assertThrows(BusinessException.class, () -> service.rotate(rawToken));
 
-    assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
+    assertEquals(com.doan1.api.ErrorCode.UNAUTHORIZED, exception.code());
     assertTrue(token.isRevoked());
   }
 

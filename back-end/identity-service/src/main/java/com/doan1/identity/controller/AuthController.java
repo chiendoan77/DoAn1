@@ -8,7 +8,9 @@ import com.doan1.identity.dto.request.VerifyEmailRequest;
 import com.doan1.identity.dto.response.AccountResponse;
 import com.doan1.identity.dto.response.EmailVerificationResponse;
 import com.doan1.identity.dto.response.LoginResponse;
+import com.doan1.identity.security.JwtTokenService;
 import com.doan1.identity.service.AuthService;
+import com.doan1.identity.service.PasswordRecoveryService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,7 +26,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class AuthController {
   private final AuthService auth;
 
-  public AuthController(AuthService auth) {
+  private final PasswordRecoveryService recovery;
+  private final JwtTokenService tokens;
+
+  public AuthController(
+      AuthService auth, PasswordRecoveryService recovery, JwtTokenService tokens) {
+    this.tokens = tokens;
+    this.recovery = recovery;
     this.auth = auth;
   }
 
@@ -66,17 +74,17 @@ public class AuthController {
   @PostMapping("/auth/forgot-password")
   public com.doan1.identity.dto.response.ForgotPasswordResponse forgotPassword(
       @Valid @RequestBody com.doan1.identity.dto.request.ForgotPasswordRequest request) {
-    return auth.forgotPassword(request);
+    return recovery.forgotPassword(request);
   }
 
   @PostMapping("/auth/reset-password")
   public void resetPassword(
       @Valid @RequestBody com.doan1.identity.dto.request.ResetPasswordRequest request) {
-    auth.resetPassword(request);
+    recovery.resetPassword(request);
   }
 
   @GetMapping("/me")
   public AccountResponse currentAccount(HttpServletRequest request) {
-    return auth.currentAccount(request);
+    return auth.currentAccount(tokens.authenticate(request).accountId());
   }
 }

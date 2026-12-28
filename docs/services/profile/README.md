@@ -25,7 +25,7 @@ Profile sở hữu schema `doan1_profile`, Flyway và `ddl-auto: validate`.
 |---|---|
 | `provider_profiles`, `provider_profile_categories` | Hồ sơ, trạng thái duyệt/suspension và moderation từng category. |
 | `customer_profiles` | Tên hiển thị, phone, địa chỉ mặc định và avatar URL tùy chọn. |
-| `provider_rating_reviews` | Review IDs/rating dùng làm projection idempotent. |
+| `provider_rating_reviews` | Flyway V10 bổ sung `hidden` và `last_event_at` để giữ trạng thái theo review ID kể cả khi ẩn. |
 | `profile_outbox_events` | Quyết định provider/category để phát notification. |
 | `admin_audit_logs` | Audit thao tác Admin trên provider/category. |
 
@@ -35,6 +35,8 @@ ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key h
 
 - Tiêu thụ `ReviewSubmitted` để cập nhật rating projection idempotent theo review ID.
 - Tiêu thụ `ReviewVisibilityChanged` (queue `profile.review-visibility`): review bị ẩn thì bỏ khỏi trung bình rating, hiện lại thì cộng lại.
+- Hai queue dùng chung mốc `occurredAt` của Review, so sánh tới micro giây. Bỏ qua sự kiện cũ hoặc trùng. Nếu trùng thời điểm thì ưu tiên ẩn. Khi đối soát, dùng thời điểm bắt đầu đọc từng trang làm mốc vì API chỉ trả trạng thái hiện tại.
+- Khi nâng cấp, các dòng cũ mặc định đang hiện và chưa có mốc sự kiện. Sau khi cập nhật Review và Profile, chạy đối soát qua `POST /api/admin/providers/reconciliation` để bổ sung các review đã ẩn trước V10. Cần đồng bộ đồng hồ giữa các dịch vụ.
 - Phát `ProviderDecisionEvent` qua transactional outbox cho quyết định hồ sơ/category; Notification tiêu thụ event.
 - Phát `ProviderSuspensionChanged` (routing key `profile.provider.suspension`) khi Admin khóa hoặc mở khóa provider; Catalog tiêu thụ để ẩn package công khai.
 

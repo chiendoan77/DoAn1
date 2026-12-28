@@ -2,6 +2,7 @@ package com.doan1.booking;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -88,12 +89,25 @@ class BookingOwnershipTests extends BookingServiceTestSupport {
             .getContentAsString();
     String bookingId = result.replaceAll("(?s).*\"id\":\"([^\"]+)\".*", "$1");
 
+    // The package was archived after booking. Its snapshot must stay available.
+    when(catalog.getApprovedPackage(packageId))
+        .thenThrow(
+            new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST,
+                "Gói dịch vụ không còn khả dụng."));
+    long events = outboxEvents.count();
+    assertEquals(400, createBookingStatus(customerId, packageId, OffsetDateTime.now().plusDays(4)));
+    assertEquals(1, bookings.count());
+    assertEquals(events, outboxEvents.count());
     mockMvc
         .perform(
             get("/api/bookings/mine")
                 .header("Authorization", "Bearer " + token(customerId, "CUSTOMER")))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(1)));
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[0].packageId", is(packageId.toString())))
+        .andExpect(jsonPath("$[0].packageName", is("Gói tổng vệ sinh")))
+        .andExpect(jsonPath("$[0].packagePrice", is(125000)));
 
     mockMvc
         .perform(

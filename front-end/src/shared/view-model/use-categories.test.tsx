@@ -10,7 +10,13 @@ vi.mock("@/lib/api", async (importOriginal) => {
 
 const request = vi.mocked(apiRequest);
 const categories = [
-  { id: "home-care", name: "Chăm sóc nhà cửa", description: "Dịch vụ nhà ở.", icon: "sparkles", active: true },
+  {
+    id: "home-care",
+    name: "Chăm sóc nhà cửa",
+    description: "Dịch vụ nhà ở.",
+    icon: "sparkles",
+    active: true,
+  },
 ];
 
 describe("useCategories", () => {
@@ -31,7 +37,9 @@ describe("useCategories", () => {
     request.mockRejectedValueOnce(new Error("Catalog unavailable"));
     const { result } = renderHook(() => useCategories());
 
-    await waitFor(() => expect(result.current.error).toBe("Catalog unavailable"));
+    await waitFor(() =>
+      expect(result.current.error).toBe("Catalog unavailable"),
+    );
     expect(result.current.categories).toEqual([]);
   });
 });

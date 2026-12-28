@@ -1,4 +1,7 @@
-import { PageResult, Provider, ServicePackage, apiRequest } from "@/lib/api";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServicePackage } from "@/shared/model/catalog-types";
+import { apiRequest } from "@/lib/api";
 
 export function getProvider(providerId: string) {
   return apiRequest<Provider>(`services/providers/${providerId}`);

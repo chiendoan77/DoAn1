@@ -1,13 +1,13 @@
 package com.doan1.booking.service;
 
+import com.doan1.api.BusinessException;
+import com.doan1.api.ErrorCode;
 import com.doan1.booking.entity.BookingLockScope;
 import com.doan1.booking.repository.BookingCreationLockRepository;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class BookingCreationLockManager {
@@ -42,7 +42,7 @@ public class BookingCreationLockManager {
         .lockByScope(scopeType, scopeId, scopeKey)
         .orElseThrow(
             () ->
-                new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR, "Không thể khóa tài nguyên đặt lịch."));
+                new BusinessException(
+                    ErrorCode.INTERNAL_ERROR, "Không thể khóa tài nguyên đặt lịch."));
   }
 }

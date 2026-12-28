@@ -1,4 +1,7 @@
-import { PackageApproval, PageResult, ServicePackage, apiRequest } from "@/lib/api";
+import type { PackageApproval } from "@/features/catalog/model/package-approval";
+import type { PageResult } from "@/shared/model/api-types";
+import type { ServicePackage } from "@/shared/model/catalog-types";
+import { apiRequest } from "@/lib/api";
 
 export function listPackages(allPackages: boolean) {
   const path = allPackages
@@ -8,27 +11,41 @@ export function listPackages(allPackages: boolean) {
 }
 
 export function approvePackageRequest(servicePackage: ServicePackage) {
-  return apiRequest<ServicePackage>(`admin/packages/${servicePackage.id}/approve`, {
-    method: "POST",
-    body: JSON.stringify({ expectedVersion: servicePackage.version }),
-  });
+  return apiRequest<ServicePackage>(
+    `admin/packages/${servicePackage.id}/approve`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expectedVersion: servicePackage.version }),
+    },
+  );
 }
 
-export function rejectPackageRequest(servicePackage: ServicePackage, reason: string) {
-  return apiRequest<ServicePackage>(`admin/packages/${servicePackage.id}/reject`, {
-    method: "POST",
-    headers: { "If-Match": String(servicePackage.version) },
-    body: JSON.stringify({ reason }),
-  });
+export function rejectPackageRequest(
+  servicePackage: ServicePackage,
+  reason: string,
+) {
+  return apiRequest<ServicePackage>(
+    `admin/packages/${servicePackage.id}/reject`,
+    {
+      method: "POST",
+      headers: { "If-Match": String(servicePackage.version) },
+      body: JSON.stringify({ reason }),
+    },
+  );
 }
 
 export function deactivatePackageRequest(servicePackage: ServicePackage) {
-  return apiRequest<ServicePackage>(`admin/packages/${servicePackage.id}/deactivate`, {
-    method: "POST",
-    body: JSON.stringify({ expectedVersion: servicePackage.version }),
-  });
+  return apiRequest<ServicePackage>(
+    `admin/packages/${servicePackage.id}/deactivate`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expectedVersion: servicePackage.version }),
+    },
+  );
 }
 
-export function getPackageHistory(servicePackage: ServicePackage) {
-  return apiRequest<PackageApproval[]>(`admin/packages/${servicePackage.id}/history`);
+export function getPackageHistory(packageId: string) {
+  return apiRequest<PackageApproval[]>(
+    `admin/packages/${encodeURIComponent(packageId)}/history`,
+  );
 }

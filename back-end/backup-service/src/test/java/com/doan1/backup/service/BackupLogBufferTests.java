@@ -43,7 +43,9 @@ class BackupLogBufferTests {
   @Test
   void sanitizesLinesNewlinesAndSecrets() {
     BackupLogBuffer buffer = new BackupLogBuffer(Clock.systemUTC());
-    String secret = "password=supersecret token=abc123 secret=hidden\naccess_key=KEY";
+    String secret =
+        "password=supersecret token=abc123 secret=hidden\naccess_key=KEY"
+            + " r2_restore_access_key_id=fixture-id r2_secret_access_key=fixture-secret";
     buffer.append(BackupLogBuffer.Source.SYSTEM, BackupLogBuffer.Level.FAIL, secret);
 
     String message = buffer.entriesAfter(0).get(0).message();
@@ -51,6 +53,7 @@ class BackupLogBufferTests {
     assertFalse(message.contains("abc123"));
     assertFalse(message.contains("hidden"));
     assertFalse(message.contains("KEY"));
+    assertFalse(message.contains("fixture"));
     assertFalse(message.contains("\n"));
   }
 

@@ -49,7 +49,7 @@ Mỗi route trong `app/` chọn View và truyền dữ liệu ban đầu. Ví d�
 | ViewModel | Hook React giữ bộ lọc, phân trang, trạng thái tải và lỗi. Hook nhận kết quả từ Model rồi chuẩn bị danh sách để hiển thị. | [use-service-catalog.ts](src/features/catalog/view-model/use-service-catalog.ts), [use-service-providers.ts](src/features/catalog/view-model/use-service-providers.ts) |
 | Model | Hàm TypeScript tạo query hoặc payload, kiểm tra dữ liệu và gọi BFF qua `apiRequest`. | [service-providers.ts](src/features/catalog/model/service-providers.ts) |
 
-Đặt logic dùng chung trong `shared/model/` và `shared/view-model/`. Ví dụ, trang chủ chỉ cần View vì có thể dùng trực tiếp [useCategories](src/shared/view-model/use-categories.ts) cùng [Model danh mục](src/shared/model/categories.ts). `SessionProvider` cấp trạng thái phiên cho toàn ứng dụng. Các DTO và HTTP client nằm trong `src/lib/api.ts`.
+Đặt logic dùng chung trong `shared/model/` và `shared/view-model/`. Ví dụ, trang chủ chỉ cần View vì có thể dùng trực tiếp [useCategories](src/shared/view-model/use-categories.ts) cùng [Model danh mục](src/shared/model/categories.ts). `SessionProvider` cấp trạng thái phiên cho toàn ứng dụng. HTTP client nằm trong `src/lib/api.ts`. Đặt DTO của từng tính năng trong thư mục `model/` tương ứng và DTO dùng chung trong `src/shared/model/`.
 
 Đặt test cạnh lớp được kiểm tra. Dùng Vitest cho Model, `renderHook` cho ViewModel và Testing Library cho View. Chạy `npm run test:e2e -- --headed --workers=1` để xem Chromium thực hiện các luồng qua Gateway giả lập.
 

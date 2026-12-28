@@ -23,6 +23,12 @@ public class ProviderRatingReview {
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
+  @Column(nullable = false)
+  private boolean hidden;
+
+  @Column(name = "last_event_at")
+  private Instant lastEventAt;
+
   protected ProviderRatingReview() {}
 
   public ProviderRatingReview(UUID reviewId, UUID providerId, int rating, Instant createdAt) {
@@ -44,7 +50,19 @@ public class ProviderRatingReview {
     return rating;
   }
 
-  public void setRating(int rating) {
+  public boolean isHidden() {
+    return hidden;
+  }
+
+  public boolean apply(int rating, boolean hidden, Instant occurredAt) {
+    // Match MySQL TIMESTAMP(6) precision. On a tie, hiding takes precedence.
+    Instant version = occurredAt.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    if (lastEventAt != null
+        && (version.isBefore(lastEventAt)
+            || (version.equals(lastEventAt) && (this.hidden || !hidden)))) return false;
     this.rating = rating;
+    this.hidden = hidden;
+    this.lastEventAt = version;
+    return true;
   }
 }

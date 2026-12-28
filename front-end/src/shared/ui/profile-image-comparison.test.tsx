@@ -12,16 +12,22 @@ describe("ProfileImageComparison", () => {
     );
 
     const previews = screen.getAllByRole("figure");
-    expect(within(previews[0]).getByRole("img", { name: "Ảnh có sẵn" }))
-      .toHaveAttribute("src", "https://images.example.com/current.jpg");
-    expect(within(previews[1]).getByRole("img", { name: "Ảnh đang chọn" }))
-      .toHaveAttribute("src", "blob:preview-file");
+    expect(
+      within(previews[0]).getByRole("img", { name: "Ảnh có sẵn" }),
+    ).toHaveAttribute("src", "https://images.example.com/current.jpg");
+    expect(
+      within(previews[1]).getByRole("img", { name: "Ảnh đang chọn" }),
+    ).toHaveAttribute("src", "blob:preview-file");
   });
 
   it("shows clear empty states when no images exist or are selected", () => {
     render(<ProfileImageComparison />);
 
-    expect(screen.getByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" }),
+    ).toBeInTheDocument();
   });
 });

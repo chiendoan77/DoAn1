@@ -6,6 +6,7 @@ import com.doan1.catalog.dto.request.VersionRequest;
 import com.doan1.catalog.dto.response.HistoryResponse;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.enums.PackageStatus;
+import com.doan1.catalog.service.PackageQueryService;
 import com.doan1.catalog.service.PackageWorkflowService;
 import com.doan1.security.JwtPrincipalService;
 import com.doan1.security.RequiresRole;
@@ -28,10 +29,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiresRole(Roles.ADMIN)
 public class AdminPackageController {
   private final PackageWorkflowService workflow;
+  private final PackageQueryService queries;
   private final JwtPrincipalService principals;
 
-  public AdminPackageController(PackageWorkflowService workflow, JwtPrincipalService principals) {
+  public AdminPackageController(
+      PackageWorkflowService workflow,
+      PackageQueryService queries,
+      JwtPrincipalService principals) {
     this.workflow = workflow;
+    this.queries = queries;
     this.principals = principals;
   }
 
@@ -46,7 +52,7 @@ public class AdminPackageController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "createdAt") String sort,
       @RequestParam(defaultValue = "ASC") String direction) {
-    return workflow.adminPackages(status, categoryId, providerId, q, page, size, sort, direction);
+    return queries.adminPackages(status, categoryId, providerId, q, page, size, sort, direction);
   }
 
   @GetMapping("/pending")
@@ -56,12 +62,12 @@ public class AdminPackageController {
       @RequestParam(defaultValue = "20") int size,
       @RequestParam(defaultValue = "createdAt") String sort,
       @RequestParam(defaultValue = "ASC") String direction) {
-    return workflow.pendingPackages(page, size, sort, direction);
+    return queries.pendingPackages(page, size, sort, direction);
   }
 
   @GetMapping("/{id}")
   public PackageResponse get(HttpServletRequest request, @PathVariable UUID id) {
-    return workflow.adminPackage(id);
+    return queries.adminPackage(id);
   }
 
   @PostMapping("/{id}/approve")

@@ -34,17 +34,55 @@ Public route prefixes pass through Gateway to the service that owns the workflow
 
 Backup recovery exposes PITR restore to the recovery instance through `POST /api/admin/backups/restore`. Restore directly to the primary MySQL instance is not supported.
 
+### Lưu trữ gói dịch vụ
+
+| API | Điều kiện và kết quả |
+|---|---|
+| `DELETE /api/provider/packages/{id}?expectedVersion={version}` | PROVIDER sở hữu gói `DRAFT` hoặc `REJECTED`. Trả 204 khi lưu trữ thành công, 400 khi thiếu phiên bản, 403 khi sai vai trò, 404 khi không thuộc tài khoản, không tồn tại hoặc đã lưu trữ, 409 khi sai trạng thái hoặc phiên bản. |
+| `GET /api/admin/packages/{id}/history` | ADMIN nhận lịch sử gồm `action`, `actorId`, `adminId`, `packageVersion`, `reason`, `createdAt`. Khi nhà cung cấp lưu trữ, `action=DELETED`, `actorId` là tài khoản nhà cung cấp và `adminId` là null. Trả 404 nếu không có gói hiển thị và không có lịch sử xóa. |
+| `GET /internal/catalog/packages/{id}` | Booking nhận 404 cho gói đã lưu trữ. Yêu cầu tạo lịch hẹn mới bị từ chối với 400, lịch hẹn và giá đã chụp trước đó giữ nguyên. |
+
+Gói đã lưu trữ bị ẩn cả ở danh sách và chi tiết của nhà cung cấp, Admin và khách hàng. Không thể sửa, gửi duyệt hoặc kiểm duyệt lại. Không thêm trạng thái mới cho DTO. [DEC-010](./DECISIONS.md#dec-010--provider-packages-cần-admin-duyệt) phân biệt lưu trữ với ngừng hoạt động.
+
 ### Backup Admin endpoints
 
 | Method | Route | Response |
 |---|---|---|
+| `GET` | `/api/admin/backups` | Danh sách Full trong `content`. |
+| `POST` | `/api/admin/backups` | Tạo Full, không cần body. Trả `202` với `jobId` và `status`. |
+| `GET` | `/api/admin/backups/binlogs` | Danh sách binlog trong `content`. |
+| `GET` | `/api/admin/backups/status` | Trạng thái worker và tác vụ với `Cache-Control: no-store`. Đối chiếu `operationId` với `jobId`, đọc `operationStatus` và `operationError`. |
+| `POST` | `/api/admin/backups/binlogs/prepare` | Admin xác nhận `{"confirmed":true}` khi primary còn hoạt động. Thiếu xác nhận trả `400`, bận trả `409`. Trả `202` với `{jobId,status:"RUNNING"}` khi đã nhận yêu cầu. |
 | `GET` | `/api/admin/backups/logs?after={seq}` | Nhật ký trong bộ nhớ: `{entries,lastSeq,bufferStartSeq}`; `Cache-Control: no-store`. |
-| `POST` | `/api/admin/backups/drill` | `202` `{jobId,status}`; body tùy chọn `{backupId}`. Kết quả chi tiết xem `GET /drill/latest`. |
-| `GET` | `/api/admin/backups/drill/latest` | `{drillId,status,startedAt,finishedAt,durationMs,backupFile,steps,failureReason?}`. |
-| `POST` | `/api/admin/backups/restore` | `202` `{jobId,status}`; body `{backupId,targetTime,target:"recovery",confirmed:true}`. |
-| `POST` | `/api/admin/backups/compare` | `200` `{schema,comparedAt,tables}`; body `{schema,tables?}`. |
+| `POST` | `/api/admin/backups/drill` | Body bắt buộc `{"confirmed":true}`, có thể thêm `backupId`. Trả `202` với `{jobId,status:"RUNNING"}`. Thiếu xác nhận trả `400`. |
+| `GET` | `/api/admin/backups/drill/latest` | Trả `NONE`, tác vụ đang chạy hoặc kết quả gần nhất trong trường `status`. Giữ `drillId,startedAt,finishedAt,durationMs,backupFile,steps,failureReason?` và bổ sung các trường bên dưới. |
+| `POST` | `/api/admin/backups/restore` | Dùng `{backupId,targetTime,target:"recovery",confirmed:true}` với thời gian ISO 8601 kèm offset. Bỏ `target` mặc định dùng recovery. Sai đích, thiếu xác nhận hay thiếu múi giờ trả 400. Khi được nhận, trả 202 với `jobId` và `status`. |
+| `POST` | `/api/admin/backups/compare` | Body `{schema,tables?}`. Trả `200` với `{schema,comparedAt,tables,complete,requestedTableCount,comparedTableCount,unprocessedTables,reason,missingIn,consistency}` và `Cache-Control: no-store`. |
 
-Các route này yêu cầu role `ADMIN`. `after` không phải số hoặc âm trả `VALIDATION_FAILED`, tác vụ trùng trả `CONFLICT`, schema không tồn tại trả `NOT_FOUND`.
+Các route này yêu cầu role `ADMIN`. Thiếu xác thực trả 401, tài khoản CUSTOMER trả 403. `after` không phải số hoặc âm trả 400 `VALIDATION_FAILED`. Tác vụ đang bận hoặc đích được giữ điều tra khi yêu cầu Drill hay Restore trả 409 `CONFLICT`. Compare với schema ngoài danh sách như `mysql` trả 404. Xem [kiểm thử qua Gateway](./BACKUP_HANDOVER.md#gateway-admin-và-mysql).
+
+`GET /api/admin/backups/status` trả thêm `r2Warnings`, mảng mã cảnh báo cấu hình. `R2_IMAGE_BUCKET_CONFLICT` chặn ghi khi trùng kho ảnh. `R2_RESTORE_KEY_NOT_SEPARATE` báo khóa đọc thiếu hoặc trùng với khóa ghi. Mảng rỗng không xác nhận quyền thực tế trên R2. Các trường lỗi vận hành chỉ trả mã hoặc thông báo đã giới hạn, không kèm chẩn đoán thô của MySQL hay R2.
+
+Tác vụ `prepare_binlogs` giữ khóa và ghi audit. Sau `SUCCEEDED`, đọc lại status và danh sách binlog. `restore_recovery` chỉ dùng chuỗi đã lưu và xác minh trước khi thay recovery. Kết quả thành công có thêm `lastRestore.lastCommitUtc`.
+
+HTTP `202` chỉ xác nhận đã tiếp nhận. Theo dõi đúng mã cả khi chuyển tab. Nếu mã thay đổi trước khi đọc được kết quả, giữ trạng thái chưa xác nhận cho mã cũ. `operationDurationMs` tính đến hiện tại khi `RUNNING`, dừng tại `operationCompletedAt` khi `SUCCEEDED` hoặc `FAILED`. Kiểm tra thêm `lastFullBackupError`, `lastBinlogArchiveError`, `lastRestoreError` và kết quả diễn tập. Tác vụ bị ngắt do khởi động lại được đánh dấu `FAILED`.
+
+`workerStartedAt` là thời điểm khởi động. `stateAvailable` cho biết có trạng thái đã lưu và `scanConfirmed` cho biết tiến trình hiện tại đã ghi mốc quét thành công. Các trường bổ sung gồm `fullBackupAgeSeconds`, `fullBackupOverdue`, `tempFreeBytes`, `lastBackupErrorAt` và `lastSuccessfulDrillAt`. Mốc diễn tập chỉ tính kết quả `PASS` đã nạp và kiểm chứng nội dung theo snapshot. Trường chưa có dữ liệu có thể vắng hoặc bằng `null`. Xem [chỉ số vận hành](./BACKUP_RECOVERY.md#giám-sát-và-cảnh-báo-giai-đoạn-6).
+
+Status trả `lastBinlogScanAttemptAt`, `lastBinlogScanAt`, `lastBinlogRotationAt`, `lastBinlogUploadAt`, `lastVerifiedCommitAt` và `oldestUnarchivedCommitAt` theo UTC nếu có. `binlogScanAgeSeconds` tính từ lần quét thành công. `unarchivedAgeSeconds` chỉ có giá trị khi `binlogHealth=PENDING`. Các trạng thái còn lại gồm `IDLE`, `STALE`, `GAP`, `ERROR` và `UNKNOWN`. Kiểm tra riêng `missingBinlogs` kể cả khi `lastBinlogArchiveError` trống. Xem [cách đọc các mốc](./BACKUP_RECOVERY.md#theo-dõi-giao-dịch-chưa-lưu-và-chuẩn-bị-binlog-giai-đoạn-5).
+
+**Diễn tập Restore.** Yêu cầu xác nhận cho phép thay dữ liệu của sáu schema trên recovery dùng chung. Khi đang điều tra, có tác vụ khác hoặc không giữ được khóa trên đúng đích, trả `409`. Nếu không chọn bản sao, worker lấy bản mới nhất khi bắt đầu xử lý.
+
+- `jobId` dùng để theo dõi yêu cầu đã nhận. Chỉ lấy kết quả khớp mã này. `drillId` là mã riêng của kết quả đã kết thúc. Các bản ghi cũ có thể thiếu `jobId`.
+- `scope=FULL_RESTORE`, `status` và `FULL_RESTORE` có cùng kết luận khi kết thúc. `PASS` yêu cầu nội dung khớp bằng chứng cùng snapshot. `PARTIAL` báo thiếu bằng chứng. `FAIL` báo lỗi nạp hoặc kiểm chứng. `PITR_REPLAY=NOT_RUN` cho lượt Admin hiện tại. Xem [diễn tập độc lập](./RECOVERY_DRILL.md) để kiểm thử PITR.
+- `imported` cho biết đã nạp xong. `verificationLevel` lần lượt có thể là `NONE`, `IMPORTED`, `INVENTORY_ONLY`, `SNAPSHOT_CONTENT` hoặc `LEGACY_UNVERIFIED` cho kết quả cũ. Các trường `verifiedTables`, `failedStep` và `mismatch` xuất hiện khi có thông tin. Phiên bị ngắt có thể chưa biết đã nạp xong hay chưa.
+
+Compare dùng hợp các bảng ở hai nguồn khi bỏ trống `tables`. Nếu chỉ định, tên trùng được đối chiếu một lần. Vượt 100 phần tử đầu vào hoặc 100 bảng khi tự dò, hay tên không hợp lệ trả `400`. Schema ngoài danh sách cho phép trả `404`. Mất kết nối lúc lập danh mục hoặc hai nguồn cùng UUID trả `503`. Thiếu schema hợp lệ trả `200` với `reason=SCHEMA_MISSING`, `complete=false` và `missingIn` bằng `PRIMARY`, `RECOVERY` hoặc `BOTH`.
+
+- `requestedTableCount` là số bảng trong phạm vi, có thể là `null` nếu hết giờ khi tự dò. `comparedTableCount` đếm các bảng `SAME` và `DIFFERENT`. `unprocessedTables` liệt kê tên các bảng còn lại đã biết. Khi `complete=false`, xem `reason` gồm `SCHEMA_MISSING`, `NO_TABLES`, `TIMEOUT`, `SOURCE_CHANGED`, `UNVERIFIED` hoặc `INCOMPLETE`.
+- Mỗi bảng có `name`, `status`, `primaryRows`, `recoveryRows`, `checksumEqual`, `missingInPrimary`, `addedInPrimary`, `changed`, `truncated`. Số dòng và `checksumEqual` có thể là `null` nếu chưa xác minh. `checksumEqual` giữ tên cũ và nay phản ánh kết quả so sánh đầy đủ từng giá trị. Bảng đã đối chiếu có tổng `missingCount`, `addedCount`, `changedCount`. Mỗi danh sách xem trước tối đa 50 phần tử.
+- `MISSING_TABLE` có `missingIn` như trên. `STRUCTURE_DIFFERENT` báo cấu trúc khác. `SKIPPED` có `reason` và `skippedReason`. Không suy ra bảng rỗng từ danh sách xem trước trống.
+- `consistency` có các giá trị `FROZEN`, `OBSERVED_STABLE`, `SOURCE_CHANGED`, `UNVERIFIED`. Xem [điều kiện và giới hạn Compare](./BACKUP_RECOVERY.md#so-sánh-dữ-liệu) trước khi kết luận.
 
 API lỗi dùng RFC 7807: phản hồi giữ `status` và `detail`, có `code`, và có `errors` kiểu map field → message khi validation thất bại. Các mã gồm `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `UNSUPPORTED_MEDIA_TYPE`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `CONFLICT`, `DUPLICATE_IDENTITY`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `INTERNAL_ERROR`, `BOOKING_SLOT_TAKEN`, `BOOKING_QUOTA_EXCEEDED`, `INVALID_STATE`, `ACCOUNT_LOCKED`, `EMAIL_NOT_VERIFIED` nếu mã có tình huống code thật sự.
 

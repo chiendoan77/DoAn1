@@ -10,7 +10,8 @@ Catalog sở hữu category codes/metadata/active state, category history, servi
 |---|---|---|
 | `GET /api/catalog/categories`, `/api/services/categories` | Public | Category đang active; alias giữ tương thích. |
 | `/api/catalog/packages`, `/api/catalog/packages/{id}` | Public | Browse/detail package APPROVED. |
-| `/api/provider/packages/**` | PROVIDER owner | Tạo, sửa, xóa package `DRAFT`/`REJECTED` và submit package. |
+| `/api/provider/packages/**` | PROVIDER owner | Tạo, sửa, gửi duyệt bản nháp và lưu trữ gói `DRAFT`/`REJECTED`. |
+| `GET /api/admin/packages/{id}/history` | ADMIN | Tra lịch sử bằng mã gói, bao gồm gói đã lưu trữ. |
 | `/api/admin/categories/**`, `/api/admin/packages/**` | ADMIN | Category CRUD/history và package moderation. |
 | `GET /internal/catalog/packages/{id}` | Booking API key | Package hợp lệ cho booking. |
 | `GET /internal/categories/{id}` | Profile API key | Category metadata/active state. |
@@ -37,9 +38,25 @@ Package lifecycle được ghi vào outbox cùng transaction với thay đổi p
 ## Quy tắc nghiệp vụ riêng
 
 - Category ID là code/slug 3–40 ký tự, không phải UUID. Category inactive bị ẩn khỏi browse và chặn package/booking mới; dữ liệu cũ không bị đổi.
-- Package mới là `DRAFT`; submit đưa vào moderation. Sửa package APPROVED cần duyệt lại; provider chỉ xóa được package `DRAFT` hoặc `REJECTED`; package đã duyệt chỉ được Admin deactivate thành `INACTIVE`.
+- Gói mới là `DRAFT`. Chỉ bản nháp được gửi duyệt. Sửa gói bị từ chối đưa về bản nháp. Sửa gói đã duyệt cần duyệt lại. Chỉ Admin được ngừng hoạt động gói đã duyệt.
 - Chỉ package APPROVED được browse và booking. `expectedVersion`/`If-Match` ngăn ghi đè dữ liệu cũ; giá lưu VND nguyên số.
 - Catalog xác nhận provider eligibility qua Profile API.
+
+### Lưu trữ gói theo DEC-010
+
+| Trạng thái khi chủ sở hữu gửi DELETE đúng phiên bản | Trước V4 | Từ V4 |
+|---|---|---|
+| `DRAFT` | 204, xóa dòng | 204, lưu trữ bản nháp |
+| `REJECTED` | 204, xóa dòng | 204, lưu trữ và giữ lý do từ chối |
+| `PENDING_APPROVAL` | 409 | 409, giữ nguyên hồ sơ chờ duyệt |
+| `APPROVED` | 409 | 409, Admin có thể ngừng hoạt động bằng thao tác riêng |
+| `INACTIVE` | 409 | 409, không lưu trữ bằng DELETE |
+
+Flyway [V4](../../../back-end/catalog-service/src/main/resources/db/migration/V4__archive_service_packages.sql) thêm `service_packages.archived_at` mặc định NULL. Không thay đổi trạng thái hoặc phiên bản cũ. Dùng phiên bản Catalog hiểu V4 cho mọi tiến trình trước khi cho phép lưu trữ. Bản ứng dụng cũ bỏ qua cột này nên có thể hiển thị hoặc sửa lại gói đã lưu trữ.
+
+Khi lưu trữ, Catalog giữ nội dung gói và cập nhật `updated_at`, `archived_at` và phiên bản. Cùng giao dịch, `package_history` ghi `DELETED`, `actor_id` là mã tài khoản chủ sở hữu và `package_version` là phiên bản sau cập nhật. Lỗi ghi lịch sử làm hủy cả giao dịch. Không phát sự kiện ngừng hoạt động. Bộ lọc Hibernate áp dụng cho các truy vấn gói, kể cả tính tổng khi phân trang. Truy vấn SQL trực tiếp phải xét `archived_at`.
+
+Trong **Kiểm duyệt gói dịch vụ**, nhập đủ UUID vào ô tìm kiếm và chọn **Tra lịch sử theo mã** khi gói không còn trong danh sách. Admin có thể tra cả lịch sử xóa cứng trước V4 nếu còn hành động `DELETED`. Không có thao tác tự phục hồi. Xem [quy trình điều tra](../../BACKUP_RECOVERY.md#điều-tra-gói-dịch-vụ-không-còn-hiển-thị).
 
 ## Cấu hình
 

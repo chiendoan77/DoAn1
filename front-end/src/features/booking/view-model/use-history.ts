@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Account, Booking, Review } from "@/lib/api";
+import type { Account } from "@/shared/model/account-types";
+import type { Booking, Review } from "@/shared/model/booking-types";
 import { useToast } from "@/shared/ui/toast";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
@@ -17,13 +18,24 @@ export function useHistoryViewModel() {
   const [account, setAccount] = useState<Account | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
-  const [reviewingBookingId, setReviewingBookingId] = useState<string | null>(null);
+  const [reviewingBookingId, setReviewingBookingId] = useState<string | null>(
+    null,
+  );
   const [reviewRating, setReviewRating] = useState("5");
   const [reviewComment, setReviewComment] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [bookingAction, setBookingAction] = useState<{ bookingId: string; status: "ACCEPTED" | "REJECTED" | "COMPLETED"; title: string; description: string } | null>(null);
-  const [cancelAction, setCancelAction] = useState<{ bookingId: string; title: string; description: string } | null>(null);
+  const [bookingAction, setBookingAction] = useState<{
+    bookingId: string;
+    status: "ACCEPTED" | "REJECTED" | "COMPLETED";
+    title: string;
+    description: string;
+  } | null>(null);
+  const [cancelAction, setCancelAction] = useState<{
+    bookingId: string;
+    title: string;
+    description: string;
+  } | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
 
@@ -44,7 +56,9 @@ export function useHistoryViewModel() {
         router.replace("/login?next=/history");
         return;
       }
-      setError(cause instanceof Error ? cause.message : "Không tải được lịch sử.");
+      setError(
+        cause instanceof Error ? cause.message : "Không tải được lịch sử.",
+      );
     } finally {
       setLoading(false);
     }
@@ -54,16 +68,29 @@ export function useHistoryViewModel() {
     void Promise.resolve().then(loadHistory);
   }, [loadHistory]);
 
-  async function updateBooking(bookingId: string, status: "ACCEPTED" | "REJECTED" | "COMPLETED") {
+  async function updateBooking(
+    bookingId: string,
+    status: "ACCEPTED" | "REJECTED" | "COMPLETED",
+  ) {
     setActionBusy(true);
     setError("");
     try {
       await changeBookingStatus(bookingId, status);
-      toast.success(status === "COMPLETED" ? "Đã đánh dấu lịch hẹn hoàn thành." : status === "ACCEPTED" ? "Đã nhận lịch hẹn." : "Đã từ chối lịch hẹn.");
+      toast.success(
+        status === "COMPLETED"
+          ? "Đã đánh dấu lịch hẹn hoàn thành."
+          : status === "ACCEPTED"
+            ? "Đã nhận lịch hẹn."
+            : "Đã từ chối lịch hẹn.",
+      );
       setBookingAction(null);
       await loadHistory();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không cập nhật được lịch hẹn.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không cập nhật được lịch hẹn.",
+      );
     } finally {
       setActionBusy(false);
     }
@@ -78,7 +105,9 @@ export function useHistoryViewModel() {
       setCancelAction(null);
       await loadHistory();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không hủy được lịch hẹn.");
+      setError(
+        cause instanceof Error ? cause.message : "Không hủy được lịch hẹn.",
+      );
     } finally {
       setActionBusy(false);
     }
@@ -95,7 +124,9 @@ export function useHistoryViewModel() {
       toast.success("Đã gửi đánh giá.");
       await loadHistory();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không gửi được đánh giá.");
+      setError(
+        cause instanceof Error ? cause.message : "Không gửi được đánh giá.",
+      );
     } finally {
       setActionBusy(false);
     }
@@ -104,8 +135,11 @@ export function useHistoryViewModel() {
   const reviewedIds = new Set(reviews.map((review) => review.bookingId));
   const history = bookings.map((booking) => ({
     ...booking,
-    canCustomerCancel: account?.role === "CUSTOMER" &&
-      ["REQUESTED", "PENDING_ADMIN_REVIEW", "ACCEPTED"].includes(booking.status),
+    canCustomerCancel:
+      account?.role === "CUSTOMER" &&
+      ["REQUESTED", "PENDING_ADMIN_REVIEW", "ACCEPTED"].includes(
+        booking.status,
+      ),
     canReview: booking.status === "COMPLETED" && !reviewedIds.has(booking.id),
     hasReview: booking.status === "COMPLETED" && reviewedIds.has(booking.id),
   }));

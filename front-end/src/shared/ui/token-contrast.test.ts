@@ -37,19 +37,32 @@ describe("design tokens", () => {
       ["--color-brand-600", "#ffffff", "nút chính", "trắng", 4.5],
       ["--color-danger", "#ffffff", "trạng thái nguy hiểm", "trắng", 4.5],
       ["--color-success", "#ffffff", "trạng thái thành công", "trắng", 4.5],
-      ["--color-warning", "#fdf1d8", "trạng thái cảnh báo", "nền cảnh báo", 4.5],
+      [
+        "--color-warning",
+        "#fdf1d8",
+        "trạng thái cảnh báo",
+        "nền cảnh báo",
+        4.5,
+      ],
       ["--color-info", "#e5f1f9", "trạng thái thông tin", "nền thông tin", 4.5],
     ] as const;
 
-    const failures = pairs.flatMap(([name, background, label, backgroundLabel, minimum]) => {
-      const css = fs.readFileSync(path.resolve(process.cwd(), "src/app/globals.css"), "utf8");
-      const match = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
-      if (!match) return [`Thiếu token ${name} cho ${label}`];
-      const ratio = contrast(match[1], background);
-      return ratio >= minimum
-        ? []
-        : [`${label} trên ${backgroundLabel}: ${ratio.toFixed(2)}:1, cần ${minimum}:1`];
-    });
+    const failures = pairs.flatMap(
+      ([name, background, label, backgroundLabel, minimum]) => {
+        const css = fs.readFileSync(
+          path.resolve(process.cwd(), "src/app/globals.css"),
+          "utf8",
+        );
+        const match = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
+        if (!match) return [`Thiếu token ${name} cho ${label}`];
+        const ratio = contrast(match[1], background);
+        return ratio >= minimum
+          ? []
+          : [
+              `${label} trên ${backgroundLabel}: ${ratio.toFixed(2)}:1, cần ${minimum}:1`,
+            ];
+      },
+    );
 
     expect(failures).toEqual([]);
   });
@@ -63,12 +76,13 @@ describe("design tokens", () => {
         if (entry.isDirectory()) {
           walk(full);
         } else if (
-          /\.(css|tsx)$/.test(entry.name)
-          && !full.endsWith("globals.css")
-          && !entry.name.endsWith(".test.tsx")
+          /\.(css|tsx)$/.test(entry.name) &&
+          !full.endsWith("globals.css") &&
+          !entry.name.endsWith(".test.tsx")
         ) {
           const content = fs.readFileSync(full, "utf8");
-          if (/#[0-9a-fA-F]{6}\b/.test(content)) offenders.push(path.relative(src, full));
+          if (/#[0-9a-fA-F]{6}\b/.test(content))
+            offenders.push(path.relative(src, full));
         }
       }
     };

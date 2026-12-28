@@ -12,7 +12,12 @@ vi.mock("../model/notifications", () => ({ listNotifications: vi.fn() }));
 beforeEach(() => vi.clearAllMocks());
 
 it("links booking, package and general notifications to the appropriate page", async () => {
-  const item = { eventType: "event", message: "Đã cập nhật", createdAt: "2026-12-24", relatedId: null };
+  const item = {
+    eventType: "event",
+    message: "Đã cập nhật",
+    createdAt: "2026-12-24",
+    relatedId: null,
+  };
   vi.mocked(listNotifications).mockResolvedValueOnce([
     { ...item, id: "1", relatedType: "BOOKING", packageId: "package-1" },
     { ...item, id: "2", relatedType: "PACKAGE", packageId: "package-1" },
@@ -22,12 +27,16 @@ it("links booking, package and general notifications to the appropriate page", a
   expect(result.current.loading).toBe(true);
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.notifications.map((row) => row.href)).toEqual([
-    "/history", "/provider-dashboard/packages", "/notifications",
+    "/history",
+    "/provider-dashboard/packages",
+    "/notifications",
   ]);
 });
 
 it("redirects an expired session before loading private notifications", async () => {
-  vi.mocked(getCurrentAccount).mockRejectedValueOnce(new Error("Cần đăng nhập"));
+  vi.mocked(getCurrentAccount).mockRejectedValueOnce(
+    new Error("Cần đăng nhập"),
+  );
   const { result } = renderHook(useNotificationsViewModel);
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(router.replace).toHaveBeenCalledWith("/login?next=/notifications");

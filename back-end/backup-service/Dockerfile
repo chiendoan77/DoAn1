@@ -47,7 +47,7 @@ ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
 WORKDIR /app
-RUN mkdir -p /var/lib/backup-worker && chown mysql:mysql /var/lib/backup-worker
+RUN mkdir -p /var/lib/backup-worker && chown mysql:mysql /var/lib/backup-worker && chmod 700 /var/lib/backup-worker
 COPY --from=build /workspace/backup-service/target/backup-service-0.1.0-SNAPSHOT.jar /app/app.jar
 COPY backup-service/docker-entrypoint.sh /usr/local/bin/backup-service-entrypoint
 RUN chmod 755 /usr/local/bin/backup-service-entrypoint

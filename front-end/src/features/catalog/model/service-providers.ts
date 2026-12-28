@@ -1,4 +1,5 @@
-import type { PageResult, Provider } from "@/lib/api";
+import type { PageResult } from "@/shared/model/api-types";
+import type { Provider } from "@/shared/model/profile-types";
 import { apiRequest } from "@/lib/api";
 
 export type ProviderFilters = {
@@ -9,7 +10,13 @@ export type ProviderFilters = {
   sort: string;
 };
 
-export function findProviders({ service, page, search, minimumRating, sort }: ProviderFilters) {
+export function findProviders({
+  service,
+  page,
+  search,
+  minimumRating,
+  sort,
+}: ProviderFilters) {
   const query = new URLSearchParams({
     categoryId: service,
     page: String(page),

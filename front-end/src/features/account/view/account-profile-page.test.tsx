@@ -12,10 +12,12 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/api", () => ({
   apiRequest: mocks.apiRequest,
-  profileImageValidationError: (file: File | null) => file && file.size > 5 * 1024 * 1024
-    ? "Ảnh không được vượt quá 5 MB."
-    : null,
-  uploadProfileImage: (path: string, file: File) => mocks.apiRequest(path, { method: "POST", body: file }),
+  profileImageValidationError: (file: File | null) =>
+    file && file.size > 5 * 1024 * 1024
+      ? "Ảnh không được vượt quá 5 MB."
+      : null,
+  uploadProfileImage: (path: string, file: File) =>
+    mocks.apiRequest(path, { method: "POST", body: file }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -23,8 +25,14 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/link", () => ({
-  default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>{children}</a>
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
   ),
 }));
 
@@ -71,15 +79,39 @@ describe("customer account profile", () => {
     const user = userEvent.setup();
     render(<AccountProfilePage />);
 
-    expect(await screen.findByRole("heading", { name: "Hồ sơ cá nhân" })).toBeInTheDocument();
-    const currentImagePanel = await screen.findByRole("complementary", { name: "Ảnh hồ sơ hiện tại" });
-    const selectedImagePanel = await screen.findByRole("complementary", { name: "Ảnh đang chọn" });
-    expect(await within(currentImagePanel).findByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" })).toBeInTheDocument();
-    expect(within(selectedImagePanel).getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Hồ sơ cá nhân" }),
+    ).toBeInTheDocument();
+    const currentImagePanel = await screen.findByRole("complementary", {
+      name: "Ảnh hồ sơ hiện tại",
+    });
+    const selectedImagePanel = await screen.findByRole("complementary", {
+      name: "Ảnh đang chọn",
+    });
+    expect(
+      await within(currentImagePanel).findByRole("img", {
+        name: "Ảnh có sẵn: chưa có ảnh",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(selectedImagePanel).getByRole("img", {
+        name: "Ảnh đang chọn: chưa chọn ảnh",
+      }),
+    ).toBeInTheDocument();
     const form = screen.getByLabelText("Ảnh đại diện").closest("form");
-    expect(form).not.toContainElement(within(currentImagePanel).getByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" }));
-    expect(form).not.toContainElement(within(selectedImagePanel).getByRole("img", { name: "Ảnh đang chọn: chưa chọn ảnh" }));
-    const displayName = await screen.findByRole("textbox", { name: "Tên hiển thị" });
+    expect(form).not.toContainElement(
+      within(currentImagePanel).getByRole("img", {
+        name: "Ảnh có sẵn: chưa có ảnh",
+      }),
+    );
+    expect(form).not.toContainElement(
+      within(selectedImagePanel).getByRole("img", {
+        name: "Ảnh đang chọn: chưa chọn ảnh",
+      }),
+    );
+    const displayName = await screen.findByRole("textbox", {
+      name: "Tên hiển thị",
+    });
     await user.clear(displayName);
     await user.type(displayName, "Lan Nguyễn");
     await user.click(screen.getByRole("button", { name: "Lưu hồ sơ" }));
@@ -114,10 +146,15 @@ describe("customer account profile", () => {
         method: "POST",
         body: file,
       });
-      expect(mocks.apiRequest).toHaveBeenCalledWith("customer/profile", expect.objectContaining({
-        method: "PUT",
-        body: expect.stringContaining("\"avatarUrl\":\"https://images.example.com/customer-avatar\""),
-      }));
+      expect(mocks.apiRequest).toHaveBeenCalledWith(
+        "customer/profile",
+        expect.objectContaining({
+          method: "PUT",
+          body: expect.stringContaining(
+            '"avatarUrl":"https://images.example.com/customer-avatar"',
+          ),
+        }),
+      );
     });
   });
 
@@ -127,8 +164,12 @@ describe("customer account profile", () => {
 
     render(<AccountProfilePage />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Không thể tải hồ sơ.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Không thể tải hồ sơ.",
+    );
     await user.click(screen.getByRole("button", { name: "Thử lại" }));
-    expect(await screen.findByRole("textbox", { name: "Tên hiển thị" })).toHaveValue("Lan");
+    expect(
+      await screen.findByRole("textbox", { name: "Tên hiển thị" }),
+    ).toHaveValue("Lan");
   });
 });

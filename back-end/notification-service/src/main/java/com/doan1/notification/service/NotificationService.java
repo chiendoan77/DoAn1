@@ -14,6 +14,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class NotificationService {
@@ -114,6 +116,20 @@ public class NotificationService {
 
   private void dispatchToChannels(
       UUID recipientId, String recipientRole, String title, String content) {
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              deliver(recipientId, recipientRole, title, content);
+            }
+          });
+    } else {
+      deliver(recipientId, recipientRole, title, content);
+    }
+  }
+
+  private void deliver(UUID recipientId, String recipientRole, String title, String content) {
     for (NotificationChannel channel : channels) {
       try {
         if (channel.isEnabled()) {

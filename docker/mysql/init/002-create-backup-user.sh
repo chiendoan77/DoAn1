@@ -14,4 +14,5 @@ mysql_sql="CREATE USER IF NOT EXISTS '${escaped_username}'@'%' IDENTIFIED BY '${
 for database in doan1_identity doan1_profile doan1_catalog doan1_booking doan1_notification doan1_review; do
     mysql_sql="${mysql_sql} GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON \`${database}\`.* TO '${escaped_username}'@'%';"
 done
-mysql --protocol=socket --user=root --execute="$mysql_sql"
+# The statement contains a password. Keep it off the mysql process command line.
+mysql --protocol=socket --user=root <<< "$mysql_sql"

@@ -20,6 +20,7 @@ final class FullBackupService {
   private final BackupStateOperations state;
   private final BackupLogBuffer logs;
   private final Clock clock;
+  private final Path directory;
 
   FullBackupService(
       BackupStateStore stateStore,
@@ -29,6 +30,19 @@ final class FullBackupService {
       BackupStateOperations state,
       BackupLogBuffer logs,
       Clock clock) {
+    this(stateStore, mysql, r2, objectMapper, state, logs, clock, Path.of("/var/lib/mysql"));
+  }
+
+  FullBackupService(
+      BackupStateStore stateStore,
+      MysqlClient mysql,
+      R2Storage r2,
+      ObjectMapper objectMapper,
+      BackupStateOperations state,
+      BackupLogBuffer logs,
+      Clock clock,
+      Path directory) {
+    this.directory = directory;
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
@@ -39,18 +53,20 @@ final class FullBackupService {
   }
 
   Map<String, Object> performFullBackup() {
-    Path sqlPath = null;
-    try {
+    try (var workspace = BackupWorkspace.create(stateStore.workDir())) {
+      r2.requireBackupBucket();
       logs.append(
           BackupLogBuffer.Source.BACKUP, BackupLogBuffer.Level.INFO, "Bắt đầu Full Backup.");
       state.updateStatus(Map.of("operationPhase", "DUMPING"));
+      String uuid = BinlogSource.identity(mysql, directory);
       String backupId =
           "doan1-full-"
               + DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
                   .withZone(ZoneOffset.UTC)
                   .format(clock.instant());
-      sqlPath = stateStore.workDir().resolve(backupId + ".sql");
-      Path gzipPath = stateStore.workDir().resolve(backupId + ".sql.gz");
+      Path sqlPath = workspace.directory().resolve(backupId + ".sql");
+      Path gzipPath = workspace.directory().resolve(backupId + ".sql.gz");
+      var before = DrillEvidence.beforeDump(mysql);
       mysql.dump(sqlPath);
       byte[] header;
       try (InputStream input = Files.newInputStream(sqlPath)) {
@@ -69,7 +85,6 @@ final class FullBackupService {
         input.transferTo(output);
       }
       Files.deleteIfExists(sqlPath);
-      sqlPath = null;
 
       BackupService.BackupMetadata metadata =
           new BackupService.BackupMetadata(
@@ -81,8 +96,16 @@ final class FullBackupService {
               BackupService.DATABASES,
               start.file(),
               start.position());
-      Path metadataPath = stateStore.workDir().resolve(backupId + ".json");
-      Path shaPath = stateStore.workDir().resolve(backupId + ".sha256");
+      Path metadataPath = workspace.directory().resolve(backupId + ".json");
+      var verification = DrillEvidence.capture(mysql, metadata, before);
+      byte[] report = objectMapper.writeValueAsBytes(verification);
+      if (!DrillEvidence.CONTENT.equals(verification.scope())) {
+        logs.append(
+            BackupLogBuffer.Source.BACKUP,
+            BackupLogBuffer.Level.WARN,
+            "Chưa chứng minh được dữ liệu cùng mốc snapshot. Chỉ kiểm tra danh mục khi diễn tập.");
+      }
+      Path shaPath = workspace.directory().resolve(backupId + ".sha256");
       objectMapper.writerWithDefaultPrettyPrinter().writeValue(metadataPath.toFile(), metadata);
       Files.writeString(
           shaPath,
@@ -91,15 +114,23 @@ final class FullBackupService {
 
       state.updateStatus(Map.of("operationPhase", "UPLOADING_FULL"));
       try (S3Client client = r2.openClient(false)) {
+        var source = BinlogSource.read(mysql, directory);
+        if (!source.uuid().equals(uuid))
+          throw new IllegalStateException("SOURCE_HISTORY_UNCERTAIN");
+        ArchiveGuard.open(r2, client, source, objectMapper, clock.instant());
+        Map<String, String> headers = Map.of(ArchiveGuard.SOURCE, uuid);
         String fullKey = "full/" + gzipPath.getFileName();
         String metadataKey = "metadata/" + metadataPath.getFileName();
         String shaKey = "metadata/" + backupId + ".sha256";
-        r2.upload(client, fullKey, gzipPath, "application/gzip", Map.of());
-        r2.upload(client, shaKey, shaPath, "text/plain", Map.of());
-        verifyUploadedObject(client, fullKey, Files.size(gzipPath));
-        verifyUploadedObject(client, shaKey, Files.size(shaPath));
-        r2.upload(client, metadataKey, metadataPath, "application/json", Map.of());
-        verifyUploadedObject(client, metadataKey, Files.size(metadataPath));
+        r2.upload(client, fullKey, gzipPath, "application/gzip", headers);
+        r2.upload(client, shaKey, shaPath, "text/plain", headers);
+        verifyUploadedObject(client, fullKey, Files.size(gzipPath), uuid);
+        verifyUploadedObject(client, shaKey, Files.size(shaPath), uuid);
+        String reportKey = DrillEvidence.key(backupId);
+        r2.uploadBytes(client, reportKey, report, "application/json", headers);
+        verifyUploadedObject(client, reportKey, report.length, uuid);
+        r2.upload(client, metadataKey, metadataPath, "application/json", headers);
+        verifyUploadedObject(client, metadataKey, Files.size(metadataPath), uuid);
       }
       Map<String, Object> metadataMap = objectMapper.convertValue(metadata, BackupService.MAP_TYPE);
       state.audit(
@@ -121,27 +152,19 @@ final class FullBackupService {
           "Full Backup hoàn tất: " + metadata.sizeBytes() + " bytes, SHA256 " + metadata.sha256());
       return metadataMap;
     } catch (Exception exception) {
-      if (sqlPath != null) {
-        BackupService.deleteAfterFailure(sqlPath);
-      }
       logs.append(
           BackupLogBuffer.Source.BACKUP,
           BackupLogBuffer.Level.FAIL,
-          "Full Backup thất bại: " + safeFailure(exception));
+          "Full Backup thất bại: " + BackupService.message(exception));
       throw BackupService.propagate("Full backup failed.", exception);
     }
   }
 
-  private String safeFailure(Exception exception) {
-    String message = exception.getMessage();
-    if (message == null || message.isBlank()) {
-      return exception.getClass().getSimpleName();
-    }
-    return message.replaceAll("[\\r\\n]+", " ");
-  }
-
-  private void verifyUploadedObject(S3Client client, String key, long expectedSize) {
-    if (r2.head(client, key).contentLength() != expectedSize) {
+  private void verifyUploadedObject(S3Client client, String key, long expectedSize, String uuid) {
+    var head = r2.head(client, key);
+    if (!uuid.equals(head.metadata().get(ArchiveGuard.SOURCE)))
+      throw new IllegalStateException("SOURCE_HISTORY_UNCERTAIN");
+    if (head.contentLength() == null || head.contentLength() != expectedSize) {
       throw new IllegalStateException("Upload object không đầy đủ: " + key);
     }
   }

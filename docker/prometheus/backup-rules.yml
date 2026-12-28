@@ -1,0 +1,78 @@
+groups:
+  - name: backup
+    rules:
+      - alert: BackupWorkerDown
+        expr: up{job="backup-service"} == 0 or absent(up{job="backup-service"})
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Không kết nối được với worker sao lưu"
+          runbook: "docs/runbooks/backup.md#backupworkerdown"
+      - alert: BackupStateUnavailable
+        expr: up{job="backup-service"} == 1 unless on(job,instance) backup_state_available{job="backup-service"} == 1
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Không đọc được trạng thái sao lưu"
+          runbook: "docs/runbooks/backup.md#backupstateunavailable"
+      - alert: BackupScanStalled
+        expr: |
+          (backup_binlog_scan_stale{job="backup-service"} == 1
+          or backup_binlog_scan_confirmed{job="backup-service"} == 0
+          or backup_binlog_timing_unknown{job="backup-service"} == 1)
+          and on(job,instance) backup_state_available{job="backup-service"} == 1
+        for: 2m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Chưa xác nhận được lần quét binlog gần đây"
+          runbook: "docs/runbooks/backup.md#backupscanstalled"
+      - alert: BackupBinlogGap
+        expr: backup_binlog_missing_ranges{job="backup-service"} > 0
+        for: 30s
+        labels: {severity: page}
+        annotations:
+          summary: "Chuỗi binlog bị thiếu"
+          runbook: "docs/runbooks/backup.md#backupbinloggap"
+      - alert: BackupTaskFailed
+        expr: backup_error_active{job="backup-service"} == 1
+        for: 30s
+        labels: {severity: ticket}
+        annotations:
+          summary: "Lỗi tác vụ sao lưu {{ $labels.task }}"
+          runbook: "docs/runbooks/backup.md#backuptaskfailed"
+      - alert: BackupJobLongRunning
+        expr: |
+          backup_operation_running_seconds{job="backup-service"} > 7200
+          or backup_scheduled_running_seconds{job="backup-service"} > 7200
+        for: 1m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Tác vụ sao lưu kéo dài hơn hai giờ"
+          runbook: "docs/runbooks/backup.md#backupjoblongrunning"
+      - alert: BackupFullMissingOrLate
+        expr: |
+          backup_full_overdue{job="backup-service"} == 1
+          or (backup_state_available{job="backup-service"} == 1
+          unless on(job,instance) backup_full_age_seconds{job="backup-service"} >= 0)
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "Chưa xác nhận được Full Backup hoặc đã quá hai chu kỳ"
+          runbook: "docs/runbooks/backup.md#backupfullmissingorlate"
+      - alert: BackupTempSpaceLow
+        expr: |
+          backup_temp_free_bytes{job="backup-service"} < on(job,instance) backup_full_size_bytes{job="backup-service"}
+          or (backup_state_available{job="backup-service"} == 1
+          unless on(job,instance) backup_temp_free_bytes{job="backup-service"} >= 0)
+        for: 1m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Không xác minh được đủ chỗ cho một bản sao nén"
+          runbook: "docs/runbooks/backup.md#backuptempspacelow"
+      - alert: BackupDrillUnverified
+        expr: backup_drill_unverified{job="backup-service"} == 1
+        for: 30s
+        labels: {severity: ticket}
+        annotations:
+          summary: "Diễn tập gần nhất chưa xác minh đủ dữ liệu"
+          runbook: "docs/runbooks/backup.md#backupdrillunverified"

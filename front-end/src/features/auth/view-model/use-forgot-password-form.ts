@@ -15,7 +15,11 @@ export function useForgotPasswordFormViewModel() {
       await requestReset(email);
       setSubmitted(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không thể gửi yêu cầu đặt lại mật khẩu.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không thể gửi yêu cầu đặt lại mật khẩu.",
+      );
     } finally {
       setBusy(false);
     }

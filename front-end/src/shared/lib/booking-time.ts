@@ -18,7 +18,8 @@ export function vietnamInputValue(date: Date): string {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(date);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  const part = (type: string) =>
+    parts.find((item) => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 }
 

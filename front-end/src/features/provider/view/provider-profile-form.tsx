@@ -3,7 +3,8 @@
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
-import type { OwnProviderProfile, ServiceCategory } from "@/lib/api";
+import type { OwnProviderProfile } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { ProfileImageComparison } from "@/shared/ui/profile-image-comparison";
 import { ProviderProfileCategories } from "./provider-profile-categories";
 import type { ProfileFormData } from "../model/provider-profile-types";
@@ -85,7 +86,9 @@ export function ProviderProfileForm({
               required
               maxLength={120}
               value={form.fullName}
-              onChange={(event) => setForm({ ...form, fullName: event.target.value })}
+              onChange={(event) =>
+                setForm({ ...form, fullName: event.target.value })
+              }
               className={styles.input}
               placeholder="Tên hiển thị với khách hàng"
             />
@@ -103,7 +106,9 @@ export function ProviderProfileForm({
               pattern="(?=(?:\D*\d){8,15}\D*$)[+0-9() .-]{8,32}"
               title="Nhập 8-15 chữ số; chỉ dùng số, dấu +, khoảng trắng, ngoặc, dấu chấm hoặc dấu gạch ngang."
               value={form.phoneNumber}
-              onChange={(event) => setForm({ ...form, phoneNumber: event.target.value })}
+              onChange={(event) =>
+                setForm({ ...form, phoneNumber: event.target.value })
+              }
               className={styles.input}
               aria-describedby="provider-phone-help"
             />
@@ -134,7 +139,9 @@ export function ProviderProfileForm({
               type="text"
               required
               value={form.address}
-              onChange={(event) => setForm({ ...form, address: event.target.value })}
+              onChange={(event) =>
+                setForm({ ...form, address: event.target.value })
+              }
               className={styles.input}
               placeholder="Ví dụ: Quận Cầu Giấy, Hà Nội"
               maxLength={500}
@@ -143,7 +150,8 @@ export function ProviderProfileForm({
 
           <div className={`${styles.field} ${styles.fieldWide}`}>
             <label htmlFor="provider-image-file" className={styles.label}>
-              Ảnh đại diện / cơ sở {!form.imageUrl && <span aria-hidden="true">*</span>}
+              Ảnh đại diện / cơ sở{" "}
+              {!form.imageUrl && <span aria-hidden="true">*</span>}
             </label>
             <input
               id="provider-image-file"
@@ -154,11 +162,17 @@ export function ProviderProfileForm({
                 onImageChange(event.currentTarget.files?.[0] ?? null)
               }
               className={styles.input}
-              aria-describedby={imageError ? "provider-image-error" : "provider-image-help"}
+              aria-describedby={
+                imageError ? "provider-image-error" : "provider-image-help"
+              }
               aria-invalid={Boolean(imageError)}
             />
             {imageError && (
-              <span id="provider-image-error" role="alert" className={styles.fieldHint}>
+              <span
+                id="provider-image-error"
+                role="alert"
+                className={styles.fieldHint}
+              >
                 {imageError}
               </span>
             )}
@@ -173,14 +187,17 @@ export function ProviderProfileForm({
 
           <div className={`${styles.field} ${styles.fieldWide}`}>
             <label htmlFor="description" className={styles.label}>
-              Giới thiệu kinh nghiệm và dịch vụ <span aria-hidden="true">*</span>
+              Giới thiệu kinh nghiệm và dịch vụ{" "}
+              <span aria-hidden="true">*</span>
             </label>
             <Textarea
               id="description"
               required
               rows={4}
               value={form.description}
-              onChange={(event) => setForm({ ...form, description: event.target.value })}
+              onChange={(event) =>
+                setForm({ ...form, description: event.target.value })
+              }
               className={styles.textarea}
               placeholder="Giới thiệu năng lực, kinh nghiệm, cam kết chất lượng..."
               maxLength={1000}

@@ -7,7 +7,7 @@ import com.doan1.identity.dto.request.VerifyEmailRequest;
 import com.doan1.identity.dto.response.AccountResponse;
 import com.doan1.identity.dto.response.EmailVerificationResponse;
 import com.doan1.identity.dto.response.LoginResponse;
-import jakarta.servlet.http.HttpServletRequest;
+import java.util.UUID;
 
 public interface AuthService {
   AccountResponse register(RegisterRequest input);
@@ -22,10 +22,5 @@ public interface AuthService {
 
   void logout(String refreshToken);
 
-  AccountResponse currentAccount(HttpServletRequest request);
-
-  com.doan1.identity.dto.response.ForgotPasswordResponse forgotPassword(
-      com.doan1.identity.dto.request.ForgotPasswordRequest request);
-
-  void resetPassword(com.doan1.identity.dto.request.ResetPasswordRequest request);
+  AccountResponse currentAccount(UUID accountId);
 }

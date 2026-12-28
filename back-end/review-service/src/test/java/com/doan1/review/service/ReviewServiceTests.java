@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.doan1.api.BusinessException;
 import com.doan1.review.client.BookingReviewEligibilityClient;
 import com.doan1.review.dto.ReviewEligibility;
 import com.doan1.review.entity.Review;
@@ -22,7 +23,6 @@ import java.time.Clock;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
 
 class ReviewServiceTests {
   private ReviewRepository reviews;
@@ -38,14 +38,16 @@ class ReviewServiceTests {
     booking = mock(BookingReviewEligibilityClient.class);
     auditLogs = mock(ReviewAdminAuditLogRepository.class);
     when(auditLogs.save(any(ReviewAdminAuditLog.class))).thenAnswer(inv -> inv.getArgument(0));
+    Clock clock = Clock.systemUTC();
+    var events = new ReviewEventOutbox(outbox, new ObjectMapper().findAndRegisterModules(), clock);
     service =
         new ReviewService(
             reviews,
-            outbox,
+            new ReviewSubmissionWriter(reviews, events),
             booking,
-            new ObjectMapper().findAndRegisterModules(),
+            events,
             auditLogs,
-            Clock.systemUTC());
+            clock);
   }
 
   @Test
@@ -79,7 +81,7 @@ class ReviewServiceTests {
     when(reviews.existsByBookingIdAndReviewerAccountId(bookingId, reviewerId)).thenReturn(true);
 
     assertThrows(
-        ResponseStatusException.class,
+        BusinessException.class,
         () -> service.add(reviewerId, "CUSTOMER", bookingId, 4, "Already reviewed"));
 
     verify(booking, never()).check(bookingId, reviewerId, "CUSTOMER");
@@ -112,7 +114,13 @@ class ReviewServiceTests {
 
     assertEquals(5, updated.rating());
     assertEquals("Rất hài lòng sau khi hỗ trợ", updated.comment());
-    verify(outbox).save(any(ReviewOutboxEvent.class));
+    var event = forClass(ReviewOutboxEvent.class);
+    verify(outbox).save(event.capture());
+    var submitted =
+        new ObjectMapper()
+            .findAndRegisterModules()
+            .readValue(event.getValue().getPayload(), com.doan1.events.ReviewSubmittedEvent.class);
+    assertEquals(existing.getUpdatedAt(), submitted.occurredAt());
   }
 
   @Test
@@ -133,12 +141,12 @@ class ReviewServiceTests {
             java.time.Instant.now());
     when(reviews.findById(reviewId)).thenReturn(java.util.Optional.of(existing));
 
-    ResponseStatusException exception =
+    BusinessException exception =
         assertThrows(
-            ResponseStatusException.class,
+            BusinessException.class,
             () -> service.update(reviewerId, reviewId, 5, "Không phải chủ sở hữu"));
 
-    assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, exception.getStatusCode());
+    assertEquals(com.doan1.api.ErrorCode.FORBIDDEN, exception.code());
     verify(outbox, never()).save(any(ReviewOutboxEvent.class));
   }
 

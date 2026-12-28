@@ -52,6 +52,34 @@ class CatalogClientContractTests {
   }
 
   @Test
+  void archivedPackageNotFoundBecomesAnUnavailableBookingRequest() throws IOException {
+    UUID packageId = UUID.randomUUID();
+    HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+    server.createContext(
+        "/internal/catalog/packages/" + packageId,
+        exchange -> {
+          exchange.sendResponseHeaders(404, -1);
+          exchange.close();
+        });
+    server.start();
+    try {
+      var client =
+          new CatalogClient(
+              RestClient.builder(),
+              "http://localhost:" + server.getAddress().getPort(),
+              "booking-catalog-contract-test-key");
+      var failure =
+          assertThrows(
+              org.springframework.web.server.ResponseStatusException.class,
+              () -> client.getApprovedPackage(packageId));
+      assertEquals(400, failure.getStatusCode().value());
+      assertEquals("Gói dịch vụ không còn khả dụng.", failure.getReason());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
   void rejectsUnapprovedPackageResponseFromCatalog() throws IOException {
     UUID packageId = UUID.randomUUID();
     HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);

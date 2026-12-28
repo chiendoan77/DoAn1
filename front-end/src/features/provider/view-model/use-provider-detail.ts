@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Provider, ServicePackage } from "@/lib/api";
+import type { Provider } from "@/shared/model/profile-types";
+import type { ServicePackage } from "@/shared/model/catalog-types";
 import { useCategories } from "@/shared/view-model/use-categories";
 import { getProvider, getCategoryPackages } from "../model/provider-detail";
 
@@ -24,19 +25,28 @@ export function useProviderDetailViewModel(providerId: string) {
         );
         if (active) {
           const unique = new Map<string, ServicePackage>();
-          packagePages.forEach((page) => page?.content.forEach((item) => {
-            if (item.providerId === providerId) unique.set(item.id, item);
-          }));
+          packagePages.forEach((page) =>
+            page?.content.forEach((item) => {
+              if (item.providerId === providerId) unique.set(item.id, item);
+            }),
+          );
           setPackages([...unique.values()]);
         }
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "Không tải được nhà cung cấp.");
+        if (active)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Không tải được nhà cung cấp.",
+          );
       } finally {
         if (active) setLoading(false);
       }
     }
     void load();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [providerId]);
 
   return { categories, provider, packages, loading, error };

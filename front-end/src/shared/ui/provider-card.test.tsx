@@ -21,7 +21,9 @@ describe("ProviderCard", () => {
 
     expect(screen.getByText("4.5 sao (12 đánh giá)")).toBeInTheDocument();
     expect(screen.getByText("Dịch vụ chăm sóc nhà cửa")).toBeInTheDocument();
-    const card = screen.getByRole("button", { name: /Bỏ chọn nhà cung cấp Nhà cung cấp, 4.5 sao/ });
+    const card = screen.getByRole("button", {
+      name: /Bỏ chọn nhà cung cấp Nhà cung cấp, 4.5 sao/,
+    });
     expect(card).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(card);

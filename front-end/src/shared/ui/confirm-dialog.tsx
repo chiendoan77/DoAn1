@@ -38,12 +38,19 @@ export function ConfirmDialog({
   const id = useId();
   const [reason, setReason] = useState("");
   const [text, setText] = useState("");
-  const disabled = loading
-    || (requireReason && reason.trim().length < minReasonLength)
-    || (requireText ? text !== requireText : false);
+  const disabled =
+    loading ||
+    (requireReason && reason.trim().length < minReasonLength) ||
+    (requireText ? text !== requireText : false);
 
   return (
-    <Dialog id={id} open={open} title={title} description={description} onClose={onCancel}>
+    <Dialog
+      id={id}
+      open={open}
+      title={title}
+      description={description}
+      onClose={onCancel}
+    >
       {children}
       {requireReason && (
         <label htmlFor={`${id}-reason`} className="block text-sm font-semibold">
@@ -59,7 +66,9 @@ export function ConfirmDialog({
             rows={4}
             className="mt-2 w-full rounded-md border border-border px-3 py-2"
           />
-          <span className="mt-1 block font-normal text-muted">Tối thiểu {minReasonLength} ký tự, tối đa 500 ký tự.</span>
+          <span className="mt-1 block font-normal text-muted">
+            Tối thiểu {minReasonLength} ký tự, tối đa 500 ký tự.
+          </span>
         </label>
       )}
       {requireText && (
@@ -74,8 +83,30 @@ export function ConfirmDialog({
         </label>
       )}
       <div className="mt-5 flex justify-end gap-3">
-        <Button variant={/quay lại|xem lại/i.test(cancelLabel) ? "secondary" : "cancel"} type="button" onClick={onCancel}>{cancelLabel}</Button>
-        <Button variant={/hủy|xóa|xoá|từ chối|tạm khóa|ngừng|rút yêu cầu|vô hiệu|ẩn đánh giá/i.test(confirmLabel) ? "destructive" : "primary"} type="button" loading={loading} disabled={disabled} onClick={() => void onConfirm(requireReason ? reason.trim() : undefined)}>
+        <Button
+          variant={
+            /quay lại|xem lại/i.test(cancelLabel) ? "secondary" : "cancel"
+          }
+          type="button"
+          onClick={onCancel}
+        >
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={
+            /hủy|xóa|xoá|từ chối|tạm khóa|ngừng|rút yêu cầu|vô hiệu|ẩn đánh giá/i.test(
+              confirmLabel,
+            )
+              ? "destructive"
+              : "primary"
+          }
+          type="button"
+          loading={loading}
+          disabled={disabled}
+          onClick={() =>
+            void onConfirm(requireReason ? reason.trim() : undefined)
+          }
+        >
           {confirmLabel}
         </Button>
       </div>

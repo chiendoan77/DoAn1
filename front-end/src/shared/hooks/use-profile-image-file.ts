@@ -11,19 +11,23 @@ export function useProfileImageFile() {
     if (previewRef.current && typeof URL.revokeObjectURL === "function") {
       URL.revokeObjectURL(previewRef.current);
     }
-    const preview = selected && typeof URL.createObjectURL === "function"
-      ? URL.createObjectURL(selected)
-      : null;
+    const preview =
+      selected && typeof URL.createObjectURL === "function"
+        ? URL.createObjectURL(selected)
+        : null;
     previewRef.current = preview;
     setFile(selected);
     setPreviewUrl(preview);
   }, []);
 
-  useEffect(() => () => {
-    if (previewRef.current && typeof URL.revokeObjectURL === "function") {
-      URL.revokeObjectURL(previewRef.current);
-    }
-  }, []);
+  useEffect(
+    () => () => {
+      if (previewRef.current && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(previewRef.current);
+      }
+    },
+    [],
+  );
 
   return { file, previewUrl, selectFile };
 }

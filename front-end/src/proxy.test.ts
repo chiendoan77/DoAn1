@@ -2,18 +2,37 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { NextRequest } from "next/server";
 import { proxy } from "@/proxy";
-import { requiredRoleForPath, verifyAccessToken } from "@/lib/auth/verified-session";
+import {
+  requiredRoleForPath,
+  verifyAccessToken,
+} from "@/lib/auth/verified-session";
 
-const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const publicKeyBase64 = publicKey.export({ type: "spki", format: "der" }).toString("base64");
+const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+});
+const publicKeyBase64 = publicKey
+  .export({ type: "spki", format: "der" })
+  .toString("base64");
 
 function token(role: string, expiresAt = Math.floor(Date.now() / 1000) + 300) {
-  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
-  const payload = Buffer.from(JSON.stringify({
-    sub: "account-1", iss: "doan1-identity", aud: ["doan1-platform"], role, exp: expiresAt,
-  })).toString("base64url");
+  const header = Buffer.from(
+    JSON.stringify({ alg: "RS256", typ: "JWT" }),
+  ).toString("base64url");
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: "account-1",
+      iss: "doan1-identity",
+      aud: ["doan1-platform"],
+      role,
+      exp: expiresAt,
+    }),
+  ).toString("base64url");
   const signingInput = `${header}.${payload}`;
-  const signature = sign("RSA-SHA256", Buffer.from(signingInput), privateKey).toString("base64url");
+  const signature = sign(
+    "RSA-SHA256",
+    Buffer.from(signingInput),
+    privateKey,
+  ).toString("base64url");
   return `${signingInput}.${signature}`;
 }
 
@@ -39,8 +58,12 @@ describe("server route access guard", () => {
   it("redirects unauthenticated and wrong-role requests before rendering protected pages", async () => {
     vi.stubEnv("JWT_PUBLIC_KEY_BASE64", publicKeyBase64);
 
-    const anonymous = await proxy(new NextRequest("http://localhost/admin/accounts"));
-    expect(anonymous.headers.get("location")).toContain("/login?next=%2Fadmin%2Faccounts");
+    const anonymous = await proxy(
+      new NextRequest("http://localhost/admin/accounts"),
+    );
+    expect(anonymous.headers.get("location")).toContain(
+      "/login?next=%2Fadmin%2Faccounts",
+    );
 
     const customerRequest = new NextRequest("http://localhost/admin/accounts");
     customerRequest.cookies.set("nhatot_session", token("CUSTOMER"));

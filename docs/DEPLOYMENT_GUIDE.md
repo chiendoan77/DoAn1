@@ -92,6 +92,10 @@ Integration client chỉ dùng Gateway. Các service port được publish loopb
 
 ## Dừng và dữ liệu local
 
+Compose mặc định dùng tên dự án `doan1`. Khi clone sang thư mục khác trên cùng Docker Engine, bạn vẫn dùng lại volume `doan1_mysql-data` và các volume khác của dự án nếu chúng còn tồn tại. Giữ lại cấu hình `.env` cũ, đặc biệt là mật khẩu MySQL và tài khoản của các service. Nếu cần dữ liệu cũ, hãy kiểm tra bằng `docker volume inspect doan1_mysql-data` trước khi chạy `docker compose up`. Nếu thiếu volume, Compose sẽ tạo volume mới.
+
+Khi chuyển thư mục, chạy `docker compose down` ở bản cũ trước khi khởi động bản mới. Các bản clone mặc định cùng quản lý một stack. Chỉ dùng `-p` hoặc `COMPOSE_PROJECT_NAME` với tên khác khi muốn tách riêng stack và dữ liệu, ví dụ cho CI.
+
 Dừng stack foreground bằng `Ctrl+C`; chạy detached thì dùng `docker compose down`. Volume MySQL được giữ lại sau khi dừng. `docker compose down --volumes` xóa volume dữ liệu local; chỉ dùng khi chủ ý reset data, không chạy trên dữ liệu cần giữ.
 
 Các port có thể override qua biến trong `.env`; xem `docker-compose.yml` để biết tên chính xác. Không sửa `API_GATEWAY_URL` của frontend thành một service URL.

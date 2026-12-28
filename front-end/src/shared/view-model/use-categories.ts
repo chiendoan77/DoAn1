@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiRequestError, ServiceCategory } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { getCategories } from "@/shared/model/categories";
 
 type CategoriesState = {
@@ -25,12 +26,15 @@ export function useCategories() {
       })
       .catch((cause: unknown) => {
         if (!active) return;
-        const error = cause instanceof ApiRequestError || cause instanceof Error
-          ? cause.message
-          : "Không tải được danh mục dịch vụ.";
+        const error =
+          cause instanceof ApiRequestError || cause instanceof Error
+            ? cause.message
+            : "Không tải được danh mục dịch vụ.";
         setState({ categories: [], loading: false, error });
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   return state;

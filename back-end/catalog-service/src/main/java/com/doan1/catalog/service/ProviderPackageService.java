@@ -1,23 +1,27 @@
 package com.doan1.catalog.service;
 
 import com.doan1.api.PageResponse;
-import com.doan1.catalog.client.ProviderEligibilityClient;
 import com.doan1.catalog.dto.request.CreatePackageRequest;
 import com.doan1.catalog.dto.request.UpdatePackageRequest;
 import com.doan1.catalog.dto.response.PackageResponse;
 import com.doan1.catalog.enums.PackageStatus;
+import com.doan1.catalog.port.ProviderEligibility;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ProviderPackageService {
-  private final ProviderEligibilityClient eligibility;
+  private final ProviderEligibility eligibility;
   private final PackageWorkflowService workflow;
+  private final PackageQueryService queries;
 
   public ProviderPackageService(
-      ProviderEligibilityClient eligibility, PackageWorkflowService workflow) {
+      ProviderEligibility eligibility,
+      PackageWorkflowService workflow,
+      PackageQueryService queries) {
     this.eligibility = eligibility;
     this.workflow = workflow;
+    this.queries = queries;
   }
 
   public PackageResponse create(UUID accountId, CreatePackageRequest request) {
@@ -27,15 +31,15 @@ public class ProviderPackageService {
 
   public PageResponse<PackageResponse> list(
       UUID accountId, int page, int size, String sort, String direction) {
-    return workflow.providerPackages(accountId, page, size, sort, direction);
+    return queries.providerPackages(accountId, page, size, sort, direction);
   }
 
   public PackageResponse get(UUID accountId, UUID packageId) {
-    return workflow.providerPackage(accountId, packageId);
+    return queries.providerPackage(accountId, packageId);
   }
 
   public PackageResponse update(UUID accountId, UUID packageId, UpdatePackageRequest request) {
-    PackageResponse existing = workflow.providerPackage(accountId, packageId);
+    PackageResponse existing = queries.providerPackage(accountId, packageId);
     UUID providerId =
         existing.status() == PackageStatus.APPROVED
             ? eligibility.requireEligibleProvider(accountId, request.categoryId())
@@ -48,7 +52,7 @@ public class ProviderPackageService {
   }
 
   public PackageResponse submit(UUID accountId, UUID packageId, long expectedVersion) {
-    PackageResponse existing = workflow.providerPackage(accountId, packageId);
+    PackageResponse existing = queries.providerPackage(accountId, packageId);
     UUID providerId = eligibility.requireEligibleProvider(accountId, existing.categoryId());
     return workflow.submit(accountId, providerId, packageId, expectedVersion);
   }

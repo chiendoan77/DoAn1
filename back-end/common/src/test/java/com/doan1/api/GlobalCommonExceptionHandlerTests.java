@@ -30,6 +30,11 @@ class GlobalCommonExceptionHandlerTests {
 
   @RestController
   static class TestController {
+    @GetMapping("/business/{code}")
+    void rejected(@PathVariable ErrorCode code) {
+      throw new BusinessException(code, "reason");
+    }
+
     @GetMapping("/test/success")
     String success() {
       return "OK";
@@ -91,6 +96,20 @@ class GlobalCommonExceptionHandlerTests {
   record TestBody(@NotNull(message = "Giá trị không được null") String name) {}
 
   private MockMvc mockMvc;
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.CsvSource({
+    "VALIDATION_FAILED,400", "UNAUTHORIZED,401", "FORBIDDEN,403", "EMAIL_NOT_VERIFIED,403",
+    "NOT_FOUND,404", "INVALID_STATE,409", "CONFLICT,409", "BOOKING_QUOTA_EXCEEDED,409",
+    "ACCOUNT_LOCKED,429", "RATE_LIMITED,429", "INTERNAL_ERROR,500"
+  })
+  void mapsBusinessErrorsWithoutChangingPublicCodes(String code, int expected) throws Exception {
+    mockMvc
+        .perform(get("/business/" + code))
+        .andExpect(status().is(expected))
+        .andExpect(jsonPath("$.code").value(code))
+        .andExpect(jsonPath("$.detail").value("reason"));
+  }
 
   @BeforeEach
   void setUp() {

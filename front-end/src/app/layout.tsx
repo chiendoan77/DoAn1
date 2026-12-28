@@ -13,7 +13,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={styles.documentRoot}>
       <body className={styles.pageBody}>
-        <a className="skip-link" href="#content-start">Bỏ qua tới nội dung</a>
+        <a className="skip-link" href="#content-start">
+          Bỏ qua tới nội dung
+        </a>
         <SessionProvider>
           <ToastProvider>{children}</ToastProvider>
         </SessionProvider>

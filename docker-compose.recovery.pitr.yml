@@ -1,0 +1,8 @@
+# Add to the recovery + R2 files only when initializing a fresh PITR project.
+services:
+  recovery-db:
+    volumes:
+      - ./docker/mysql/recovery/pitr.sql:/docker-entrypoint-initdb.d/002-pitr.sql:ro
+  recovery-cli:
+    environment:
+      RECOVERY_PITR_ENABLED: "true"

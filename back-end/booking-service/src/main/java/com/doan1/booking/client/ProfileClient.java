@@ -1,6 +1,7 @@
 package com.doan1.booking.client;
 
 import com.doan1.booking.dto.response.ProviderDetailsResponse;
+import com.doan1.booking.port.ProviderDirectory;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.UUID;
@@ -14,7 +15,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Component
-public class ProfileClient {
+public class ProfileClient implements ProviderDirectory {
   private final RestClient restClient;
   private final String serviceApiKey;
 
@@ -29,6 +30,7 @@ public class ProfileClient {
     this.serviceApiKey = serviceApiKey;
   }
 
+  @Override
   public ProviderDetailsResponse getApprovedProvider(String categoryId, UUID providerId) {
     if (serviceApiKey.isBlank()) {
       throw new ResponseStatusException(

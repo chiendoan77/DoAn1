@@ -1,9 +1,17 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import type { Account, CustomerProfile, Provider } from "@/lib/api";
-import { deleteSession, hasSessionCookies, getCurrentAccount } from "@/shared/model/session";
-import { getCustomerProfile, getProviderProfile } from "@/shared/model/profiles";
+import type { Account } from "@/shared/model/account-types";
+import type { CustomerProfile, Provider } from "@/shared/model/profile-types";
+import {
+  deleteSession,
+  hasSessionCookies,
+  getCurrentAccount,
+} from "@/shared/model/session";
+import {
+  getCustomerProfile,
+  getProviderProfile,
+} from "@/shared/model/profiles";
 
 type SessionValue = {
   account: Account | null;
@@ -18,7 +26,8 @@ const SessionContext = createContext<SessionValue | null>(null);
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
-  const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
+  const [customerProfile, setCustomerProfile] =
+    useState<CustomerProfile | null>(null);
   const [providerProfile, setProviderProfile] = useState<Provider | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -89,7 +98,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
 
     void loadSession();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function signOut() {
@@ -104,14 +115,24 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }
 
   const value = useMemo(
-    () => ({ account, customerProfile, providerProfile, loading, refresh, signOut }),
+    () => ({
+      account,
+      customerProfile,
+      providerProfile,
+      loading,
+      refresh,
+      signOut,
+    }),
     [account, customerProfile, providerProfile, loading],
   );
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
+  );
 }
 
 export function useSession() {
   const value = useContext(SessionContext);
-  if (!value) throw new Error("useSession must be used inside SessionProvider.");
+  if (!value)
+    throw new Error("useSession must be used inside SessionProvider.");
   return value;
 }

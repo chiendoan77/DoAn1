@@ -1,4 +1,5 @@
-import { apiRequest, type Account } from "@/lib/api";
+import { apiRequest } from "@/lib/api";
+import type { Account } from "@/shared/model/account-types";
 
 export async function hasSessionCookies() {
   const response = await fetch("/api/session", { cache: "no-store" });

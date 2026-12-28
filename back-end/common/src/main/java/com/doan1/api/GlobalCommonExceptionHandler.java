@@ -127,6 +127,28 @@ public class GlobalCommonExceptionHandler extends ResponseEntityExceptionHandler
     return ResponseEntity.status(status).headers(headers).body(problem);
   }
 
+  @ExceptionHandler(BusinessException.class)
+  public ResponseEntity<ProblemDetail> handleBusinessFailure(BusinessException failure) {
+    HttpStatus status =
+        switch (failure.code()) {
+          case VALIDATION_FAILED -> HttpStatus.BAD_REQUEST;
+          case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
+          case FORBIDDEN, EMAIL_NOT_VERIFIED -> HttpStatus.FORBIDDEN;
+          case NOT_FOUND -> HttpStatus.NOT_FOUND;
+          case CONFLICT,
+              INVALID_STATE,
+              BOOKING_QUOTA_EXCEEDED,
+              BOOKING_SLOT_TAKEN,
+              DUPLICATE_IDENTITY ->
+              HttpStatus.CONFLICT;
+          case RATE_LIMITED, ACCOUNT_LOCKED -> HttpStatus.TOO_MANY_REQUESTS;
+          case UPSTREAM_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+          default -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+    return ResponseEntity.status(status)
+        .body(ProblemDetails.of(status, failure.getMessage(), failure.code()));
+  }
+
   @ExceptionHandler(ResponseStatusException.class)
   public ResponseEntity<Object> handleResponseStatus(
       ResponseStatusException ex, HttpServletRequest request) {

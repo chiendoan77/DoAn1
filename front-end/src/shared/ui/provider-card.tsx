@@ -43,18 +43,33 @@ export function ProviderCard({
         <span className="flex flex-wrap items-center gap-1 text-xs" aria-hidden>
           <span className="flex">
             {Array.from({ length: 5 }, (_, index) => (
-              <Star key={index} size={14} className={index < Math.round(safeRating) ? "fill-amber-400 text-amber-400" : "text-muted"} />
+              <Star
+                key={index}
+                size={14}
+                className={
+                  index < Math.round(safeRating)
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-muted"
+                }
+              />
             ))}
           </span>
           {formattedRating} ({reviewCount})
         </span>
-        <span className="sr-only">{formattedRating} sao{reviewCount > 0 && ` (${reviewCount} đánh giá)`}</span>
+        <span className="sr-only">
+          {formattedRating} sao{reviewCount > 0 && ` (${reviewCount} đánh giá)`}
+        </span>
         <span className="flex items-center gap-1 text-text-secondary">
           <MapPin size={15} className="shrink-0" aria-hidden />
           <span className="line-clamp-1">{address}</span>
         </span>
-        <span className="line-clamp-2 text-muted">{description || "Chưa có mô tả chi tiết cho nhà cung cấp này."}</span>
-        <span className="action primary"><CalendarDays aria-hidden />Đặt lịch ngay</span>
+        <span className="line-clamp-2 text-muted">
+          {description || "Chưa có mô tả chi tiết cho nhà cung cấp này."}
+        </span>
+        <span className="action primary">
+          <CalendarDays aria-hidden />
+          Đặt lịch ngay
+        </span>
       </span>
     </button>
   );

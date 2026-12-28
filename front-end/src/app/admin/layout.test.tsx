@@ -15,7 +15,12 @@ describe("bố cục quản trị", () => {
       </AdminLayout>,
     );
 
-    expect(screen.getByRole("navigation", { name: "Điều hướng quản trị" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sao lưu" })).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("navigation", { name: "Điều hướng quản trị" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sao lưu" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });

@@ -63,6 +63,15 @@ public class IdentityExceptionHandler {
     return ResponseEntity.status(exception.getStatusCode()).body(problem);
   }
 
+  @ExceptionHandler(com.doan1.identity.service.VerificationDeliveryException.class)
+  public ResponseEntity<ProblemDetail> deliveryFailed(
+      com.doan1.identity.service.VerificationDeliveryException failure) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+        .body(
+            ProblemDetails.of(
+                HttpStatus.SERVICE_UNAVAILABLE, failure.getMessage(), ErrorCode.INTERNAL_ERROR));
+  }
+
   @ExceptionHandler(DataIntegrityViolationException.class)
   public ResponseEntity<ProblemDetail> duplicateIdentity() {
     ProblemDetail problem =

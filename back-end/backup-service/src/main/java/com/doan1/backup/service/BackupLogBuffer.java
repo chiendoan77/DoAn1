@@ -32,7 +32,7 @@ public class BackupLogBuffer {
   private static final int MESSAGE_LIMIT = 300;
   private static final Pattern SECRET_ASSIGNMENT =
       Pattern.compile(
-          "(?i)(password|secret|token|access[_ -]?key|api[_ -]?key|refresh[_ -]?token)"
+          "(?i)(password|secret(?:[_ -]?access[_ -]?key)?|token|access[_ -]?key(?:[_ -]?id)?|api[_ -]?key|refresh[_ -]?token)"
               + "\\s*[=:]\\s*[^\\s,;]+");
 
   private final LinkedList<Entry> entries = new LinkedList<>();

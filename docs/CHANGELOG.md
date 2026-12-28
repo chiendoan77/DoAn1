@@ -1,5 +1,88 @@
 # Changelog
 
+## 2026-12-28 — Sửa thông báo danh mục và điểm đánh giá, tách trách nhiệm backend
+
+- Notification V3 tăng độ dài `related_type`. Kênh tùy chọn chỉ gửi sau khi commit inbox.
+- Profile V10 lưu trạng thái ẩn và mốc sự kiện đánh giá. Review dùng thời điểm sửa trong `ReviewSubmitted` khi cập nhật. Xem [hướng dẫn đối soát](./services/profile/README.md#sự-kiện) cho dữ liệu đã có.
+- Tách truy vấn, ghi outbox, quản trị tài khoản và hồ sơ, khôi phục mật khẩu, lập lịch và đọc metadata backup. Booking lấy dữ liệu từ xa trước khi giữ khóa. Giữ nguyên các route và DTO công khai.
+- Bổ sung kiểm thử phụ thuộc theo [DEC-033](./DECISIONS.md#dec-033--phân-tách-nghiệp-vụ-và-giao-tiếp-http-trong-backend). Chuyển `JwtTestKeys` sang test JAR nội bộ.
+- Bổ sung [bộ kiểm thử tích hợp Docker](../scripts/test-rating-integration.py) cho hai migration, đối soát rating và phát lại sự kiện qua RabbitMQ. Đã kiểm tra bằng dữ liệu mẫu trên mạng nội bộ riêng và xác nhận dọn tài nguyên qua log.
+
+## 2026-12-28 — Đối chiếu tài liệu và kiểm thử thủ công
+
+- Ghi kết quả [kiểm thử Admin, PITR, Compare, nâng cấp Catalog và Mailpit](./BACKUP_HANDOVER.md#kiểm-thử-thủ-công-ngày-28122026) vào [sổ kiểm thử](./TEST_CASES.csv). Tách kết quả kho mô phỏng khỏi các ca yêu cầu Cloudflare R2.
+- Bổ sung các API danh sách và tạo Full còn thiếu. Ghi nhận lỗi quyền tệp cũ và kết quả Compare không cập nhật sau diễn tập. Chưa thay đổi mã xử lý hai lỗi.
+
+## 2026-12-28 — Nghiệm thu và bàn giao backup (giai đoạn 9)
+
+- Tách [hai quy trình phục hồi](./BACKUP_RECOVERY.md#chọn-quy-trình-theo-sự-cố), bổ sung ví dụ Restore và Compare, mốc thời gian, điều kiện dừng, quyền thực, cấu hình R2 và bằng chứng cần giữ.
+- Thêm [bài thử PowerShell](./RECOVERY_DRILL.md#xuất-và-nạp-lại-bản-sao-bằng-powershell) cho sáu schema trên hai máy MySQL cô lập. Script 002 chuyển SQL chứa mật khẩu qua đầu vào chuẩn và giữ nguyên danh sách quyền.
+- [Biên bản bàn giao](./BACKUP_HANDOVER.md) ghi kết quả DR-01 đến DR-13, bộ kiểm thử hồi quy và lịch đề xuất. Còn phải tách kho ảnh và khóa dùng chung, xác nhận quyền R2, kênh cảnh báo ngoài hệ thống và mục tiêu phục hồi trước khi vận hành thật.
+
+## 2026-12-28 — Lưu trữ gói dịch vụ (giai đoạn 8)
+
+- Catalog dùng Flyway V4 và lưu thời điểm lưu trữ thay cho xóa dòng. Ghi hành động `DELETED` cùng tài khoản và phiên bản trong một giao dịch. Giữ dữ liệu đặt lịch đã tạo.
+- Nhà cung cấp chỉ thấy **Lưu trữ** trên gói nháp hoặc bị từ chối. Admin có thể [tra lịch sử theo mã](./services/catalog/README.md#lưu-trữ-gói-theo-dec-010) kể cả khi gói đã biến mất khỏi danh sách. Không tự phục hồi dữ liệu đã xóa.
+
+## 2026-12-28 — Bảo vệ R2 và dữ liệu tạm (giai đoạn 7)
+
+- Giới hạn phiên đọc S3, chặn ghi backup vào kho ảnh và cảnh báo cấu hình khóa phục hồi trên Admin. Giữ đường đọc bản cũ theo DEC-028.
+- Cô lập file tạm, dọn phần sót sau gián đoạn theo khóa worker và tách khỏi lịch sử điều tra. Giới hạn thông tin lỗi đưa lên log, trạng thái và audit.
+- Thử thay khóa, khóa theo prefix và mất trạng thái trên kho mô phỏng. Chưa thay đổi quyền, dữ liệu hay retention trên Cloudflare.
+
+## 2026-12-28 — Giám sát backup và trạng thái tác vụ (giai đoạn 6)
+
+- Micrometer xuất số liệu từ trạng thái cục bộ. Prometheus kiểm tra worker và 9 điều kiện cảnh báo trên mạng nội bộ. Bổ sung [quy trình xử lý](./runbooks/backup.md) và bài thử đích nhận giả lập, chưa gửi thông báo ra ngoài.
+- Admin đối chiếu mã tác vụ sau HTTP 202, theo dõi lỗi và làm mới danh sách khi công việc kết thúc. Sau khi khởi động lại cần có lần quét thành công mới. Kết quả diễn tập thiếu bằng chứng giữ nguyên thời điểm thành công đã xác minh trước đó.
+
+## 2026-12-27 — Theo dõi và bảo toàn binlog (giai đoạn 5)
+
+- Worker kiểm tra nguồn MySQL, file trùng tên, SHA256 và khoảng thiếu. Dùng điều kiện ghi cho object mới và cập nhật manifest. [Hướng dẫn chuyển kho](./BACKUP_RECOVERY.md#cấu-hình-r2) nêu cách giữ kho cũ chỉ đọc khi thiếu định danh.
+- [Admin](./API_DOCUMENTATION.md) hiển thị tuổi giao dịch chờ, tình trạng quét và mốc giao dịch đã xác minh. Chuẩn bị binlog là thao tác riêng có xác nhận, khóa và audit. Restore kiểm tra lại điểm dừng giao dịch trước khi thay dữ liệu recovery.
+- Giữ nguyên lịch quét, lịch Full Backup và thời hạn binlog. Đã thử tình huống R2 gián đoạn, nguồn mới trùng tên và PITR với hai MySQL riêng. Xem BKP-015 đến BKP-017.
+
+## 2026-12-27 — Kiểm chứng diễn tập Restore (giai đoạn 4)
+
+- Full Backup mới lưu báo cáo có phiên bản ở `verification/`. Diễn tập đối chiếu danh mục, cấu trúc, Flyway, số dòng và nội dung với đúng bản sao. Kết quả thiếu bằng chứng được ghi `PARTIAL`.
+- [API Admin](./API_DOCUMENTATION.md) yêu cầu xác nhận trước khi thay dữ liệu recovery. Tách mã tác vụ khỏi mã kết quả, lưu lịch sử và báo rõ bước lỗi. Giao diện phân biệt kết quả Full Restore với trạng thái chưa kiểm thử PITR.
+- [Hai lượt diễn tập độc lập](./RECOVERY_DRILL.md) đo thời gian đến khi đọc, ghi thử và hoàn tác trên booking mẫu. Lượt đầy đủ đạt bảy ca DR. Xem BKP-012 đến BKP-014.
+
+## 2026-12-27 — Phát hiện dữ liệu thiếu khi so sánh (giai đoạn 3)
+
+- Compare đọc danh mục của cả hai MySQL, nhận diện schema hoặc bảng bị thiếu và kiểm tra cấu trúc trước khi đọc dòng. Thay `GROUP_CONCAT` bằng đối chiếu tuần tự theo từng thành phần khóa, tách NULL và chuỗi rỗng.
+- [API Compare](./API_DOCUMENTATION.md) và giao diện Admin hiển thị phạm vi đã kiểm tra, lý do chưa hoàn tất và cảnh báo khi nguồn còn có thể ghi. Giới hạn xem trước độc lập với số dòng đã đọc. Khóa và nội dung nhạy cảm được che mặc định.
+- [BKP-010 và BKP-011](./TEST_CASES.csv) bao gồm kiểm thử giới hạn, mất schema, khác biệt ở cuối dữ liệu, khóa nhị phân, mất kết nối và thời gian chờ.
+
+## 2026-12-27 — Chặn ghi và thay MySQL (giai đoạn 2)
+
+- Thay hướng dẫn nạp đè primary bằng [quy trình chuyển máy và quay lại](./BACKUP_RECOVERY.md). Bổ sung cách giữ chứng cứ, kiểm tra bản sao trên đích trống và đối soát giao dịch, hàng đợi, email và tài sản ngoài DB.
+- Thêm [diễn tập DR-08 đến DR-13](./RECOVERY_DRILL.md) dùng MySQL 8.0.46 và RabbitMQ 3.13.7 trên mạng Docker riêng. Cả sáu ca đạt với dữ liệu mẫu. Chưa kiểm chứng triển khai ứng dụng thật, gửi email hay lưu chuỗi mới trên Cloudflare R2.
+
+## 2026-12-27 — Diễn tập mất hoàn toàn MySQL chính (1D)
+
+- Sửa cảnh báo `RECOVERY_INCOMPLETE` khi tranh khóa. Mỗi phiên theo dõi việc tự tạo tệp nhật ký và ghi kết quả xác minh. Đã chạy lại DR-01 đến DR-07, kiểm tra riêng phiên thua khóa ở DR-05 và phiên bị ngắt ở DR-06.
+- Thêm [bộ diễn tập DR-01 đến DR-07](./RECOVERY_DRILL.md) chạy với MySQL 8.0.46 và kho HTTPS mô phỏng S3 chỉ đọc. Tự tạo mẫu ở sáu schema và ba binlog, gỡ nguồn trước khi khôi phục.
+- Kiểm tra độc lập dữ liệu, mốc commit trùng giây, chuỗi bị thiếu hoặc hỏng, sai đích, tranh khóa và nạp dở. Lưu kết quả, số đo và nhật ký đọc bên ngoài volume của đích.
+- Đã chạy đủ bảy ca với kho mô phỏng. Còn cần kiểm chứng Cloudflare R2 và xác nhận của người vận hành độc lập.
+
+## 2026-12-27 — PITR độc lập từ R2 (1C)
+
+- CLI lập kế hoạch và nạp Full Backup cùng chuỗi binlog đã lưu khi không còn primary. Hỗ trợ giờ có offset và vị trí giao dịch, chặn mốc mơ hồ trong cùng giây.
+- Kiểm tra tọa độ, nguồn, checksum, thứ tự, phạm vi schema và ranh giới commit trước khi nạp. Bổ sung quyền riêng cho đích PITR và xác minh khóa sau khi `mysqlbinlog` thay đổi mã phiên hiển thị.
+- Bổ sung [hướng dẫn vận hành](./BACKUP_RECOVERY.md), bộ mẫu binlog MySQL 8.0.46 và kiểm thử thời điểm, giao dịch và lỗi chuỗi.
+
+## 2026-12-27 — Khôi phục Full Backup khi mất primary (1B)
+
+- Thêm cách liệt kê, lập kế hoạch và nạp `FULL_ONLY` từ R2 vào MySQL trống. CLI yêu cầu xác nhận mã kế hoạch cùng UUID và tải lại bản đã chọn để kiểm tra trước khi nạp.
+- Giới hạn quyền nạp trong sáu schema, giữ khóa cùng phiên và ghi nhật ký trên volume riêng. Giữ nguyên đích khi có lỗi. Không tự nạp chồng hoặc chuyển ứng dụng.
+- Bổ sung [quy trình vận hành](./BACKUP_RECOVERY.md) và thử nghiệm với dump mẫu MySQL 8.0.46 qua kho HTTPS mô phỏng S3. Chưa kiểm thử Cloudflare R2 thật hay phục hồi giao dịch sau snapshot.
+
+## 2026-12-26 — Kiểm tra môi trường recovery độc lập (1A)
+
+- Thêm `docker-compose.recovery.yml` và lệnh `recovery check` trong image Backup. Có thể kiểm tra đích mới khi thiếu MySQL chính, JWT và volume cũ.
+- Kiểm tra cấu hình khóa đọc riêng, UUID, hostname, tài khoản, khóa phiên và schema. Chưa đọc object R2 hay nạp dữ liệu ở chế độ độc lập.
+- Bổ sung [hướng dẫn vận hành](./BACKUP_RECOVERY.md) và kiểm thử hồi quy cho CLI, quyền Admin và lịch worker.
+
 ## 2026-12-26 — Giao diện NhàTốt
 
 - Áp dụng Be Vietnam Pro, minh họa lưu cục bộ, màu nâu be và chế độ tối theo thiết bị cho tám nhóm tính năng.

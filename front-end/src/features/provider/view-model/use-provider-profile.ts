@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ApiRequestError, OwnProviderProfile, ServiceCategory, profileImageValidationError } from "@/lib/api";
+import { ApiRequestError, profileImageValidationError } from "@/lib/api";
+import type { OwnProviderProfile } from "@/shared/model/profile-types";
+import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import type { ProfileFormData } from "../model/provider-profile-types";
 import { getCurrentAccount } from "@/shared/model/session";
-import { getProviderProfile, uploadProviderImage } from "@/shared/model/profiles";
+import {
+  getProviderProfile,
+  uploadProviderImage,
+} from "@/shared/model/profiles";
 import { getCategories } from "@/shared/model/categories";
 import {
   requestCategories,
@@ -30,7 +35,9 @@ export function useProviderProfile() {
   const [profile, setProfile] = useState<OwnProviderProfile | null>(null);
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [form, setForm] = useState<ProfileFormData>(emptyFormData);
-  const [additionalCategoryIds, setAdditionalCategoryIds] = useState<string[]>([]);
+  const [additionalCategoryIds, setAdditionalCategoryIds] = useState<string[]>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [categoryActionLoading, setCategoryActionLoading] = useState(false);
@@ -45,7 +52,9 @@ export function useProviderProfile() {
     try {
       const account = await getCurrentAccount();
       if (account.role !== "PROVIDER") {
-        router.replace(account.role === "CUSTOMER" ? "/account" : "/admin/providers");
+        router.replace(
+          account.role === "CUSTOMER" ? "/account" : "/admin/providers",
+        );
         return;
       }
       const [catList, profileRes] = await Promise.all([
@@ -62,7 +71,8 @@ export function useProviderProfile() {
       if (profileRes) {
         setForm({
           fullName: profileRes.fullName,
-          phoneNumber: profileRes.phoneNumber?.trim() || account.phoneNumber.trim(),
+          phoneNumber:
+            profileRes.phoneNumber?.trim() || account.phoneNumber.trim(),
           categoryIds: profileRes.categoryIds || [],
           address: profileRes.address || "",
           imageUrl: profileRes.imageUrl || "",
@@ -81,7 +91,11 @@ export function useProviderProfile() {
         router.replace("/login?next=/provider-dashboard/profile");
         return;
       }
-      setError(cause instanceof Error ? cause.message : "Không tải được hồ sơ nhà cung cấp.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được hồ sơ nhà cung cấp.",
+      );
     } finally {
       setLoading(false);
     }
@@ -123,7 +137,9 @@ export function useProviderProfile() {
       setAdditionalCategoryIds([]);
       toast.success("Đã gửi yêu cầu đăng ký danh mục mới để Admin duyệt.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không đăng ký được danh mục.");
+      setError(
+        cause instanceof Error ? cause.message : "Không đăng ký được danh mục.",
+      );
     } finally {
       setCategoryActionLoading(false);
     }
@@ -139,7 +155,11 @@ export function useProviderProfile() {
       setForm((current) => ({ ...current, categoryIds: updated.categoryIds }));
       toast.success("Đã rút yêu cầu đăng ký danh mục.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không rút được yêu cầu danh mục.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không rút được yêu cầu danh mục.",
+      );
     } finally {
       setCategoryActionLoading(false);
     }
@@ -217,7 +237,8 @@ export function useProviderProfile() {
       setShowConfirm(false);
       setConfirmError("");
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Không lưu được hồ sơ.";
+      const message =
+        cause instanceof Error ? cause.message : "Không lưu được hồ sơ.";
       if (inConfirmationDialog) setConfirmError(message);
       else setError(message);
     } finally {
@@ -229,7 +250,9 @@ export function useProviderProfile() {
     .filter((category) => form.categoryIds.includes(category.id))
     .map((category) => category.name);
   const additionalCategories = categories.filter((category) => {
-    const status = profile?.categories.find((item) => item.id === category.id)?.status;
+    const status = profile?.categories.find(
+      (item) => item.id === category.id,
+    )?.status;
     return status !== "APPROVED" && status !== "PENDING";
   });
 

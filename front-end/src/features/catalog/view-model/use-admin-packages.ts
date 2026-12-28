@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { PackageApproval, ServicePackage } from "@/lib/api";
+import type { PackageApproval } from "@/features/catalog/model/package-approval";
+import type { ServicePackage } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
-import { matchesAdminSearch } from "@/features/admin/model/admin-search";
+import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   listPackages,
@@ -28,9 +29,14 @@ export function useAdminPackagesViewModel() {
   const [history, setHistory] = useState<Record<string, PackageApproval[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [approvePackage, setApprovePackage] = useState<ServicePackage | null>(null);
-  const [rejectPackage, setRejectPackage] = useState<ServicePackage | null>(null);
-  const [deactivatePackage, setDeactivatePackage] = useState<ServicePackage | null>(null);
+  const [approvePackage, setApprovePackage] = useState<ServicePackage | null>(
+    null,
+  );
+  const [rejectPackage, setRejectPackage] = useState<ServicePackage | null>(
+    null,
+  );
+  const [deactivatePackage, setDeactivatePackage] =
+    useState<ServicePackage | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -45,13 +51,17 @@ export function useAdminPackagesViewModel() {
       const result = await listPackages(allPackages);
       setPackages(result.content);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được gói dịch vụ.");
+      setError(
+        cause instanceof Error ? cause.message : "Không tải được gói dịch vụ.",
+      );
     } finally {
       setLoading(false);
     }
   }, [allPackages, router]);
 
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  useEffect(() => {
+    void Promise.resolve().then(load);
+  }, [load]);
 
   const filteredPackages = packages.filter((servicePackage) =>
     matchesAdminSearch(
@@ -75,13 +85,20 @@ export function useAdminPackagesViewModel() {
       setApprovePackage(null);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không duyệt được gói dịch vụ.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không duyệt được gói dịch vụ.",
+      );
     } finally {
       setActionBusy(false);
     }
   }
 
-  async function reject(servicePackage: ServicePackage, suppliedReason?: string) {
+  async function reject(
+    servicePackage: ServicePackage,
+    suppliedReason?: string,
+  ) {
     const reason = suppliedReason?.trim();
     if (!reason) {
       setError("Vui lòng nhập lý do từ chối.");
@@ -95,7 +112,11 @@ export function useAdminPackagesViewModel() {
       setRejectPackage(null);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không từ chối được gói dịch vụ.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không từ chối được gói dịch vụ.",
+      );
     } finally {
       setActionBusy(false);
     }
@@ -110,19 +131,34 @@ export function useAdminPackagesViewModel() {
       setDeactivatePackage(null);
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không ngừng hoạt động được gói dịch vụ.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không ngừng hoạt động được gói dịch vụ.",
+      );
     } finally {
       setActionBusy(false);
     }
   }
 
-  async function showHistory(servicePackage: ServicePackage) {
+  const historyLookupId =
+    !loading &&
+    filteredPackages.length === 0 &&
+    /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(search.trim())
+      ? search.trim().toLowerCase()
+      : null;
+
+  async function showHistory(packageId: string) {
     setError("");
     try {
-      const items = await getPackageHistory(servicePackage);
-      setHistory((current) => ({ ...current, [servicePackage.id]: items }));
+      const items = await getPackageHistory(packageId);
+      setHistory((current) => ({ ...current, [packageId]: items }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Không tải được lịch sử kiểm duyệt.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Không tải được lịch sử kiểm duyệt.",
+      );
     }
   }
 
@@ -143,6 +179,7 @@ export function useAdminPackagesViewModel() {
     search,
     setSearch,
     filteredPackages,
+    historyLookupId,
     approve,
     reject,
     deactivate,

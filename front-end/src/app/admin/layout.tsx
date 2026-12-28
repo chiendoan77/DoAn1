@@ -2,23 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck, Database, LayoutGrid, PackageCheck, Star, UserRound, Users, Menu, X } from "lucide-react";
+import {
+  CalendarCheck,
+  Database,
+  LayoutGrid,
+  PackageCheck,
+  Star,
+  UserRound,
+  Users,
+  Menu,
+  X,
+} from "lucide-react";
 import { ReactNode, useState } from "react";
 
 const adminNavigation = [
-  { group: "Duyệt", items: [
-    { href: "/admin/providers", label: "Hồ sơ", Icon: UserRound },
-    { href: "/admin/packages", label: "Gói", Icon: PackageCheck },
-    { href: "/admin/reviews", label: "Đánh giá", Icon: Star },
-  ]},
-  { group: "Vận hành", items: [
-    { href: "/admin/bookings", label: "Lịch hẹn", Icon: CalendarCheck },
-    { href: "/admin/accounts", label: "Tài khoản", Icon: Users },
-    { href: "/admin/categories", label: "Danh mục", Icon: LayoutGrid },
-  ]},
-  { group: "Hệ thống", items: [
-    { href: "/admin/backups", label: "Sao lưu", Icon: Database },
-  ]},
+  {
+    group: "Duyệt",
+    items: [
+      { href: "/admin/providers", label: "Hồ sơ", Icon: UserRound },
+      { href: "/admin/packages", label: "Gói", Icon: PackageCheck },
+      { href: "/admin/reviews", label: "Đánh giá", Icon: Star },
+    ],
+  },
+  {
+    group: "Vận hành",
+    items: [
+      { href: "/admin/bookings", label: "Lịch hẹn", Icon: CalendarCheck },
+      { href: "/admin/accounts", label: "Tài khoản", Icon: Users },
+      { href: "/admin/categories", label: "Danh mục", Icon: LayoutGrid },
+    ],
+  },
+  {
+    group: "Hệ thống",
+    items: [{ href: "/admin/backups", label: "Sao lưu", Icon: Database }],
+  },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -28,7 +45,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <nav aria-label="Điều hướng quản trị" className="grid gap-5 px-3 py-4">
       {adminNavigation.map((section) => (
         <section key={section.group}>
-          <h2 className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-muted">{section.group}</h2>
+          <h2 className="px-3 text-xs font-bold uppercase tracking-[0.16em] text-muted">
+            {section.group}
+          </h2>
           <div className="mt-2 grid gap-1">
             {section.items.map(({ href, label, Icon }) => {
               const active = pathname === href;
@@ -39,7 +58,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   onClick={() => setOpen(false)}
                   className={`flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-semibold ${
-                    active ? "bg-brand-100 text-brand-700" : "text-text-secondary hover:bg-brand-50"
+                    active
+                      ? "bg-brand-100 text-brand-700"
+                      : "text-text-secondary hover:bg-brand-50"
                   }`}
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />

@@ -38,6 +38,62 @@ class BackupStateStoreTests {
   }
 
   @Test
+  void restartCannotReuseAFreshScanAndFreezesInterruptedDuration() throws Exception {
+    var now = java.time.Instant.parse("2026-12-27T00:00:00Z");
+    var clock = Clock.fixed(now, java.time.ZoneOffset.UTC);
+    var mapper = new ObjectMapper();
+    var first = new BackupStateStore(mapper, properties(), clock);
+    first.initialize();
+    first.updateStatus(
+        Map.of(
+            "lastBinlogScanAt",
+            now.toString(),
+            "binlogTimingKnown",
+            true,
+            "operationId",
+            "abc",
+            "operationStatus",
+            "RUNNING",
+            "operationStartedAt",
+            now.minusSeconds(60).toString()));
+    assertEquals("IDLE", first.operationalStatus().get("binlogHealth"));
+    var restarted = new BackupStateStore(mapper, properties(), clock);
+    restarted.initialize();
+    var status = restarted.operationalStatus();
+    assertEquals("FAILED", status.get("operationStatus"));
+    assertEquals("abc", status.get("operationId"));
+    assertEquals(60000L, status.get("operationDurationMs"));
+    assertEquals(now.toString(), status.get("lastBackupErrorAt"));
+    assertEquals(false, status.get("scanConfirmed"));
+    assertEquals("UNKNOWN", status.get("binlogHealth"));
+    restarted.updateStatus(Map.of("lastBinlogScanAt", now.toString(), "binlogTimingKnown", true));
+    assertEquals(true, restarted.operationalStatus().get("scanConfirmed"));
+  }
+
+  @Test
+  void retainsVerifiedTimestampWhenLoadingPreMonitoringState() throws Exception {
+    var mapper = new ObjectMapper();
+    var instant = "2026-12-27T10:00:00Z";
+    var previous =
+        Map.of(
+            "status",
+            "PASS",
+            "FULL_RESTORE",
+            "PASS",
+            "imported",
+            true,
+            "verificationLevel",
+            DrillEvidence.CONTENT,
+            "finishedAt",
+            instant);
+    mapper.writeValue(directory.resolve("status.json").toFile(), Map.of("lastDrill", previous));
+    var store = new BackupStateStore(mapper, properties(), Clock.systemUTC());
+    store.initialize();
+    store.saveDrill(Map.of("status", "FAIL"));
+    assertEquals(instant, store.readStatus().get("lastSuccessfulDrillAt"));
+  }
+
+  @Test
   void marksInterruptedWorkerJobFailedWhilePreservingBackupData() throws Exception {
     ObjectMapper mapper = new ObjectMapper();
     Path statusFile = directory.resolve("status.json");

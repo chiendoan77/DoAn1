@@ -1,0 +1,26 @@
+# Test-only overlay. Both networks are internal. No published ports, no primary.
+services:
+  recovery-cli:
+    image: ${DRILL_IMAGE:?}
+    entrypoint: ["bash", "/drill/probe.sh"]
+    shm_size: 4m
+    environment:
+      JAVA_TOOL_OPTIONS: "-Djava.io.tmpdir=/dev/shm -Djavax.net.ssl.trustStore=/drill/trust.p12 -Djavax.net.ssl.trustStorePassword=changeit"
+    volumes:
+      - ./scripts/recovery-drill/probe.sh:/drill/probe.sh:ro
+      - ${DRILL_TRUST:?}:/drill/trust.p12:ro
+
+  fixture:
+    image: ${DRILL_IMAGE:?}
+    entrypoint: ["java", "-cp", "/bucket", "ReadOnlyBucket"]
+    user: mysql
+    read_only: true
+    cap_drop: [ALL]
+    volumes:
+      - ${DRILL_BUCKET_DIR:?}:/bucket:ro
+    networks:
+      r2:
+        aliases: [fixture-r2]
+networks:
+  r2:
+    internal: true

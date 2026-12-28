@@ -16,11 +16,8 @@ import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,12 +32,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.S3Exception;
-import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Service
 public class BackupService {
@@ -63,11 +57,10 @@ public class BackupService {
       Pattern.compile("CHANGE MASTER TO MASTER_LOG_FILE='([^']+)', MASTER_LOG_POS=(\\d+)");
   static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
-  private final BackupProperties properties;
   private final BackupStateStore stateStore;
   private final MysqlClient mysql;
   private final R2Storage r2;
-  private final ObjectMapper objectMapper;
+  private final BackupMetadataReader metadata;
   private final ExecutorService backupExecutor;
   private final BackupStateOperations stateOperations;
   private final FullBackupService fullBackups;
@@ -79,6 +72,7 @@ public class BackupService {
   private final BackupLogBuffer logs;
   private final BackupCompareService compare;
   private final Clock clock;
+  private final BackupMetrics metrics;
 
   public BackupService(
       BackupProperties properties,
@@ -89,12 +83,13 @@ public class BackupService {
       @Qualifier("backupExecutor") ExecutorService backupExecutor,
       BackupLogBuffer logs,
       BackupCompareService compare,
-      Clock clock) {
-    this.properties = properties;
+      Clock clock,
+      BackupMetrics metrics) {
+    this.metrics = metrics;
     this.stateStore = stateStore;
     this.mysql = mysql;
     this.r2 = r2;
-    this.objectMapper = objectMapper;
+    this.metadata = new BackupMetadataReader(r2, objectMapper);
     this.backupExecutor = backupExecutor;
     this.logs = logs;
     this.compare = compare;
@@ -105,48 +100,22 @@ public class BackupService {
     this.binlogs =
         new BinlogArchiveService(stateStore, mysql, r2, objectMapper, stateOperations, logs, clock);
     this.restores =
-        new BackupRestoreService(
-            properties, stateStore, mysql, r2, objectMapper, binlogs, stateOperations);
+        new BackupRestoreService(properties, stateStore, mysql, r2, objectMapper, stateOperations);
     this.lockFile = properties.stateDir().resolve("backup-worker.lock");
   }
 
   public Map<String, Object> status() {
     try {
-      return stateStore.readStatus();
+      var status = stateStore.operationalStatus();
+      status.put("r2Warnings", r2.warnings());
+      return status;
     } catch (IOException exception) {
       throw new IllegalStateException("Could not read backup status.", exception);
     }
   }
 
   public List<BackupMetadata> listBackups() {
-    try (S3Client client = r2.openClient(true)) {
-      List<BackupMetadata> backups = new ArrayList<>();
-      for (S3Object object : r2.list(client, "metadata/")) {
-        String key = object.key();
-        if (!key.endsWith(".json") || key.endsWith("binlog-manifest.json")) {
-          continue;
-        }
-        try (InputStream input =
-            client.getObject(request -> request.bucket(r2.bucket()).key(key))) {
-          BackupMetadata metadata = objectMapper.readValue(input, BackupMetadata.class);
-          if (metadata.backupId() == null
-              || !BACKUP_ID.matcher(metadata.backupId()).matches()
-              || metadata.sha256() == null
-              || metadata.sha256().isBlank()
-              || metadata.createdAt() == null
-              || metadata.databases() == null
-              || metadata.binlogStartFile() == null) {
-            throw new IllegalStateException(
-                "Invalid backup metadata: " + Path.of(key).getFileName());
-          }
-          backups.add(metadata);
-        }
-      }
-      backups.sort(Comparator.comparing(BackupMetadata::createdAt).reversed());
-      return backups;
-    } catch (IOException | S3Exception exception) {
-      throw new IllegalStateException("Could not list R2 backups.", exception);
-    }
+    return metadata.listBackups();
   }
 
   public List<BackupBinlog> listBinlogs() {
@@ -157,7 +126,15 @@ public class BackupService {
     return startJob(actor, "full_backup", this::fullBackup);
   }
 
+  public Map<String, Object> startPrepareBinlogs(String actor) {
+    if (operationLock.isLocked())
+      throw new CodedResponseStatusException(
+          HttpStatus.CONFLICT, "Worker đang bận.", ErrorCode.CONFLICT);
+    return startJob(actor, "prepare_binlogs", () -> archiveBinlogs(true));
+  }
+
   public Map<String, Object> startRestore(String actor, String backupId, String targetTime) {
+    restores.confirmAvailable();
     if (!BACKUP_ID.matcher(backupId).matches()) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Mã backup không hợp lệ.");
     }
@@ -170,13 +147,54 @@ public class BackupService {
       throw new CodedResponseStatusException(
           HttpStatus.BAD_REQUEST, "Mã backup không hợp lệ.", ErrorCode.VALIDATION_FAILED);
     }
-    return startJob(
-        actor, "drill_restore", () -> performDrill(backupId == null ? null : backupId.trim()));
+    restores.confirmAvailable();
+    if (jobRunning.get() || operationLock.isLocked()) throw recoveryBusy();
+    RecoverySession session;
+    try {
+      session = mysql.reserveRecovery();
+    } catch (IOException | IllegalStateException failure) {
+      throw recoveryBusy();
+    }
+    String jobId = UUID.randomUUID().toString();
+    try {
+      return startJob(
+          actor,
+          "drill_restore",
+          jobId,
+          () -> {
+            try (session) {
+              return withWorkerLock(() -> performDrill(jobId, backupId, session));
+            }
+          });
+    } catch (RuntimeException failure) {
+      session.close();
+      throw failure;
+    }
+  }
+
+  private static CodedResponseStatusException recoveryBusy() {
+    return new CodedResponseStatusException(
+        HttpStatus.CONFLICT,
+        "Không thể giữ khóa mysql-recovery. Kiểm tra đích, phiên điều tra và tác vụ đang chạy.",
+        ErrorCode.CONFLICT);
   }
 
   public Map<String, Object> latestDrill() {
     Map<String, Object> status = status();
     Object drill = status.get("lastDrill");
+    if ("drill_restore".equals(status.get("operation"))
+        && "RUNNING".equals(status.get("operationStatus"))
+        && (!(drill instanceof Map<?, ?> previous)
+            || !java.util.Objects.equals(status.get("operationId"), previous.get("jobId"))))
+      return fields(
+          "status",
+          "RUNNING",
+          "jobId",
+          status.get("operationId"),
+          "startedAt",
+          status.get("operationStartedAt"),
+          "steps",
+          List.of());
     if (!(drill instanceof Map<?, ?> drillMap)) {
       return fields(
           "drillId", null,
@@ -187,7 +205,14 @@ public class BackupService {
           "backupFile", null,
           "steps", List.of());
     }
-    return new LinkedHashMap<>((Map<String, Object>) drillMap);
+    var latest = new LinkedHashMap<>((Map<String, Object>) drillMap);
+    if ("PASS".equals(latest.get("status")) && !BackupStateStore.verifiedDrill(latest)) {
+      latest.put("status", "PARTIAL");
+      latest.put("FULL_RESTORE", "PARTIAL");
+      latest.put("PITR_REPLAY", "NOT_RUN");
+      latest.put("verificationLevel", "LEGACY_UNVERIFIED");
+    }
+    return latest;
   }
 
   public Map<String, Object> compareData(String schema, List<String> tables) {
@@ -209,30 +234,6 @@ public class BackupService {
       return parseOffsetDateTime(first).isEqual(parseOffsetDateTime(second));
     } catch (RuntimeException exception) {
       return false;
-    }
-  }
-
-  @Scheduled(
-      fixedDelayString =
-          "#{T(java.lang.Math).max(30, ${backup.schedule.binlog-archive-seconds:60}) * 1000}",
-      initialDelay = 0)
-  public void scheduledBinlogArchive() {
-    try {
-      archiveBinlogs();
-    } catch (RuntimeException exception) {
-      LOGGER.error("Scheduled binlog archive failed", exception);
-    }
-  }
-
-  @Scheduled(
-      fixedDelayString =
-          "#{T(java.lang.Math).max(300, ${backup.schedule.full-backup-seconds:86400}) * 1000}",
-      initialDelay = 0)
-  public void scheduledFullBackup() {
-    try {
-      fullBackup();
-    } catch (RuntimeException exception) {
-      LOGGER.error("Scheduled full backup failed", exception);
     }
   }
 
@@ -268,13 +269,17 @@ public class BackupService {
 
   private Map<String, Object> startJob(
       String actor, String action, Callable<Map<String, Object>> operation) {
+    return startJob(actor, action, UUID.randomUUID().toString(), operation);
+  }
+
+  private Map<String, Object> startJob(
+      String actor, String action, String jobId, Callable<Map<String, Object>> operation) {
     if (!jobRunning.compareAndSet(false, true)) {
       throw new CodedResponseStatusException(
           HttpStatus.CONFLICT,
           "Đang có tác vụ backup, diễn tập, so sánh hoặc restore khác.",
           ErrorCode.CONFLICT);
     }
-    String jobId = UUID.randomUUID().toString();
     try {
       updateStatus(
           fields(
@@ -288,13 +293,22 @@ public class BackupService {
               "QUEUED",
               "operationStartedAt",
               clock.instant().toString(),
+              "operationCompletedAt",
+              null,
+              "operationResult",
+              null,
               "operationError",
               null));
       audit(actor, action, "started", Map.of("jobId", jobId));
-      backupExecutor.execute(() -> runJob(actor, action, jobId, operation));
+      backupExecutor.execute(
+          () -> metrics.measure(action, false, () -> runJob(actor, action, jobId, operation)));
       return Map.of("jobId", jobId, "status", "RUNNING");
     } catch (RuntimeException exception) {
-      jobRunning.set(false);
+      try {
+        failJob(actor, action, jobId, exception);
+      } finally {
+        jobRunning.set(false);
+      }
       throw exception;
     }
   }
@@ -317,21 +331,30 @@ public class BackupService {
               "operationError",
               null));
     } catch (Exception exception) {
-      LOGGER.error("Background operation {} failed", action, exception);
-      recordJobFailure(actor, action, jobId, exception);
-      try {
-        updateStatus(
-            fields(
-                "operationStatus", "FAILED",
-                "operationPhase", "FAILED",
-                "operationCompletedAt", clock.instant().toString(),
-                "operationError",
-                    "Thao tác thất bại. Kiểm tra log backup-service để biết chi tiết."));
-      } catch (RuntimeException statusFailure) {
-        LOGGER.error("Could not persist failed backup job status", statusFailure);
-      }
+      failJob(actor, action, jobId, exception);
     } finally {
       jobRunning.set(false);
+    }
+  }
+
+  private void failJob(String actor, String action, String jobId, Exception exception) {
+    LOGGER
+        .atError()
+        .addKeyValue("task", action)
+        .addKeyValue("jobId", jobId)
+        .addKeyValue("error", message(exception))
+        .log("backup_job_failed");
+    recordJobFailure(actor, action, jobId, exception);
+    try {
+      updateStatus(
+          fields(
+              "operationStatus", "FAILED",
+              "operationPhase", "FAILED",
+              "operationCompletedAt", clock.instant().toString(),
+              "operationError",
+                  "Thao tác thất bại. Kiểm tra log backup-service để biết chi tiết."));
+    } catch (RuntimeException statusFailure) {
+      LOGGER.error("Could not persist failed backup job status {}", message(statusFailure));
     }
   }
 
@@ -339,29 +362,37 @@ public class BackupService {
     try {
       audit(actor, action, "failure", Map.of("jobId", jobId, "error", message(exception)));
     } catch (RuntimeException auditFailure) {
-      LOGGER.error("Could not persist failed backup job audit", auditFailure);
+      LOGGER.error("Could not persist failed backup job audit {}", message(auditFailure));
     }
   }
 
-  private Map<String, Object> fullBackup() {
+  Map<String, Object> fullBackup() {
     try {
       return withWorkerLock(fullBackups::performFullBackup);
     } catch (RuntimeException exception) {
-      LOGGER.error("Full backup failed", exception);
+      LOGGER.error("Full backup failed {}", message(exception));
       updateStatus(fields("lastFullBackupError", message(exception)));
       auditWorkerFailure("full_backup", exception);
       throw exception;
     }
   }
 
-  private Map<String, Object> archiveBinlogs() {
-    List<String> missing = new ArrayList<>();
+  Map<String, Object> archiveBinlogs(boolean prepare) {
     try {
-      return withWorkerLock(() -> binlogs.performBinlogArchive(missing));
+      return withWorkerLock(
+          () -> {
+            binlogs.performBinlogArchive(prepare);
+            var result = status();
+            return fields(
+                "lastBinlogScanAt",
+                result.get("lastBinlogScanAt"),
+                "lastVerifiedCommitAt",
+                result.get("lastVerifiedCommitAt"),
+                "binlogHealth",
+                result.get("binlogHealth"));
+          });
     } catch (RuntimeException exception) {
-      missing.add(message(exception));
-      LOGGER.error("Binary log archive failed", exception);
-      updateStatus(fields("lastBinlogArchiveError", message(exception), "missingBinlogs", missing));
+      LOGGER.error("Binary log archive failed {}", message(exception));
       auditWorkerFailure("archive_binlogs", exception);
       throw exception;
     }
@@ -369,122 +400,46 @@ public class BackupService {
 
   private Map<String, Object> restoreToRecovery(String backupId, String targetTime) {
     try {
-      mysql.executePrimarySql("FLUSH BINARY LOGS");
-      archiveBinlogs();
       return withWorkerLock(() -> restores.performRestore(backupId, targetTime));
     } catch (RuntimeException exception) {
-      LOGGER.error("PITR restore failed", exception);
+      LOGGER.error("PITR restore failed {}", message(exception));
       updateStatus(fields("lastRestoreError", message(exception)));
       auditWorkerFailure("restore_recovery", exception);
       throw exception;
     }
   }
 
-  private Map<String, Object> performDrill(String requestedBackupId) {
-    Instant startedAt = clock.instant();
-    String drillId = UUID.randomUUID().toString();
-    List<Map<String, Object>> steps = new ArrayList<>();
-    String backupFile = null;
-    String failureReason = null;
-    String status = "PASS";
+  private Map<String, Object> performDrill(
+      String jobId, String requested, RecoverySession session) {
+    DrillRun run = new DrillRun(jobId, clock, stateOperations);
     try {
-      List<BackupMetadata> backups = listBackups();
-      if (backups.isEmpty()) {
-        throw new IllegalStateException("Chưa có Full Backup để diễn tập.");
-      }
-      BackupMetadata selected =
-          requestedBackupId == null
-              ? backups.get(0)
-              : backups.stream()
-                  .filter(item -> item.backupId().equals(requestedBackupId))
-                  .findFirst()
-                  .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Full Backup."));
-      backupFile = selected.backupId();
-      addDrillStep(steps, "Chọn Full Backup", "OK", backupFile);
-      logs.append(
-          BackupLogBuffer.Source.DRILL, BackupLogBuffer.Level.OK, "Chọn Full Backup " + backupFile);
-
-      BackupRestoreService.BackupDownload download =
-          restores.downloadFullBackup(selected.backupId());
-      addDrillStep(steps, "Tải và kiểm tra SHA256", "OK", "SHA256 khớp.");
-      logs.append(
-          BackupLogBuffer.Source.DRILL,
-          BackupLogBuffer.Level.OK,
-          "Tải và kiểm tra SHA256 thành công");
-
-      try {
-        mysql.queryRecovery("SELECT 1");
-      } catch (RuntimeException exception) {
-        throw new IllegalStateException(
-            "Không kết nối được mysql-recovery. Chạy "
-                + "\"docker compose --profile recovery up -d mysql-recovery\".");
-      }
-      addDrillStep(steps, "Kiểm tra mysql-recovery", "OK", "Kết nối thành công.");
-      logs.append(
-          BackupLogBuffer.Source.DRILL,
-          BackupLogBuffer.Level.OK,
-          "mysql-recovery kết nối thành công");
-
-      restores.performDrillImport(selected.backupId());
-      addDrillStep(steps, "Nạp backup vào mysql-recovery", "OK", "Import hoàn tất.");
-      logs.append(
-          BackupLogBuffer.Source.DRILL,
-          BackupLogBuffer.Level.OK,
-          "Nạp Full Backup vào mysql-recovery hoàn tất");
-
-      String primaryTableCount =
-          mysql.query(
-              "SELECT COUNT(*) FROM information_schema.tables "
-                  + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
-                  + "'doan1_booking','doan1_notification','doan1_review')");
-      String recoveryTableCount =
-          mysql.queryRecovery(
-              "SELECT COUNT(*) FROM information_schema.tables "
-                  + "WHERE table_schema IN ('doan1_identity','doan1_profile','doan1_catalog',"
-                  + "'doan1_booking','doan1_notification','doan1_review')");
-      long primaryTables = Long.parseLong(primaryTableCount.trim());
-      long recoveryTables = Long.parseLong(recoveryTableCount.trim());
-      if (recoveryTables != primaryTables) {
-        throw new IllegalStateException(
-            "Số bảng recovery (" + recoveryTables + ") khác primary (" + primaryTables + ").");
-      }
-      addDrillStep(steps, "Xác minh dữ liệu", "OK", "Số bảng khớp: " + primaryTables + ".");
-      logs.append(
-          BackupLogBuffer.Source.DRILL,
-          BackupLogBuffer.Level.OK,
-          "Xác minh hoàn tất: số bảng khớp");
-    } catch (Exception exception) {
-      status = "FAIL";
-      failureReason = message(exception);
-      addDrillStep(steps, "Kết luận diễn tập", "FAIL", failureReason);
-      logs.append(
-          BackupLogBuffer.Source.DRILL,
-          BackupLogBuffer.Level.FAIL,
-          "Diễn tập restore thất bại: " + failureReason);
+      String id =
+          requested == null || requested.isBlank()
+              ? listBackups().getFirst().backupId()
+              : requested.trim();
+      run.selected(id);
+      restores.performDrillImport(id, session, run);
+    } catch (Exception failure) {
+      run.failed();
     }
-
-    Instant finishedAt = clock.instant();
-    Map<String, Object> result = new LinkedHashMap<>();
-    result.put("drillId", drillId);
-    result.put("status", status);
-    result.put("startedAt", startedAt.toString());
-    result.put("finishedAt", finishedAt.toString());
-    result.put("durationMs", Duration.between(startedAt, finishedAt).toMillis());
-    result.put("backupFile", backupFile);
-    result.put("steps", steps);
-    if (failureReason != null) {
-      result.put("failureReason", failureReason);
+    var result = run.finish();
+    try {
+      stateStore.saveDrill(result);
+    } catch (IOException failure) {
+      throw new IllegalStateException("Không lưu được lịch sử diễn tập.", failure);
     }
-    updateStatus(Map.of("lastDrill", result));
-    if ("FAIL".equals(status)) {
-      throw new IllegalStateException(failureReason);
-    }
+    String status = (String) result.get("status");
+    logs.append(
+        BackupLogBuffer.Source.DRILL,
+        switch (status) {
+          case "PASS" -> BackupLogBuffer.Level.OK;
+          case "PARTIAL" -> BackupLogBuffer.Level.WARN;
+          default -> BackupLogBuffer.Level.FAIL;
+        },
+        "FULL_RESTORE " + status + " · PITR_REPLAY NOT_RUN · " + result.get("verificationLevel"));
+    if ("FAIL".equals(status))
+      throw new IllegalStateException((String) result.get("failureReason"));
     return result;
-  }
-
-  private void addDrillStep(
-      List<Map<String, Object>> steps, String name, String stepStatus, String detail) {
-    steps.add(BackupService.fields("name", name, "status", stepStatus, "detail", detail));
   }
 
   static String sha256(Path path) {
@@ -510,6 +465,7 @@ public class BackupService {
       try (FileChannel channel =
               FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
           FileLock ignored = channel.lock()) {
+        BackupWorkspace.cleanAbandoned(stateStore.workDir());
         return action.call();
       }
     } catch (Exception exception) {
@@ -531,7 +487,7 @@ public class BackupService {
     try {
       stateStore.audit("worker", action, "failure", Map.of("error", message(exception)));
     } catch (IOException auditFailure) {
-      LOGGER.error("Could not persist backup failure audit", auditFailure);
+      LOGGER.error("Could not persist backup failure audit {}", message(auditFailure));
     }
   }
 
@@ -539,7 +495,7 @@ public class BackupService {
     try {
       Files.deleteIfExists(path);
     } catch (IOException exception) {
-      LOGGER.warn("Could not remove temporary backup file {}", path.getFileName(), exception);
+      LOGGER.warn("Could not remove temporary backup file");
     }
   }
 
@@ -559,9 +515,54 @@ public class BackupService {
   }
 
   static String message(Exception exception) {
-    return exception.getMessage() == null
-        ? exception.getClass().getSimpleName()
-        : exception.getMessage();
+    if (exception instanceof S3Exception error) {
+      return switch (error.statusCode()) {
+        case 401, 403 -> "R2_ACCESS_DENIED";
+        case 404 -> "R2_NOT_FOUND";
+        case 412 -> "R2_CONFLICT";
+        default -> "R2_UNAVAILABLE";
+      };
+    }
+    if (exception instanceof software.amazon.awssdk.core.exception.SdkException)
+      return "R2_UNAVAILABLE";
+    return publicError(exception.getMessage());
+  }
+
+  static String publicError(String error) {
+    if (error == null) return "BACKUP_FAILED";
+    String code = error.split("[ .]", 2)[0];
+    return switch (code) {
+      case "R2_ACCESS_DENIED",
+          "R2_NOT_FOUND",
+          "R2_CONFLICT",
+          "R2_UNAVAILABLE",
+          "R2_CONFIGURATION_INVALID",
+          "R2_IMAGE_BUCKET_CONFLICT",
+          "SOURCE_HISTORY_UNCERTAIN",
+          "BINLOG_NAME_CONFLICT",
+          "BINLOG_ROTATION_UNCONFIRMED",
+          "BINLOG_INDEX_CHANGED_OR_UNAVAILABLE",
+          "BINLOG_SIZE_MISMATCH",
+          "BINLOG_SHA256_MISMATCH",
+          "BINLOG_UPLOAD_MISMATCH",
+          "MISSING_BINLOG_SHA256",
+          "BINLOG_GAP",
+          "BINLOG_TIMING_UNVERIFIED",
+          "BINLOG_GAP_OR_UNPROVEN_TARGET",
+          "INVALID_OR_UNSUPPORTED_BINLOG",
+          "MYSQL_COMMAND_FAILED",
+          "INSUFFICIENT_TEMP_SPACE",
+          "UNSAFE_RECOVERY_TARGET",
+          "DUMP_COORDINATE_MISMATCH",
+          "MISSING_START_COORDINATES",
+          "TARGET_BEFORE_DUMP",
+          "TARGET_BEFORE_OR_AT_DUMP",
+          "UNPROVEN_BINLOG_TAIL",
+          "OBJECT_CHANGED",
+          "INVALID_BACKUP_START" ->
+          code;
+      default -> "BACKUP_FAILED";
+    };
   }
 
   static Map<String, Object> fields(Object... pairs) {

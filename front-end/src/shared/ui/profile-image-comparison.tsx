@@ -22,16 +22,34 @@ export function ProfileImagePreview({
 }: PreviewProps) {
   return (
     <figure className="min-w-0">
-      <figcaption className="mb-1.5 text-xs font-semibold text-muted">{label}</figcaption>
+      <figcaption className="mb-1.5 text-xs font-semibold text-muted">
+        {label}
+      </figcaption>
       {imageUrl ? (
-        <SafeImage src={imageUrl} alt={label} className={imageClassName} placeholderIcon={imageClassName.includes("avatar") ? <UserRound size={32} className="text-muted" aria-hidden /> : undefined} />
+        <SafeImage
+          src={imageUrl}
+          alt={label}
+          className={imageClassName}
+          placeholderIcon={
+            imageClassName.includes("avatar") ? (
+              <UserRound size={32} className="text-muted" aria-hidden />
+            ) : undefined
+          }
+        />
       ) : (
         <div
           role="img"
           aria-label={`${label}: ${emptyText.toLowerCase()}`}
           className={`${imageClassName} grid place-items-center gap-1 bg-bg px-2 py-3 text-center text-xs text-muted`}
         >
-          {imageClassName.includes("avatar") ? <UserRound size={32} aria-hidden /> : <><ImageIcon className="h-5 w-5" aria-hidden="true" /><span>{emptyText}</span></>}
+          {imageClassName.includes("avatar") ? (
+            <UserRound size={32} aria-hidden />
+          ) : (
+            <>
+              <ImageIcon className="h-5 w-5" aria-hidden="true" />
+              <span>{emptyText}</span>
+            </>
+          )}
         </div>
       )}
     </figure>

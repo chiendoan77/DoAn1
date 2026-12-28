@@ -1,7 +1,11 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import type { CategoryRequest, Provider, AdminProvider } from "@/lib/api";
+import type {
+  CategoryRequest,
+  AdminProvider,
+} from "@/features/admin/model/admin-types";
+import type { Provider } from "@/shared/model/profile-types";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 
 type Props = {
@@ -16,7 +20,11 @@ type Props = {
   setSuspensionTarget: Dispatch<SetStateAction<AdminProvider | null>>;
   setApproveCategoryRequest: Dispatch<SetStateAction<CategoryRequest | null>>;
   setRejectCategoryRequest: Dispatch<SetStateAction<CategoryRequest | null>>;
-  decideProvider: (provider: Provider, approved: boolean, reason?: string) => void;
+  decideProvider: (
+    provider: Provider,
+    approved: boolean,
+    reason?: string,
+  ) => void;
   decideCategoryRequest: (
     request: CategoryRequest,
     decision: "APPROVE" | "REJECT",
@@ -45,12 +53,20 @@ export function AdminProviderDialogs({
     <>
       <ConfirmDialog
         open={approveProvider !== null}
-        title={approveProvider ? `Duyệt hồ sơ “${approveProvider.fullName}”?` : "Duyệt hồ sơ?"}
+        title={
+          approveProvider
+            ? `Duyệt hồ sơ “${approveProvider.fullName}”?`
+            : "Duyệt hồ sơ?"
+        }
         description="Hồ sơ sẽ xuất hiện công khai trong danh mục nhà cung cấp."
         confirmLabel="Duyệt hồ sơ"
         loading={actionBusy}
         onCancel={() => setApproveProvider(null)}
-        onConfirm={() => approveProvider ? void decideProvider(approveProvider, true) : undefined}
+        onConfirm={() =>
+          approveProvider
+            ? void decideProvider(approveProvider, true)
+            : undefined
+        }
       />
       <ConfirmDialog
         open={approveCategoryRequest !== null}
@@ -84,20 +100,30 @@ export function AdminProviderDialogs({
         onCancel={() => setRejectCategoryRequest(null)}
         onConfirm={(reason) =>
           rejectCategoryRequest
-            ? void decideCategoryRequest(rejectCategoryRequest, "REJECT", reason)
+            ? void decideCategoryRequest(
+                rejectCategoryRequest,
+                "REJECT",
+                reason,
+              )
             : undefined
         }
       />
       <ConfirmDialog
         open={rejectProvider !== null}
-        title={rejectProvider ? `Từ chối hồ sơ “${rejectProvider.fullName}”?` : "Từ chối hồ sơ?"}
+        title={
+          rejectProvider
+            ? `Từ chối hồ sơ “${rejectProvider.fullName}”?`
+            : "Từ chối hồ sơ?"
+        }
         description="Nhà cung cấp sẽ nhận thông báo và không xuất hiện trong danh sách công khai."
         confirmLabel="Từ chối hồ sơ"
         requireReason
         loading={actionBusy}
         onCancel={() => setRejectProvider(null)}
         onConfirm={(reason) =>
-          rejectProvider ? void decideProvider(rejectProvider, false, reason) : undefined
+          rejectProvider
+            ? void decideProvider(rejectProvider, false, reason)
+            : undefined
         }
       />
       <ConfirmDialog
@@ -113,7 +139,9 @@ export function AdminProviderDialogs({
             : "Nhà cung cấp sẽ tạm ngừng xuất hiện trong kết quả dịch vụ công khai."
         }
         confirmLabel={
-          suspensionTarget?.suspended ? "Mở khóa nhà cung cấp" : "Tạm khóa nhà cung cấp"
+          suspensionTarget?.suspended
+            ? "Mở khóa nhà cung cấp"
+            : "Tạm khóa nhà cung cấp"
         }
         loading={actionBusy}
         onCancel={() => setSuspensionTarget(null)}
