@@ -31,7 +31,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     package
 
 # The backup worker and standalone recovery CLI need the MySQL client tools.
-FROM eclipse-temurin:21-jre AS java-runtime
+FROM eclipse-temurin:25-jre AS java-runtime
 
 FROM mysql:8.0 AS backup
 
@@ -59,7 +59,7 @@ EXPOSE 8090
 ENTRYPOINT ["bash", "/usr/local/bin/backup-service-entrypoint"]
 
 # Default target for all other Java services.
-FROM eclipse-temurin:21-jre-alpine AS service
+FROM eclipse-temurin:25-jre-alpine AS service
 
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
