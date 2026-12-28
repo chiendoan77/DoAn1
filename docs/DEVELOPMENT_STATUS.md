@@ -4,6 +4,8 @@ Ngày đối chiếu mã nguồn và cấu hình toàn dự án gần nhất là
 
 ## Backend ngày 2026-12-28
 
+- Customer và Provider dùng chung `PROFILE_IMAGE_BUCKET` và `PROFILE_IMAGE_PUBLIC_BASE_URL`. [Khôi phục ảnh](./BACKUP_RECOVERY.md#khôi-phục-ảnh-hồ-sơ) tách khỏi restore MySQL.
+
 - [Docker Compose](./DEPLOYMENT_GUIDE.md#chọn-cấu-hình-docker) dùng một file ứng dụng và project recovery độc lập trong `docker/recovery/`. Đã đối chiếu cấu hình runtime trước và sau cho 5 tổ hợp profile ứng dụng và 5 cấu hình khôi phục, gồm hai bài diễn tập. Cần xác minh build target `backup` trên Docker Engine.
 
 - Đã sửa lỗi lưu thông báo quyết định danh mục và lỗi cộng lại điểm của review đã ẩn khi nhận event cũ. Bổ sung kiểm tra ranh giới theo DEC-033 và tách giao dịch ghi Booking, Review khỏi bước lấy dữ liệu từ xa.
@@ -21,7 +23,7 @@ Ngày đối chiếu mã nguồn và cấu hình toàn dự án gần nhất là
 - [Kiểm thử thủ công](./BACKUP_HANDOVER.md#kiểm-thử-thủ-công-ngày-28122026) phát hiện hai lỗi. BKP-002 thất bại khi `status.json` cũ chỉ root đọc được. BKP-037 vẫn hiển thị chênh lệch cũ sau khi diễn tập thành công cho tới khi bấm So sánh lại. Đã thử Full và PITR qua Admin với MySQL 8.0.46, Gateway và kho HTTPS mô phỏng.
 
 - [Giai đoạn 9](./BACKUP_HANDOVER.md) đã chạy bộ tự động trên dữ liệu mẫu. [Hướng dẫn vận hành](./BACKUP_RECOVERY.md#chọn-quy-trình-theo-sự-cố) tách trường hợp thiếu dữ liệu và mất toàn bộ MySQL chính. Lượt ban đầu gồm DR-01 đến DR-13, 212 test backend, 168 test frontend, kiểm tra kiểu, lint, ba cấu hình Compose, thử cảnh báo nội bộ và [xuất, nạp lại bằng PowerShell](./RECOVERY_DRILL.md#xuất-và-nạp-lại-bản-sao-bằng-powershell). Lượt sau kiểm thử thủ công đạt 253 test backend và 25 test Admin Backup với phạm vi khác. Không cộng gộp hai lượt.
-- **Chưa sẵn sàng ghi backup thật trên cấu hình đã đối chiếu.** Bucket trùng kho ảnh, cặp khóa ghi cũng đang dùng cho ảnh và restore. Phải tách kho, tách khóa và xác minh tại R2. Lịch diễn tập trong biên bản là đề xuất, chưa bật lịch mới hoặc chuyển ứng dụng.
+- Cấu hình Compose đặt Full Backup và binlog trong bucket `backup`, tách khỏi kho ảnh `doan1`. Chưa xác minh quyền R2 hoặc ghi thật. Khóa ghi backup vẫn trùng khóa ảnh, cần tách quyền và kiểm tra khóa chỉ đọc trước khi vận hành. Lịch diễn tập trong biên bản là đề xuất, chưa bật lịch mới hoặc chuyển ứng dụng.
 - Giai đoạn 1A đã kiểm tra CLI độc lập với MySQL 8.0.46 qua `docker/recovery/compose.yml`, không cần primary, JWT, Gateway hay volume cũ. Đã thử đích trống, sai UUID, thiếu khóa đọc, sai host, khóa phiên bị giữ và đích có dữ liệu. Xem [BKP-007](./TEST_CASES.csv) và [hướng dẫn](./BACKUP_RECOVERY.md).
 - Giai đoạn 1B thêm `recovery list`, `plan FULL_ONLY` và `restore FULL_ONLY`. Dùng cả `docker/recovery/compose.yml` và `docker/recovery/compose.r2.yml` từ lúc tạo đích. Đã phục hồi dump MySQL thật của bộ dữ liệu mẫu qua kho HTTPS mô phỏng API S3, không có primary, manifest hay binlog. Đã đối chiếu 12 bảng thuộc 6 schema, 12 dòng nghiệp vụ và thử lỗi giữa lúc nạp. Xem [BKP-008](./TEST_CASES.csv).
 - Giai đoạn 1C thêm `plan PITR` và `restore PITR` độc lập với primary, chọn mốc ISO 8601 có offset hoặc vị trí kết thúc giao dịch. Dùng thêm `docker/recovery/compose.pitr.yml` khi tạo project mới. Đã phát lại binlog ROW thật của bộ mẫu, giữ giao dịch tốt ngay trước lệnh xóa cùng giây. Xem [BKP-009](./TEST_CASES.csv).

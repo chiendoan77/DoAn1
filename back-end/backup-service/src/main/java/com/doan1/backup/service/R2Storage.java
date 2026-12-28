@@ -44,7 +44,7 @@ public class R2Storage {
   private static final long MULTIPART_THRESHOLD = 64L * 1024 * 1024;
 
   private final BackupProperties.R2 properties;
-  private final boolean imageBucket;
+  private final boolean imageBucketConflict;
 
   // Also applies to the Admin fallback in DEC-028. Cloud-side permissions remain essential.
   private final ExecutionInterceptor readOnlyGuard =
@@ -69,11 +69,9 @@ public class R2Storage {
   @org.springframework.beans.factory.annotation.Autowired
   public R2Storage(
       BackupProperties backupProperties,
-      @org.springframework.beans.factory.annotation.Value("${PROFILE_IMAGE_PROVIDER_BUCKET:doan1}")
-          String providerBucket,
-      @org.springframework.beans.factory.annotation.Value("${PROFILE_IMAGE_CUSTOMER_BUCKET:doan1}")
-          String customerBucket) {
-    this(backupProperties.r2(), List.of(providerBucket, customerBucket));
+      @org.springframework.beans.factory.annotation.Value("${PROFILE_IMAGE_BUCKET:doan1}")
+          String imageBucket) {
+    this(backupProperties.r2(), imageBucket);
     for (String code : warnings())
       org.slf4j.LoggerFactory.getLogger(R2Storage.class)
           .warn("Backup R2 configuration warning {}", code);
@@ -81,7 +79,7 @@ public class R2Storage {
 
   List<String> warnings() {
     var warnings = new ArrayList<String>();
-    if (imageBucket) warnings.add("R2_IMAGE_BUCKET_CONFLICT");
+    if (imageBucketConflict) warnings.add("R2_IMAGE_BUCKET_CONFLICT");
     if (blank(properties.restoreAccessKeyId())
         || blank(properties.restoreSecretAccessKey())
         || properties.restoreAccessKeyId().equals(properties.accessKeyId())
@@ -91,16 +89,16 @@ public class R2Storage {
     return List.copyOf(warnings);
   }
 
-  private R2Storage(BackupProperties.R2 properties, List<String> imageBuckets) {
+  private R2Storage(BackupProperties.R2 properties, String imageBucket) {
     this.properties = properties;
-    this.imageBucket =
+    this.imageBucketConflict =
         !blank(bucket())
-            && imageBuckets.stream()
-                .anyMatch(name -> bucket().trim().equalsIgnoreCase(name.trim()));
+            && !blank(imageBucket)
+            && bucket().trim().equalsIgnoreCase(imageBucket.trim());
   }
 
   void requireBackupBucket() {
-    if (imageBucket) throw new IllegalStateException("R2_IMAGE_BUCKET_CONFLICT");
+    if (imageBucketConflict) throw new IllegalStateException("R2_IMAGE_BUCKET_CONFLICT");
   }
 
   public static R2Storage recoveryReader(
@@ -109,8 +107,7 @@ public class R2Storage {
       throw new IllegalArgumentException("Missing read-only R2 credentials.");
     }
     return new R2Storage(
-        new BackupProperties.R2(account, "", "", access, secret, bucket, endpoint, region),
-        List.of());
+        new BackupProperties.R2(account, "", "", access, secret, bucket, endpoint, region), null);
   }
 
   String origin() {

@@ -120,7 +120,11 @@ Trước khi nâng cấp database có dữ liệu: backup, phục hồi vào mô
 
 ## Profile image storage
 
-Profile uploads ảnh JPEG, PNG hoặc WebP tối đa 5 MB vào Cloudflare R2. Cấu hình `R2_ACCOUNT_ID`, credentials riêng `PROFILE_IMAGE_R2_ACCESS_KEY_ID`/`PROFILE_IMAGE_R2_SECRET_ACCESS_KEY`, cùng tên bucket và public base URL cho provider/customer trong `.env`. Token ảnh chỉ cần quyền ghi object vào hai bucket này; không dùng token database-backup. Hai bucket phải cho phép public read qua các URL đã cấu hình; ảnh hồ sơ và avatar là nội dung công khai. Thiếu credentials không ngăn service khởi động, nhưng upload sẽ trả lỗi cấu hình.
+Profile dùng một kho R2 cho ảnh JPEG, PNG hoặc WebP tối đa 5 MB. Đặt `PROFILE_IMAGE_BUCKET` (mặc định `doan1`) và `PROFILE_IMAGE_PUBLIC_BASE_URL` (URL HTTPS công khai của kho). Ảnh khách hàng nằm trong `customers/`, ảnh nhà cung cấp trong `providers/`. Cấu hình `R2_ACCOUNT_ID` và cặp khóa riêng `PROFILE_IMAGE_R2_ACCESS_KEY_ID`, `PROFILE_IMAGE_R2_SECRET_ACCESS_KEY` cho kho ảnh.
+
+Khi nâng cấp, thay hai cặp biến theo vai trò bằng cặp biến chung. Nếu trước đây dùng hai kho khác nhau, hãy đối chiếu tệp và URL cũ trước khi chuyển. Ứng dụng không tự chuyển tệp hoặc sửa URL đã lưu.
+
+**Khôi phục riêng.** Full Backup và binlog dùng chung bucket riêng tư `R2_BUCKET=backup`. Dùng cặp khóa chỉ đọc `R2_RESTORE_ACCESS_KEY_ID`, `R2_RESTORE_SECRET_ACCESS_KEY` để đọc cả hai. Xem [phạm vi khôi phục ảnh](./BACKUP_RECOVERY.md#khôi-phục-ảnh-hồ-sơ).
 
 ## Database Backup và PITR
 

@@ -1,5 +1,14 @@
 # Backup và Point-in-Time Recovery
 
+## Khôi phục ảnh hồ sơ
+
+Full Restore và PITR chỉ khôi phục dữ liệu MySQL, bao gồm URL của ảnh. Tệp ảnh nằm riêng trong một kho R2 chung `PROFILE_IMAGE_BUCKET`, theo hai tiền tố `customers/` và `providers/`.
+
+- Nếu ảnh vẫn hiển thị đúng, giữ nguyên kho ảnh. Nếu tệp mất hoặc bị ghi đè, cần bản sao độc lập của kho ảnh để khôi phục đúng phiên bản tại khóa đối tượng cũ. Tham số `?v=` của URL chỉ dùng để làm mới bộ nhớ đệm.
+- Sau khi khôi phục, kiểm tra URL và nội dung ảnh của cả hai vai trò. Không dùng khóa restore MySQL để ghi ảnh.
+- `R2_BUCKET=backup` lưu các bản sao MySQL trong `full/`, binlog trong `binlogs/` và thông tin kiểm chứng trong `metadata/`. CLI cần cặp khóa chỉ đọc `R2_RESTORE_*` cho cùng bucket. Khi chạy CLI độc lập, đặt rõ `R2_BUCKET` trong môi trường vì quy trình tắt tự nạp `.env`.
+- Khi đổi kho, tạo và kiểm chứng Full Backup mới làm mốc cho PITR. Các bản cũ vẫn ở kho cũ. Muốn phục hồi bản cũ, trỏ CLI độc lập đến đúng kho và dùng khóa chỉ đọc tương ứng. Không ghép binlog từ hai lịch sử.
+
 ## Chọn quy trình theo sự cố
 
 Ghi mã sự cố, giờ phát hiện và giờ nghi ngờ sai dữ liệu kèm múi giờ. Chỉ định người điều phối, người thao tác và người xác nhận. Nếu chưa rõ host cũ còn nhận ghi hay không, giữ bảo trì và cô lập trước khi chọn nguồn dữ liệu. Xem [biên bản kiểm thử và điều kiện bàn giao](./BACKUP_HANDOVER.md).
@@ -488,7 +497,7 @@ Khung nhật ký lưu tối đa 500 dòng trong bộ nhớ của `backup-service
 ### Tách kho và khóa
 
 1. Kiểm tra bucket riêng tư đã duyệt, lịch sử nguồn, quyền token và đường truy cập công khai trong Cloudflare. Worker cần `Object Read & Write`, người phục hồi chỉ cần `Object Read only` trong đúng bucket. Cấp token riêng cho kho ảnh. Không cấp quyền quản trị bucket cho worker. Xem [cấu hình token R2](https://developers.cloudflare.com/r2/api/tokens/).
-2. Nếu `R2_BUCKET` trùng `PROFILE_IMAGE_PROVIDER_BUCKET` hoặc `PROFILE_IMAGE_CUSTOMER_BUCKET`, worker trả `R2_IMAGE_BUCKET_CONFLICT` trước khi dump, xoay log hoặc ghi R2. Compose chỉ chuyển hai tên kho ảnh cho worker. Khi triển khai ngoài Compose, truyền đúng hai tên này, mặc định là `doan1`. Đường đọc bản cũ vẫn dùng được. Xử lý theo [hướng dẫn bảo mật](./SECURITY.md#kho-backup-và-dữ-liệu-phục-hồi). Đừng đổi tên cấu hình để lách kiểm tra.
+2. Nếu `R2_BUCKET` trùng `PROFILE_IMAGE_BUCKET`, worker trả `R2_IMAGE_BUCKET_CONFLICT` trước khi dump, xoay log hoặc ghi R2. Compose chỉ chuyển tên kho ảnh cho worker. Khi chạy ngoài Compose, đặt cùng tên kho ảnh cho Profile và Backup (mặc định `doan1`). Đường đọc bản cũ vẫn dùng được. Xem [hướng dẫn bảo mật](./SECURITY.md#kho-backup-và-dữ-liệu-phục-hồi).
 3. Nếu thấy `R2_RESTORE_KEY_NOT_SEPARATE`, kiểm tra cặp khóa restore bị thiếu hoặc trùng thành phần với khóa ghi. Admin giữ quy tắc dự phòng của DEC-028. CLI từ chối thiếu khóa đọc hoặc có biến khóa ghi khác rỗng. Phiên đọc của ứng dụng chỉ cho ListObjectsV2, HeadObject và GetObject trong bucket cấu hình. CLI không biết khóa ghi bên ngoài môi trường của nó. Việc đổi tên biến hoặc dùng ID khác không chứng minh token chỉ đọc.
 4. Khi thay khóa, cấp cặp mới đúng phạm vi, cập nhật nơi giữ bí mật và tạo lại tiến trình sử dụng khóa đó. Kiểm tra List, Head, Get và đối chiếu SHA256 với mẫu đã biết. Xác minh worker ghi được bản mới trên kho thử. Thu hồi khóa cũ khi các bên đã chuyển xong rồi xác minh khóa cũ bị từ chối. Chỉ lưu thời điểm, vai trò và kết quả kiểm tra. Không ghi ID, secret hay header ký yêu cầu.
 

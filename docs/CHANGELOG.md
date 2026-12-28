@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-28 — Dùng chung kho ảnh hồ sơ
+
+- Customer và Provider dùng một cấu hình bucket và URL công khai. Giữ đường dẫn cũ theo vai trò. Backup chặn ghi trùng kho ảnh. Màn hình PITR ghi rõ cách khôi phục tệp ảnh riêng.
+
 ## 2026-12-28 — Chuẩn hóa Docker Compose
 
 - Giữ một Compose ứng dụng ở gốc và chuyển cấu hình CLI khôi phục độc lập vào `docker/recovery/`. Khi chạy lại lệnh cũ, cập nhật đường dẫn theo [hướng dẫn khôi phục](./BACKUP_RECOVERY.md).

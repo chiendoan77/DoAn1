@@ -246,6 +246,7 @@ describe("Admin database backups", () => {
     });
     render(<AdminBackupsPage />);
     fireEvent.click(await screen.findByRole("tab", { name: "Khôi phục PITR" }));
+    expect(screen.getByText("Ảnh hồ sơ cần khôi phục riêng.")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Full Backup"), {
       target: { value: "doan1-full-20261209T120000Z" },
     });

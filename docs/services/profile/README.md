@@ -45,7 +45,7 @@ ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key h
 - Public lookup chỉ trả provider được duyệt, không suspended; eligibility nội bộ còn kiểm tra account ACTIVE và category phù hợp.
 - Catalog xác nhận category tồn tại/active. Provider được yêu cầu không giới hạn số category; trạng thái duyệt áp dụng theo từng association. Thêm yêu cầu mới không làm thay đổi association đã duyệt.
 - Provider chỉ rút category PENDING; category bị từ chối có thể gửi lại.
-- Ảnh khách/provider JPEG, PNG hoặc WebP tối đa 5 MB được upload qua Profile vào R2 bucket `doan1`, với prefix `customers/` hoặc `providers/`. Public provider DTO không lộ account ID/phone.
+- Ảnh khách/provider JPEG, PNG hoặc WebP tối đa 5 MB được upload qua Profile vào một bucket R2 chung `PROFILE_IMAGE_BUCKET` (mặc định `doan1`) với URL gốc `PROFILE_IMAGE_PUBLIC_BASE_URL` và prefix `customers/` hoặc `providers/`. Public provider DTO không lộ account ID/phone.
 
 ## Cấu hình
 
