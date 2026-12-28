@@ -75,6 +75,8 @@ public class ProviderCategoryService {
         throw new BusinessException(
             ErrorCode.CONFLICT, "Danh mục đã được đăng ký hoặc đang chờ duyệt.");
       }
+      decisionEvents.enqueueCategoryDecision(
+          "ProviderCategoryRequested", profile.getId(), accountId, categoryId, null);
     }
     return ProfileMapper.toOwnResponse(profile);
   }
@@ -98,6 +100,8 @@ public class ProviderCategoryService {
       throw new BusinessException(
           ErrorCode.INVALID_STATE, "Chỉ có thể rút yêu cầu đang chờ duyệt.");
     }
+    decisionEvents.enqueueCategoryDecision(
+        "ProviderCategoryWithdrawn", profile.getId(), accountId, normalizedCategoryId, null);
   }
 
   @Transactional(readOnly = true)

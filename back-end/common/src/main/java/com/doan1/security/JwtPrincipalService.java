@@ -5,6 +5,7 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.PublicKey;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,10 @@ public class JwtPrincipalService {
   }
 
   public Principal authenticate(HttpServletRequest request) {
-    String header = request.getHeader("Authorization");
+    return authenticateBearer(request.getHeader("Authorization")).principal();
+  }
+
+  public AuthenticatedToken authenticateBearer(String header) {
     if (header == null || !header.startsWith("Bearer ")) {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Vui lòng đăng nhập.");
     }
@@ -38,10 +42,13 @@ public class JwtPrincipalService {
               .build()
               .parseSignedClaims(header.substring(7))
               .getPayload();
-      return new Principal(
-          UUID.fromString(claims.getSubject()),
-          claims.get("name", String.class),
-          claims.get("role", String.class));
+      var principal =
+          new Principal(
+              UUID.fromString(claims.getSubject()),
+              claims.get("name", String.class),
+              claims.get("role", String.class));
+      return new AuthenticatedToken(
+          principal, claims.getExpiration() == null ? null : claims.getExpiration().toInstant());
     } catch (JwtException | IllegalArgumentException exception) {
       throw new ResponseStatusException(
           HttpStatus.UNAUTHORIZED, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.");
@@ -49,4 +56,6 @@ public class JwtPrincipalService {
   }
 
   public record Principal(UUID accountId, String fullName, String role) {}
+
+  public record AuthenticatedToken(Principal principal, Instant expiresAt) {}
 }

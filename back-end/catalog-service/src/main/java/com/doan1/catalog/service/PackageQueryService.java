@@ -49,6 +49,11 @@ public class PackageQueryService {
   }
 
   @Transactional(readOnly = true)
+  public long pendingCount() {
+    return packages.countByStatus(PackageStatus.PENDING_APPROVAL);
+  }
+
+  @Transactional(readOnly = true)
   public PageResponse<PackageResponse> pendingPackages(
       int page, int size, String sort, String direction) {
     return page(

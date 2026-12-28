@@ -3,7 +3,7 @@ export type Notification = {
   eventType: string;
   packageId: string | null;
   relatedId: string | null;
-  relatedType: "PACKAGE" | "BOOKING" | null;
+  relatedType: "PACKAGE" | "BOOKING" | "PROFILE" | "PROVIDER_CATEGORY" | null;
   message: string;
   createdAt: string;
 };

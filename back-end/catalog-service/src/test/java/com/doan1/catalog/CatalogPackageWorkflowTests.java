@@ -302,6 +302,11 @@ class CatalogPackageWorkflowTests extends CatalogServiceTestSupport {
         .andExpect(jsonPath("$.status").value("PENDING_APPROVAL"));
 
     mvc.perform(
+            get("/api/admin/packages/pending-count")
+                .header("Authorization", bearer(ADMIN_ID, "ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").value(1));
+    mvc.perform(
             get("/api/admin/packages/pending").header("Authorization", bearer(ADMIN_ID, "ADMIN")))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content.length()").value(1))
@@ -318,6 +323,12 @@ class CatalogPackageWorkflowTests extends CatalogServiceTestSupport {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("APPROVED"))
         .andExpect(jsonPath("$.version").value(5));
+
+    mvc.perform(
+            get("/api/admin/packages/pending-count")
+                .header("Authorization", bearer(ADMIN_ID, "ADMIN")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").value(0));
 
     mvc.perform(get("/api/catalog/packages/{id}", packageId))
         .andExpect(status().isOk())

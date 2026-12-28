@@ -28,6 +28,7 @@ public class ProviderDecisionEventOutbox {
       String eventType, UUID providerId, UUID accountId, String reason) {
     String decision =
         switch (eventType) {
+          case "ProviderSubmitted" -> "submitted";
           case "ProviderApproved" -> "approved";
           case "ProviderRejected" -> "rejected";
           default ->
@@ -41,6 +42,8 @@ public class ProviderDecisionEventOutbox {
       String eventType, UUID providerId, UUID accountId, String categoryId, String reason) {
     String decision =
         switch (eventType) {
+          case "ProviderCategoryRequested" -> "requested";
+          case "ProviderCategoryWithdrawn" -> "withdrawn";
           case "ProviderCategoryApproved" -> "approved";
           case "ProviderCategoryRejected" -> "rejected";
           default ->

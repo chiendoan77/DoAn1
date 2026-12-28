@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-29 — Số việc chờ duyệt của Admin
+
+- Booking phát sự kiện khi lịch vào và rời hàng chờ duyệt. Lịch chờ xuất hiện trong inbox chung của Admin. Profile phát thêm sự kiện khi gửi hồ sơ, xin thêm hoặc rút danh mục.
+- Thanh điều hướng hiển thị số hồ sơ, danh mục xin thêm, gói dịch vụ và lịch hẹn đang chờ qua cùng WebSocket với Admin Backup. Notification cập nhật số liệu sau sự kiện. Nếu mất kết nối, giao diện giữ số gần nhất kèm cảnh báo.
+
+## 2026-12-29 — WebSocket cho Admin Backup
+
+- Theo [DEC-034](./DECISIONS.md#dec-034--websocket-cho-trạng-thái-tác-vụ-và-nhật-ký-admin-backup), Admin nhận trạng thái tác vụ và nhật ký qua WebSocket. Đã bỏ polling trạng thái và nhật ký. Trang giữ dữ liệu khi mất kết nối, cho phép làm mới thủ công và tự đồng bộ lại khi kết nối phục hồi.
+- Gateway và Backup kiểm tra quyền ADMIN. nginx chuyển tiếp WebSocket trên đường dẫn riêng. Xem [cấu hình origin và hướng dẫn xử lý mất kết nối](./BACKUP_RECOVERY.md#khung-nhật-ký). Các API REST và giới hạn 500 dòng giữ nguyên.
+
 ## 2026-12-28 — Chuẩn hóa Docker Compose
 
 - Giữ một Compose ứng dụng ở gốc và chuyển cấu hình CLI khôi phục độc lập vào `docker/recovery/`. Khi chạy lại lệnh cũ, cập nhật đường dẫn theo [hướng dẫn khôi phục](./BACKUP_RECOVERY.md).

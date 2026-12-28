@@ -22,6 +22,8 @@ public interface BookingService {
 
   List<BookingResponse> adminBookings(BookingStatus status, int page, int size);
 
+  long pendingAdminCount();
+
   BookingResponse reviewRepeatedBooking(
       UUID adminAccountId, UUID bookingId, BookingReviewDecision decision);
 

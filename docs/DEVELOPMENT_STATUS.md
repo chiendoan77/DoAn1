@@ -2,9 +2,17 @@
 
 Ngày đối chiếu mã nguồn và cấu hình toàn dự án gần nhất là 2026-12-22.
 
+## WebSocket Admin ngày 2026-12-29
+
+- Đã triển khai giai đoạn 1 của [DEC-034](./DECISIONS.md#dec-034--websocket-cho-trạng-thái-tác-vụ-và-nhật-ký-admin-backup). Trang `/admin/backups` nhận trạng thái và nhật ký qua WebSocket. Không còn polling. Khi mất kết nối, trang giữ thông tin cũ, cho phép làm mới thủ công và nhận snapshot mới khi kết nối lại. Xem [Khung nhật ký](./BACKUP_RECOVERY.md#khung-nhật-ký) và [BKP-020](./TEST_CASES.csv).
+- Đã build target `backup` và chạy Compose với dữ liệu thử tách biệt. Trên Chromium qua nginx và Gateway, đã quan sát phản hồi `202`, dòng log mới, heartbeat, kết quả thất bại khi kho không truy cập được và kết quả thành công với kho HTTPS mô phỏng. Bản sao mới xuất hiện trong danh sách mà không tải lại trang. Khi khởi động lại worker, trang vẫn giữ dữ liệu, cho phép làm mới và nhận snapshot mới trên cùng trang. Đã kiểm tra thêm luồng thành công qua Next.js ở cổng 3000.
+- Đã triển khai giai đoạn 2 sau khi giai đoạn 1 được duyệt. Booking ghi sự kiện lịch chờ duyệt vào outbox và Notification đưa thông báo vào inbox chung của Admin. Thanh điều hướng dùng cùng WebSocket với trang Backup để nhận số hồ sơ, danh mục xin thêm, gói và lịch hẹn đang chờ. Khi nguồn số liệu không sẵn sàng, giao diện giữ số gần nhất và báo mất kết nối. Xem [luồng số liệu](./services/notification/README.md#số-việc-chờ-admin).
+- Kiểm thử giai đoạn 2 đạt 350/350 test Maven trên 9 module và 178/178 test Vitest trên 34 file. Lint và typecheck đều thành công. Chưa thử Cloudflare R2 thật.
+- Trên Chromium với Compose, nginx và RabbitMQ, đã kiểm tra số việc tăng giảm ở cả bốn nhóm, thông báo lịch chờ chỉ vào inbox Admin, nhật ký mới sau phản hồi `202` và việc dùng chung một WebSocket khi đổi trang. Khi khởi động lại riêng Notification, thanh điều hướng giữ số cũ rồi nhận lại số liệu, kết nối Backup vẫn mở. Xem NT-012 đến NT-014 trong [danh sách ca kiểm thử](./TEST_CASES.csv).
+
 ## Backend ngày 2026-12-28
 
-- [Docker Compose](./DEPLOYMENT_GUIDE.md#chọn-cấu-hình-docker) dùng một file ứng dụng và project recovery độc lập trong `docker/recovery/`. Đã đối chiếu cấu hình runtime trước và sau cho 5 tổ hợp profile ứng dụng và 5 cấu hình khôi phục, gồm hai bài diễn tập. Cần xác minh build target `backup` trên Docker Engine.
+- [Docker Compose](./DEPLOYMENT_GUIDE.md#chọn-cấu-hình-docker) dùng một file ứng dụng và project recovery độc lập trong `docker/recovery/`. Đã đối chiếu cấu hình runtime trước và sau cho 5 tổ hợp profile ứng dụng và 5 cấu hình khôi phục, gồm hai bài diễn tập. Xem [kết quả build target `backup` trên Docker Engine](#admin-backup-ngày-2026-12-29).
 
 - Đã sửa lỗi lưu thông báo quyết định danh mục và lỗi cộng lại điểm của review đã ẩn khi nhận event cũ. Bổ sung kiểm tra ranh giới theo DEC-033 và tách giao dịch ghi Booking, Review khỏi bước lấy dữ liệu từ xa.
 - Maven `clean verify` trên máy phát triển đạt 341/341 test backend, gồm kiểm tra mã lỗi và phụ thuộc giữa các tầng. Spotless và ngưỡng JaCoCo đạt. Hai migration mới được kiểm tra trên H2 với bảng tối thiểu.

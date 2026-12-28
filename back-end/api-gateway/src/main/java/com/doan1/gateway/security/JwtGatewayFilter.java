@@ -47,6 +47,16 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
     }
 
     String header = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+    boolean backupSocket =
+        HttpMethod.GET.equals(exchange.getRequest().getMethod())
+            && "/api/admin/backups/ws".equals(exchange.getRequest().getURI().getRawPath())
+            && "websocket".equalsIgnoreCase(exchange.getRequest().getHeaders().getUpgrade());
+    if (backupSocket && header == null) {
+      var cookie = exchange.getRequest().getCookies().getFirst("nhatot_session");
+      if (cookie != null && exchange.getRequest().getHeaders().getOrigin() != null) {
+        header = "Bearer " + cookie.getValue();
+      }
+    }
     if (header == null || !header.startsWith("Bearer ")) {
       exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
       return exchange.getResponse().setComplete();
@@ -61,6 +71,21 @@ public class JwtGatewayFilter implements GlobalFilter, Ordered {
     if (!hasRequiredRole(path, claims.get("role", String.class))) {
       exchange.getResponse().setStatusCode(HttpStatus.FORBIDDEN);
       return exchange.getResponse().setComplete();
+    }
+    if (backupSocket) {
+      String bearer = header;
+      // Forward only the verified access token, never the browser's refresh cookie.
+      exchange =
+          exchange
+              .mutate()
+              .request(
+                  request ->
+                      request.headers(
+                          headers -> {
+                            headers.remove(HttpHeaders.COOKIE);
+                            headers.set(HttpHeaders.AUTHORIZATION, bearer);
+                          }))
+              .build();
     }
     return chain.filter(exchange);
   }

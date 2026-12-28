@@ -55,6 +55,11 @@ public class AdminPackageController {
     return queries.adminPackages(status, categoryId, providerId, q, page, size, sort, direction);
   }
 
+  @GetMapping("/pending-count")
+  public long pendingCount() {
+    return queries.pendingCount();
+  }
+
   @GetMapping("/pending")
   public PageResponse<PackageResponse> pending(
       HttpServletRequest request,

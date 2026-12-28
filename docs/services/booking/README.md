@@ -12,6 +12,7 @@ Booking sở hữu booking records, status hiện tại và snapshot về packag
 | `PATCH /api/provider/bookings/{id}/status` | PROVIDER được gán | Chuyển status theo state machine. |
 | `PATCH /api/bookings/{id}/cancel` | Participant / ADMIN | Hủy booking chưa hoàn tất. |
 | `/api/admin/bookings/**` | ADMIN | Tra cứu, review-context và approve/reject booking đang chờ. |
+| `GET /api/admin/bookings/pending-count` | ADMIN | Số lịch ở trạng thái `PENDING_ADMIN_REVIEW` trên toàn bộ dữ liệu. |
 | `GET /internal/bookings/{id}/review-eligibility` | Review API key | Xác minh COMPLETED, participant và target; không qua Gateway. |
 
 Route contracts và OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
@@ -24,13 +25,15 @@ Booking sở hữu schema `doan1_booking`, Flyway và Hibernate `ddl-auto: valid
 |---|---|
 | `bookings` | Participant/category/package references, snapshots, thời gian, địa chỉ, status và Admin review metadata. |
 | `booking_creation_locks` | Serialize booking creation theo customer/category và provider schedule. |
-| `booking_outbox_events` | `BookingCompleted`/`BookingCancelled` events và trạng thái publish. |
+| `booking_outbox_events` | Các sự kiện hoàn tất, hủy, vào và rời hàng chờ duyệt cùng trạng thái phát. |
 
 ID từ service khác chỉ là tham chiếu/snapshot, không có foreign key xuyên schema. Cần dry-run migration baseline trên bản sao dữ liệu trước rollout.
 
 ## Sự kiện
 
-Booking ghi `BookingCompletedEvent` và `BookingCancelledEvent` vào outbox; RabbitMQ delivery được Notification tiêu thụ. Outbox row nằm cùng transaction với thay đổi trạng thái.
+Booking ghi `BookingCompletedEvent`, `BookingCancelledEvent` và `BookingAdminReviewEvent` vào outbox cùng giao dịch với thay đổi trạng thái. Notification nhận qua RabbitMQ.
+
+Trên routing key `booking.admin-review`, `BookingPendingAdminReview` tạo thông báo cho Admin khi lịch thứ hai vào hàng chờ. `BookingAdminReviewClosed` báo thay đổi khi Admin duyệt, từ chối hoặc lịch chờ bị hủy. Hủy vẫn phát sự kiện riêng cho người tham gia. Payload duyệt chỉ chứa mã sự kiện, loại, mã lịch, trạng thái và thời điểm.
 
 ## Quy tắc nghiệp vụ riêng
 

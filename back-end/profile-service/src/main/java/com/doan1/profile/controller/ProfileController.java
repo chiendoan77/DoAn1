@@ -171,6 +171,12 @@ public class ProfileController {
     providerCategories.withdrawCategory(principals.current(request).accountId(), categoryId);
   }
 
+  @GetMapping("/admin/providers/pending-counts")
+  @RequiresRole(Roles.ADMIN)
+  public ProviderAdministrationService.PendingCounts pendingCounts() {
+    return administration.pendingCounts();
+  }
+
   @GetMapping("/admin/providers/pending")
   @RequiresRole(Roles.ADMIN)
   public List<ProviderResponse> pendingProviders(HttpServletRequest request) {

@@ -16,6 +16,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProviderProfileRepository extends JpaRepository<ProviderProfile, UUID> {
+  long countByStatus(ProviderStatus status);
+
+  @Query(
+      """
+      select count(c.categoryId) from ProviderProfile p join p.categories c
+      where p.status = com.doan1.profile.enums.ProviderStatus.APPROVED
+        and c.status = com.doan1.profile.enums.ProviderCategoryStatus.PENDING
+      """)
+  long countAdditionalCategoryRequests();
+
   @Query(
       """
             select distinct provider from ProviderProfile provider

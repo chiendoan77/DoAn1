@@ -9,6 +9,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface BookingRepository extends JpaRepository<Booking, UUID> {
+  long countByStatus(com.doan1.booking.enums.BookingStatus status);
+
   Page<Booking> findByCustomerAccountIdOrderByCreatedAtDesc(
       UUID customerAccountId, Pageable pageable);
 

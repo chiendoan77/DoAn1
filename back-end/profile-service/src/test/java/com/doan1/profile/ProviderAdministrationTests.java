@@ -131,6 +131,14 @@ class ProviderAdministrationTests extends ProfileServiceTestSupport {
         .andExpect(jsonPath("$.imageUrl", is("https://example.com/new.jpg")))
         .andExpect(jsonPath("$.status", is("PENDING")))
         .andExpect(jsonPath("$.rejectionReason").value(org.hamcrest.Matchers.nullValue()));
+    mockMvc
+        .perform(get("/api/admin/providers/pending-counts").header("Authorization", adminToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.providers", is(1)))
+        .andExpect(jsonPath("$.categories", is(0)));
+    org.junit.jupiter.api.Assertions.assertTrue(
+        outboxEvents.findAll().stream()
+            .anyMatch(event -> "ProviderSubmitted".equals(event.getEventType())));
   }
 
   @Test

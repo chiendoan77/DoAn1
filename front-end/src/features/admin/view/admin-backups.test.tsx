@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -23,8 +23,40 @@ vi.mock("@/shared/ui/toast", () => ({ useToast: () => ({ success }) }));
 
 import { AdminBackupsPage } from "./backups-page";
 
+class TestSocket {
+  static current: TestSocket;
+  onmessage?: (event: { data: string }) => void;
+  onclose?: () => void;
+  constructor() {
+    TestSocket.current = this;
+    queueMicrotask(async () => {
+      const fixture = apiRequest.getMockImplementation()!;
+      const status = await fixture("admin/backups/status");
+      const logs = await fixture("admin/backups/logs?after=0");
+      this.emit({ type: "snapshot", status, ...logs });
+    });
+  }
+  emit(frame: unknown) {
+    this.onmessage?.({ data: JSON.stringify(frame) });
+  }
+  close() {
+    this.onclose?.();
+  }
+}
+
+async function pushStatus() {
+  await act(async () => {
+    const status = await apiRequest.getMockImplementation()!(
+      "admin/backups/status",
+    );
+    TestSocket.current.emit({ type: "status", status });
+  });
+}
+
 describe("Admin database backups", () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
+    vi.stubGlobal("WebSocket", TestSocket);
     apiRequest.mockReset();
     success.mockReset();
     apiRequest.mockImplementation(async (path: string) => {
@@ -129,26 +161,19 @@ describe("Admin database backups", () => {
         };
       return base(path);
     });
-    vi.useFakeTimers();
-    try {
-      await act(async () => {
-        render(<AdminBackupsPage />);
-      });
-      for (cycle = 1; cycle <= 2; cycle++) {
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(15000);
-        });
-        expect(
-          apiRequest.mock.calls.filter((call) => call[0] === "admin/backups"),
-        ).toHaveLength(cycle + 1);
-        expect(
-          apiRequest.mock.calls.filter(
-            (call) => call[0] === "admin/backups/binlogs",
-          ),
-        ).toHaveLength(cycle + 1);
-      }
-    } finally {
-      vi.useRealTimers();
+    await act(async () => {
+      render(<AdminBackupsPage />);
+    });
+    for (cycle = 1; cycle <= 2; cycle++) {
+      await pushStatus();
+      expect(
+        apiRequest.mock.calls.filter((call) => call[0] === "admin/backups"),
+      ).toHaveLength(cycle + 1);
+      expect(
+        apiRequest.mock.calls.filter(
+          (call) => call[0] === "admin/backups/binlogs",
+        ),
+      ).toHaveLength(cycle + 1);
     }
   });
 
@@ -172,6 +197,7 @@ describe("Admin database backups", () => {
 
   it("retains the backup filter and log when switching panels", async () => {
     render(<AdminBackupsPage />);
+    await screen.findByLabelText("Đã kết nối nhật ký");
     fireEvent.click(await screen.findByRole("tab", { name: "Bản sao lưu" }));
     expect(
       await screen.findByText("doan1-full-20261209T120000Z"),
@@ -245,6 +271,7 @@ describe("Admin database backups", () => {
       return base(path);
     });
     render(<AdminBackupsPage />);
+    await screen.findByLabelText("Đã kết nối nhật ký");
     fireEvent.click(await screen.findByRole("tab", { name: "Khôi phục PITR" }));
     fireEvent.change(screen.getByLabelText("Full Backup"), {
       target: { value: "doan1-full-20261209T120000Z" },
@@ -266,6 +293,7 @@ describe("Admin database backups", () => {
     expect(
       await screen.findByText(/Đang chuẩn bị và xác minh/),
     ).toBeInTheDocument();
+    await pushStatus();
     await waitFor(
       () =>
         expect(screen.getByLabelText("Thời điểm cần khôi phục")).toBeEnabled(),
@@ -299,6 +327,7 @@ describe("Admin database backups", () => {
       return fallback(path);
     });
     render(<AdminBackupsPage />);
+    await screen.findByLabelText("Đã kết nối nhật ký");
     fireEvent.click(await screen.findByRole("tab", { name: "Khôi phục PITR" }));
     fireEvent.change(screen.getByLabelText("Full Backup"), {
       target: { value: "doan1-full-20261209T120000Z" },
@@ -336,6 +365,7 @@ describe("Admin database backups", () => {
         }),
       );
     });
+    await pushStatus();
     expect(
       await screen.findByText(/Không thể nạp bản sao/, {}, { timeout: 3000 }),
     ).toBeInTheDocument();
@@ -383,6 +413,7 @@ describe("Admin database backups", () => {
     expect(success).not.toHaveBeenCalled();
     tab("Tổng quan");
     expect(screen.queryByText("Sẵn sàng")).not.toBeInTheDocument();
+    await pushStatus();
     expect(
       await screen.findByText(/Đã ngắt tác vụ/, {}, { timeout: 3000 }),
     ).toBeInTheDocument();
@@ -394,6 +425,8 @@ describe("Admin database backups", () => {
     ).not.toBeInTheDocument();
     tab("Bản sao lưu");
     fireEvent.click(screen.getByRole("button", { name: "Chạy backup ngay" }));
+    await screen.findByText(/Đã tiếp nhận Full Backup · 2/);
+    await pushStatus();
     expect(
       await screen.findByText("new-verified-backup", {}, { timeout: 3000 }),
     ).toBeInTheDocument();
@@ -404,6 +437,37 @@ describe("Admin database backups", () => {
     ).toHaveLength(3);
     tab("Tổng quan");
     expect(await screen.findByText("Sẵn sàng")).toBeInTheDocument();
+  });
+
+  it("handles completion delivered before the HTTP acceptance response", async () => {
+    const base = apiRequest.getMockImplementation()!;
+    apiRequest.mockImplementation(async (path: string, init?: RequestInit) => {
+      if (path === "admin/backups" && init?.method === "POST") {
+        TestSocket.current.emit({
+          type: "status",
+          status: {
+            ...(await base("admin/backups/status")),
+            operation: "full_backup",
+            operationId: "fast",
+            operationStatus: "SUCCEEDED",
+          },
+        });
+        return { jobId: "fast", status: "RUNNING" };
+      }
+      return base(path);
+    });
+    render(<AdminBackupsPage />);
+    await screen.findByText("Sẵn sàng");
+    fireEvent.click(screen.getByRole("tab", { name: "Bản sao lưu" }));
+    const run = screen.getByRole("button", { name: "Chạy backup ngay" });
+    fireEvent.click(run);
+    await screen.findByText(/Full Backup đã hoàn tất · fast/);
+    await waitFor(() => expect(run).toBeEnabled());
+    expect(
+      apiRequest.mock.calls.filter(
+        ([path]) => path === "admin/backups/binlogs",
+      ),
+    ).toHaveLength(2);
   });
 
   it("does not attribute a replacement job's success to the submitted job", async () => {
@@ -423,8 +487,11 @@ describe("Admin database backups", () => {
       return base(path);
     });
     render(<AdminBackupsPage />);
+    await screen.findByLabelText("Đã kết nối nhật ký");
     fireEvent.click(await screen.findByRole("tab", { name: "Bản sao lưu" }));
     fireEvent.click(screen.getByRole("button", { name: "Chạy backup ngay" }));
+    await screen.findByText(/Đã tiếp nhận Full Backup · original/);
+    await pushStatus();
     expect(
       await screen.findByText(
         /Chưa xác nhận được kết quả Full Backup · original/,
@@ -438,7 +505,10 @@ describe("Admin database backups", () => {
   it.each([
     [{ scanConfirmed: false }, /sau khi khởi động/],
     [{ r2Warnings: ["R2_IMAGE_BUCKET_CONFLICT"] }, /trùng kho ảnh/],
-    [{ r2Warnings: ["R2_RESTORE_KEY_NOT_SEPARATE"] }, /Chưa tách khóa phục hồi/],
+    [
+      { r2Warnings: ["R2_RESTORE_KEY_NOT_SEPARATE"] },
+      /Chưa tách khóa phục hồi/,
+    ],
     [{ stateAvailable: false }, /Chưa có dữ liệu trạng thái/],
     [{ missingBinlogs: ["12..15"] }, /Thiếu binlog 12\.\.15/],
     [{ fullBackupOverdue: true }, /quá hai chu kỳ/],
@@ -466,17 +536,15 @@ describe("Admin database backups", () => {
     },
   );
 
-  it("recovers from a disconnected status request without losing the tracked id", async () => {
+  it("recovers from a disconnected socket without losing the tracked id", async () => {
     const base = apiRequest.getMockImplementation()!;
-    let accepted = false,
-      count = 0;
+    let accepted = false;
     apiRequest.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === "admin/backups" && init?.method === "POST") {
         accepted = true;
         return { jobId: "reconnect", status: "RUNNING" };
       }
       if (accepted && path === "admin/backups/status") {
-        if (++count === 1) throw new Error("offline");
         return {
           ...(await base(path)),
           operationId: "reconnect",
@@ -486,9 +554,16 @@ describe("Admin database backups", () => {
       return base(path);
     });
     render(<AdminBackupsPage />);
+    await screen.findByLabelText("Đã kết nối nhật ký");
     fireEvent.click(await screen.findByRole("tab", { name: "Bản sao lưu" }));
     fireEvent.click(screen.getByRole("button", { name: "Chạy backup ngay" }));
     fireEvent.click(screen.getByRole("tab", { name: "Tổng quan" }));
+    await screen.findByText(/Đã tiếp nhận Full Backup · reconnect/);
+    act(() => TestSocket.current.close());
+    expect(screen.getByRole("log")).toHaveTextContent("Đã sao lưu");
+    expect(
+      screen.getByText(/Đã tiếp nhận Full Backup · reconnect/),
+    ).toBeInTheDocument();
     expect(
       await screen.findByText(
         /Mất kết nối với trạng thái/,
@@ -503,6 +578,50 @@ describe("Admin database backups", () => {
     expect(
       screen.queryByText(/Mất kết nối với trạng thái/),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps the last status offline and refreshes only on a manual request", async () => {
+    render(<AdminBackupsPage />);
+    await screen.findByText("Sẵn sàng");
+    act(() => TestSocket.current.close());
+    expect(screen.queryByText("Sẵn sàng")).not.toBeInTheDocument();
+    expect(screen.getByRole("log")).toHaveTextContent("Đã sao lưu");
+    expect(screen.getByText("0 giờ 0 phút")).toBeInTheDocument();
+    const fallback = apiRequest.getMockImplementation()!;
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === "admin/backups/status")
+        return { ...(await fallback(path)), fullBackupAgeSeconds: 5400 };
+      if (path.startsWith("admin/backups/logs")) throw new Error("offline");
+      return fallback(path);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Làm mới" }));
+    await screen.findByText("1 giờ 30 phút");
+    expect(screen.getByRole("log")).toHaveTextContent("Đã sao lưu");
+    expect(screen.queryByText("Sẵn sàng")).not.toBeInTheDocument();
+  });
+
+  it("does not poll status or logs while the socket is connected", async () => {
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        render(<AdminBackupsPage />);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(45_000);
+      });
+      expect(
+        apiRequest.mock.calls.filter(
+          ([path]) => path === "admin/backups/status",
+        ),
+      ).toHaveLength(1);
+      expect(
+        apiRequest.mock.calls.filter(([path]) =>
+          path.startsWith("admin/backups/logs"),
+        ),
+      ).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("sends backup and drill actions and masks compare values", async () => {
@@ -538,6 +657,7 @@ describe("Admin database backups", () => {
       return base(path);
     });
     render(<AdminBackupsPage />);
+    await screen.findByLabelText("Đã kết nối nhật ký");
     fireEvent.click(await screen.findByRole("tab", { name: "Bản sao lưu" }));
     fireEvent.click(screen.getByRole("button", { name: "Chạy backup ngay" }));
     await waitFor(() =>
@@ -547,6 +667,7 @@ describe("Admin database backups", () => {
       ),
     );
 
+    await pushStatus();
     expect(
       await screen.findByText(/Full Backup đã hoàn tất/, {}, { timeout: 3000 }),
     ).toBeInTheDocument();
@@ -577,6 +698,7 @@ describe("Admin database backups", () => {
       ),
     );
 
+    await pushStatus();
     expect(
       await screen.findByText(/Mã kết quả · run-1/, {}, { timeout: 3000 }),
     ).toBeInTheDocument();

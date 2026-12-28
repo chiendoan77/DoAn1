@@ -7,6 +7,7 @@ import { listNotifications } from "../model/notifications";
 export function useNotificationsViewModel() {
   const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [admin, setAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -14,9 +15,12 @@ export function useNotificationsViewModel() {
     let active = true;
     async function load() {
       try {
-        await getCurrentAccount();
+        const account = await getCurrentAccount();
         const items = await listNotifications();
-        if (active) setNotifications(items);
+        if (active) {
+          setAdmin(account.role === "ADMIN");
+          setNotifications(items);
+        }
       } catch (cause) {
         if (cause instanceof Error && cause.message.includes("đăng nhập")) {
           router.replace("/login?next=/notifications");
@@ -40,6 +44,23 @@ export function useNotificationsViewModel() {
 
   const rows = notifications.map((notification) => {
     const isBooking = notification.relatedType === "BOOKING";
+    if (admin) {
+      const targets = {
+        BOOKING: "/admin/bookings",
+        PROFILE: "/admin/providers",
+        PROVIDER_CATEGORY: "/admin/providers",
+        PACKAGE: "/admin/packages",
+      };
+      return {
+        ...notification,
+        isBooking,
+        href: notification.relatedType
+          ? targets[notification.relatedType]
+          : notification.packageId
+            ? targets.PACKAGE
+            : "/notifications",
+      };
+    }
     return {
       ...notification,
       isBooking,

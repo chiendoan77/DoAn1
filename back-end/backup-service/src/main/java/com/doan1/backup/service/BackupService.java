@@ -26,6 +26,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -102,6 +103,14 @@ public class BackupService {
     this.restores =
         new BackupRestoreService(properties, stateStore, mysql, r2, objectMapper, stateOperations);
     this.lockFile = properties.stateDir().resolve("backup-worker.lock");
+  }
+
+  public void onStatus(Consumer<Map<String, Object>> listener) {
+    stateStore.onStatus(
+        status -> {
+          status.put("r2Warnings", r2.warnings());
+          listener.accept(status);
+        });
   }
 
   public Map<String, Object> status() {

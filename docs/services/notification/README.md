@@ -8,7 +8,8 @@ Notification nhận integration events, tạo in-app inbox idempotent và trả 
 
 | Method / route | Quyền | Mục đích |
 |---|---|---|
-| `GET /api/notifications/mine` | Authenticated | Inbox của account hiện tại; recipient lấy từ event, không nhận từ request. |
+| `GET /api/notifications/mine` | Authenticated | ADMIN nhận inbox chung theo vai trò. Tài khoản khác chỉ nhận thông báo của mình. |
+| `GET /internal/admin/pending-counts` | ADMIN | Luồng NDJSON nội bộ cho Backup. Không công bố qua Gateway. |
 | `GET /internal/accounts/{accountId}/email` | Notification API key tại Identity | Lookup email khi outbound SMTP được bật; endpoint thuộc Identity, không qua Gateway. |
 
 Contracts/OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
@@ -25,7 +26,15 @@ Notification sở hữu schema `doan1_notification`, quản lý bằng Flyway; H
 
 ## Sự kiện
 
-Notification tiêu thụ package lifecycle, `ProviderDecisionEvent`, `BookingCompletedEvent` và `BookingCancelledEvent`. Consumers retry có giới hạn, sau đó DLQ; event IDs được ghi nhận để delivery lặp không tạo duplicate inbox. `ReviewSubmitted` và payment events chưa được tiêu thụ.
+Notification tiêu thụ sự kiện gói dịch vụ, `ProviderDecisionEvent`, `BookingCompletedEvent`, `BookingCancelledEvent` và `BookingAdminReviewEvent`. Consumer thử lại có giới hạn, sau đó chuyển vào DLQ. Khóa duy nhất `event_id` ngăn tạo thông báo trùng. `ReviewSubmitted` và sự kiện thanh toán chưa được tiêu thụ.
+
+## Số việc chờ Admin
+
+Queue `notifications.booking.admin-review` nhận routing key `booking.admin-review`. Khi nhận `BookingPendingAdminReview`, Notification ghi một dòng `BOOKING` với `recipient_role=ADMIN` và `recipient_id` rỗng. Các yêu cầu mới từ Profile và Catalog cũng vào inbox chung. Sự kiện đóng việc hoặc rút yêu cầu cập nhật bộ đếm và giữ lịch sử.
+
+Mỗi phiên đăng ký nhận thay đổi trước khi đọc lần đầu. Sau khi giao dịch inbox hoàn tất hoặc nhận tín hiệu đóng việc, Notification đọc lại số hiện tại từ các API ADMIN của Profile, Catalog và Booking, dùng cùng bearer đã xác thực. Biến môi trường tương ứng là `PROFILE_SERVICE_URL`, `CATALOG_SERVICE_URL` và `BOOKING_SERVICE_URL`. Gộp các tín hiệu đến trong khi đang đọc. Chỉ gửi lại khi số thay đổi. Dòng trống giữ kết nối sau 20 giây im lặng, không truy vấn dữ liệu.
+
+Mỗi dòng dữ liệu gồm `providers`, `categories`, `packages`, `bookings`. Nếu thiếu nguồn, luồng đóng để Backup báo số liệu cũ và kết nối lại. Cấu hình hiện tại chạy một instance Notification theo [DEC-034](../../DECISIONS.md#dec-034--websocket-cho-trạng-thái-tác-vụ-và-nhật-ký-admin-backup).
 
 ## Quy tắc nghiệp vụ riêng
 

@@ -24,6 +24,7 @@ public class ProviderProfileService {
   private final AccountDirectory identity;
   private final CategoryDirectory catalogCategories;
   private final ProviderCategoryService providerCategories;
+  private final ProviderDecisionEventOutbox events;
   private final Clock clock;
 
   public ProviderProfileService(
@@ -31,11 +32,13 @@ public class ProviderProfileService {
       AccountDirectory identity,
       CategoryDirectory catalogCategories,
       ProviderCategoryService providerCategories,
+      ProviderDecisionEventOutbox events,
       Clock clock) {
     this.providers = providers;
     this.identity = identity;
     this.catalogCategories = catalogCategories;
     this.providerCategories = providerCategories;
+    this.events = events;
     this.clock = clock;
   }
 
@@ -76,6 +79,7 @@ public class ProviderProfileService {
                   input.description().trim(),
                   ProviderStatus.PENDING,
                   clock.instant()));
+      events.enqueueProviderDecision("ProviderSubmitted", profile.getId(), accountId, null);
     } else if (profile.getStatus() != ProviderStatus.PENDING) {
       throw new BusinessException(
           ErrorCode.CONFLICT, "Hồ sơ đã được gửi hoặc đã có kết quả duyệt.");
@@ -103,6 +107,7 @@ public class ProviderProfileService {
             .orElseThrow(
                 () ->
                     new BusinessException(ErrorCode.NOT_FOUND, "Bạn chưa gửi hồ sơ nhà cung cấp."));
+    boolean alreadyPending = profile.getStatus() == ProviderStatus.PENDING;
     profile.updateProfile(
         input.fullName().trim(),
         input.phoneNumber().trim(),
@@ -111,6 +116,9 @@ public class ProviderProfileService {
         input.imageUrl().trim(),
         input.description().trim(),
         clock.instant());
+    if (!alreadyPending) {
+      events.enqueueProviderDecision("ProviderSubmitted", profile.getId(), accountId, null);
+    }
     return ProfileMapper.toOwnResponse(profile);
   }
 

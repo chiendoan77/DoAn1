@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -42,6 +43,11 @@ public class BackupLogBuffer {
   private Level lastLevel;
   private String lastBaseMessage;
   private int lastRepeatCount;
+  private Consumer<Entry> onEntry = entry -> {};
+
+  public synchronized void onEntry(Consumer<Entry> listener) {
+    this.onEntry = listener;
+  }
 
   @Autowired
   public BackupLogBuffer(Clock clock) {
@@ -63,6 +69,7 @@ public class BackupLogBuffer {
               level,
               source,
               lastBaseMessage + " (lặp lại x" + lastRepeatCount + ")"));
+      onEntry.accept(entries.getLast());
       return;
     }
 
@@ -75,6 +82,7 @@ public class BackupLogBuffer {
     lastLevel = level;
     lastBaseMessage = sanitized;
     lastRepeatCount = 1;
+    onEntry.accept(entries.getLast());
   }
 
   public synchronized List<Entry> entriesAfter(long after) {

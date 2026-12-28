@@ -12,6 +12,7 @@ Catalog sở hữu category codes/metadata/active state, category history, servi
 | `/api/catalog/packages`, `/api/catalog/packages/{id}` | Public | Browse/detail package APPROVED. |
 | `/api/provider/packages/**` | PROVIDER owner | Tạo, sửa, gửi duyệt bản nháp và lưu trữ gói `DRAFT`/`REJECTED`. |
 | `GET /api/admin/packages/{id}/history` | ADMIN | Tra lịch sử bằng mã gói, bao gồm gói đã lưu trữ. |
+| `GET /api/admin/packages/pending-count` | ADMIN | Tổng số gói `PENDING_APPROVAL` chưa lưu trữ, dùng cho số việc chờ của Notification. |
 | `/api/admin/categories/**`, `/api/admin/packages/**` | ADMIN | Category CRUD/history và package moderation. |
 | `GET /internal/catalog/packages/{id}` | Booking API key | Package hợp lệ cho booking. |
 | `GET /internal/categories/{id}` | Profile API key | Category metadata/active state. |

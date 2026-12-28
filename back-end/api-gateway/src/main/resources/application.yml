@@ -8,6 +8,8 @@ security:
 spring:
   application:
     name: api-gateway
+  # A snapshot can contain 500 sanitized log entries in a single text frame.
+  cloud.gateway.server.webflux.httpclient.websocket.max-frame-payload-length: 2097152
 
 management:
   server:

@@ -339,6 +339,9 @@ services:
       DB_USERNAME: ${NOTIFICATION_DB_USERNAME:-doan1_notification}
       DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?Cần đặt NOTIFICATION_DB_PASSWORD trong .env}
       IDENTITY_SERVICE_URL: http://identity-service:8081
+      PROFILE_SERVICE_URL: http://profile-service:8085
+      CATALOG_SERVICE_URL: http://catalog-service:8086
+      BOOKING_SERVICE_URL: http://booking-service:8083
       NOTIFICATION_IDENTITY_API_KEY: ${NOTIFICATION_IDENTITY_API_KEY:?Cần đặt NOTIFICATION_IDENTITY_API_KEY trong .env}
       NOTIFICATION_EMAIL_ENABLED: ${NOTIFICATION_EMAIL_ENABLED:-false}
       NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-no-reply@nhatot.vn}
@@ -402,6 +405,8 @@ services:
       <<: *java-env
       SERVER_PORT: "8090"
       BACKUP_STATE_DIR: /var/lib/backup-worker
+      NOTIFICATION_SERVICE_URL: http://notification-service:8087
+      BACKUP_WEBSOCKET_ORIGINS: ${BACKUP_WEBSOCKET_ORIGINS:-https://localhost,http://localhost:3000}
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_BACKUP_USERNAME: ${MYSQL_BACKUP_USERNAME:-doan1_backup}

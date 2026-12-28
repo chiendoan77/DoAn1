@@ -50,6 +50,15 @@ public class ProviderAdministrationService {
     this.clock = clock;
   }
 
+  public record PendingCounts(long providers, long categories) {}
+
+  @Transactional(readOnly = true)
+  public PendingCounts pendingCounts() {
+    return new PendingCounts(
+        providers.countByStatus(ProviderStatus.PENDING),
+        providers.countAdditionalCategoryRequests());
+  }
+
   public List<ProviderResponse> pendingProviders() {
     return providers.findByStatusOrderByCreatedAtAsc(ProviderStatus.PENDING).stream()
         .map(ProfileMapper::toResponse)

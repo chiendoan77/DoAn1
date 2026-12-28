@@ -19,7 +19,10 @@ export function BackupLog({ model }: Props) {
             className={
               logConnected ? styles.statusConnected : styles.statusDisconnected
             }
-            aria-label={logConnected ? "Polling thành công" : "Lỗi mạng"}
+            role="img"
+            aria-label={
+              logConnected ? "Đã kết nối nhật ký" : "Chưa kết nối nhật ký"
+            }
           />
         </div>
         <div className={styles.terminalActions}>

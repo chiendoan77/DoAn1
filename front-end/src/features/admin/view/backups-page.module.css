@@ -7,6 +7,18 @@
   padding: 24px 32px;
 }
 .adminBackupsContent { min-width: 0; }
+.connectionNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--color-surface-muted);
+  border-radius: 8px;
+}
+.connectionNotice span { flex: 1 1 240px; }
 .operationNotice { overflow-wrap: anywhere; padding: 12px 16px; border-radius: 8px; background: var(--color-surface-muted); }
 .operationFacts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 180px),1fr)); gap: 16px; margin: 16px 0 0; }
 .operationFacts dt { font-size: 14px; color: var(--color-muted); }

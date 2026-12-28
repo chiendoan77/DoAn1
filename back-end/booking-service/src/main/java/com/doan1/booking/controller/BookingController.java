@@ -73,6 +73,12 @@ public class BookingController {
     return bookings.cancel(principal.accountId(), principal.role(), bookingId, reason);
   }
 
+  @GetMapping("/admin/bookings/pending-count")
+  @RequiresRole(Roles.ADMIN)
+  public long pendingCount() {
+    return bookings.pendingAdminCount();
+  }
+
   @GetMapping("/admin/bookings")
   @RequiresRole(Roles.ADMIN)
   public List<BookingResponse> adminBookings(

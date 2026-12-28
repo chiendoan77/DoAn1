@@ -30,7 +30,6 @@ export function BackupOverview({ model }: Props) {
       "Đã chặn ghi backup vì trùng kho ảnh. Cần dùng bucket riêng tư cho backup.",
     status?.r2Warnings?.includes("R2_RESTORE_KEY_NOT_SEPARATE") &&
       "Chưa tách khóa phục hồi. Cần một cặp khóa chỉ đọc riêng cho bucket backup.",
-    !model.logConnected && "Mất kết nối với nhật ký worker.",
     status?.stateAvailable === false &&
       "Chưa có dữ liệu trạng thái của worker.",
     status?.scanConfirmed === false &&
@@ -49,6 +48,7 @@ export function BackupOverview({ model }: Props) {
       "Lần diễn tập gần nhất chưa xác minh đủ dữ liệu.",
   ].filter(Boolean);
   const attention =
+    !model.logConnected ||
     archiveWarning ||
     issues.length > 0 ||
     model.incomplete ||

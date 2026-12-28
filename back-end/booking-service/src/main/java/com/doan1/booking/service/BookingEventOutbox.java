@@ -2,7 +2,9 @@ package com.doan1.booking.service;
 
 import com.doan1.booking.entity.Booking;
 import com.doan1.booking.entity.BookingOutboxEvent;
+import com.doan1.booking.enums.BookingStatus;
 import com.doan1.booking.repository.BookingOutboxEventRepository;
+import com.doan1.events.BookingAdminReviewEvent;
 import com.doan1.events.BookingCancelledEvent;
 import com.doan1.events.BookingCompletedEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -23,6 +25,29 @@ public class BookingEventOutbox {
     this.outbox = outbox;
     this.objectMapper = objectMapper;
     this.clock = clock;
+  }
+
+  void writeAdminReviewEvent(Booking booking) {
+    UUID id = UUID.randomUUID();
+    Instant now = clock.instant();
+    String type =
+        booking.getStatus() == BookingStatus.PENDING_ADMIN_REVIEW
+            ? "BookingPendingAdminReview"
+            : "BookingAdminReviewClosed";
+    var event =
+        new BookingAdminReviewEvent(id, type, booking.getId(), booking.getStatus().name(), now);
+    try {
+      outbox.save(
+          new BookingOutboxEvent(
+              id,
+              booking.getId(),
+              type,
+              "booking.admin-review",
+              objectMapper.writeValueAsString(event),
+              now));
+    } catch (JsonProcessingException failure) {
+      throw new IllegalStateException("Could not serialize booking review event.", failure);
+    }
   }
 
   void writeCancelledEvent(Booking booking, String cancelledByRole, String reason) {

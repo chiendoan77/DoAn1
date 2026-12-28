@@ -8,7 +8,9 @@ import com.doan1.notification.repository.NotificationRepository;
 import com.doan1.security.Roles;
 import java.time.Clock;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -24,6 +26,7 @@ public class NotificationService {
   private final NotificationRepository notifications;
   private final List<NotificationChannel> channels;
   private final Clock clock;
+  private final Set<Runnable> adminListeners = ConcurrentHashMap.newKeySet();
 
   public NotificationService(
       NotificationRepository notifications, List<NotificationChannel> channels, Clock clock) {
@@ -67,6 +70,25 @@ public class NotificationService {
   }
 
   @Transactional
+  public void saveAdminNotification(
+      UUID eventId, String type, UUID relatedId, String relatedType, String message) {
+    if (notifications.existsByEventId(eventId)) return;
+    notifications.save(
+        new Notification(
+            eventId, null, Roles.ADMIN, type, relatedId, relatedType, message, clock.instant()));
+    adminWorkChanged();
+  }
+
+  public Runnable subscribeAdminWork(Runnable signal) {
+    adminListeners.add(signal);
+    return () -> adminListeners.remove(signal);
+  }
+
+  public void adminWorkChanged() {
+    afterCommit(() -> adminListeners.forEach(Runnable::run));
+  }
+
+  @Transactional
   public void savePackageNotification(
       UUID eventId,
       UUID recipientId,
@@ -78,7 +100,11 @@ public class NotificationService {
     notifications.save(
         new Notification(
             eventId, recipientId, recipientRole, eventType, packageId, message, clock.instant()));
-    dispatchToChannels(recipientId, recipientRole, "Thông báo gói dịch vụ: " + eventType, message);
+    adminWorkChanged();
+    if (recipientId != null) {
+      dispatchToChannels(
+          recipientId, recipientRole, "Thông báo gói dịch vụ: " + eventType, message);
+    }
   }
 
   @Transactional
@@ -101,6 +127,9 @@ public class NotificationService {
             relatedType,
             message,
             clock.instant()));
+    if ("PROFILE".equals(relatedType) || "PROVIDER_CATEGORY".equals(relatedType)) {
+      adminWorkChanged();
+    }
     dispatchToChannels(recipientId, recipientRole, titleFor(eventType), message);
   }
 
@@ -116,16 +145,20 @@ public class NotificationService {
 
   private void dispatchToChannels(
       UUID recipientId, String recipientRole, String title, String content) {
+    afterCommit(() -> deliver(recipientId, recipientRole, title, content));
+  }
+
+  private static void afterCommit(Runnable action) {
     if (TransactionSynchronizationManager.isSynchronizationActive()) {
       TransactionSynchronizationManager.registerSynchronization(
           new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-              deliver(recipientId, recipientRole, title, content);
+              action.run();
             }
           });
     } else {
-      deliver(recipientId, recipientRole, title, content);
+      action.run();
     }
   }
 

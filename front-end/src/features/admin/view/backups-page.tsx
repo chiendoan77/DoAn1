@@ -68,12 +68,25 @@ export function AdminBackupsPage() {
               {error}
             </p>
           )}
-          {!loading && (!model.status || model.incomplete) && (
-            <p role="alert" className={styles.errorMessage}>
-              {!model.status
-                ? "Mất kết nối với trạng thái sao lưu. Đang thử lại."
-                : "Chưa tải đủ danh sách hoặc kết quả. Đang thử lại."}
-            </p>
+          {(!model.logConnected || model.incomplete) && (
+            <div className={styles.connectionNotice}>
+              <span role="status">
+                {!model.logConnected
+                  ? loading && !model.status
+                    ? "Đang kết nối với dịch vụ sao lưu…"
+                    : "Mất kết nối với trạng thái và nhật ký sao lưu. Dữ liệu có thể đã cũ."
+                  : "Chưa tải đủ dữ liệu sao lưu."}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={loading}
+                onClick={() => void model.refresh()}
+              >
+                Làm mới
+              </Button>
+            </div>
           )}
           {model.unconfirmed ? (
             <p role="alert" className={styles.errorMessage}>

@@ -274,6 +274,7 @@ class BookingSlotAndQuotaTests extends BookingServiceTestSupport {
                 .content("{\"decision\":\"REJECT\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status", is("REJECTED")));
+    assertReviewEvents(pendingBookingId, "PENDING_ADMIN_REVIEW", "REJECTED");
     Booking rejectedBooking = bookings.findById(UUID.fromString(pendingBookingId)).orElseThrow();
     assertNotNull(rejectedBooking.getAdminReviewedByAccountId());
     assertNotNull(rejectedBooking.getAdminReviewedAt());
@@ -351,6 +352,7 @@ class BookingSlotAndQuotaTests extends BookingServiceTestSupport {
     org.junit.jupiter.api.Assertions.assertEquals(
         reviewingAdminId, approvedBooking.getAdminReviewedByAccountId());
     assertNotNull(approvedBooking.getAdminReviewedAt());
+    assertReviewEvents(secondBookingId, "PENDING_ADMIN_REVIEW", "REQUESTED");
 
     // 4. Third open booking in same category for same customer is blocked (quota = 2)
     mockMvc
@@ -364,5 +366,20 @@ class BookingSlotAndQuotaTests extends BookingServiceTestSupport {
                                 """
                         .formatted(packageId, start.plusHours(4))))
         .andExpect(status().isConflict());
+  }
+
+  private void assertReviewEvents(String bookingId, String... expected) throws Exception {
+    var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+    var statuses = new java.util.ArrayList<String>();
+    for (var row : outboxEvents.findAll()) {
+      if (!"booking.admin-review".equals(row.getRoutingKey())) continue;
+      var event = mapper.readTree(row.getPayload());
+      if (!bookingId.equals(event.path("bookingId").asText())) continue;
+      org.junit.jupiter.api.Assertions.assertEquals(
+          row.getId().toString(), event.path("eventId").asText());
+      statuses.add(event.path("status").asText());
+    }
+    org.junit.jupiter.api.Assertions.assertEquals(
+        java.util.Arrays.stream(expected).sorted().toList(), statuses.stream().sorted().toList());
   }
 }

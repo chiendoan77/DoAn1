@@ -51,6 +51,19 @@ public class RabbitConfiguration {
   }
 
   @Bean
+  Queue bookingReviewQueue() {
+    return QueueBuilder.durable("notifications.booking.admin-review")
+        .deadLetterExchange("doan1.events.dlx")
+        .deadLetterRoutingKey("notification.booking.failed")
+        .build();
+  }
+
+  @Bean
+  Binding bookingReviewBinding(Queue bookingReviewQueue, TopicExchange eventsExchange) {
+    return BindingBuilder.bind(bookingReviewQueue).to(eventsExchange).with("booking.admin-review");
+  }
+
+  @Bean
   Queue bookingCancelledNotificationsQueue() {
     return QueueBuilder.durable("notifications.booking.cancelled")
         .deadLetterExchange("doan1.events.dlx")

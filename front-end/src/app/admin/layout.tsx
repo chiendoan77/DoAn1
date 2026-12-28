@@ -13,7 +13,19 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useSyncExternalStore } from "react";
+import {
+  subscribeAdminCounts,
+  getAdminCounts,
+  getInitialCounts,
+} from "@/features/admin/model/admin-socket";
+
+const pendingLabels = {
+  providers: "Hồ sơ đăng ký",
+  categories: "Danh mục xin thêm",
+  packages: "Gói dịch vụ",
+  bookings: "Lịch hẹn",
+} as const;
 
 const adminNavigation = [
   {
@@ -41,6 +53,13 @@ const adminNavigation = [
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { counts, live } = useSyncExternalStore(
+    subscribeAdminCounts,
+    getAdminCounts,
+    getInitialCounts,
+  );
+  const total =
+    counts && Object.values(counts).reduce((sum, count) => sum + count, 0);
   const navigation = (
     <nav aria-label="Điều hướng quản trị" className="grid gap-5 px-3 py-4">
       {adminNavigation.map((section) => (
@@ -71,6 +90,36 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </section>
       ))}
+      <section
+        aria-label="Việc chờ duyệt"
+        aria-live="polite"
+        aria-atomic="true"
+        className="rounded-lg border border-border bg-surface px-3 py-3 text-sm"
+      >
+        <h2 className="flex justify-between font-bold text-text">
+          Việc chờ duyệt{" "}
+          <span className="tabular-nums text-brand-700">{total ?? "—"}</span>
+        </h2>
+        {counts && (
+          <dl className="mt-2 grid gap-1 text-xs text-text-secondary">
+            {(Object.keys(pendingLabels) as (keyof typeof pendingLabels)[]).map(
+              (key) => (
+                <div key={key} className="flex justify-between gap-1">
+                  <dt>{pendingLabels[key]}</dt>
+                  <dd className="font-semibold tabular-nums">{counts[key]}</dd>
+                </div>
+              ),
+            )}
+          </dl>
+        )}
+        {!live && (
+          <p className="mt-2 text-xs text-muted">
+            {counts
+              ? "Mất kết nối · Số liệu gần nhất"
+              : "Chưa nhận được số liệu"}
+          </p>
+        )}
+      </section>
     </nav>
   );
 
@@ -87,6 +136,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <span className="text-sm font-semibold text-text">Quản trị</span>
+        <span className="ml-auto text-xs text-text-secondary">
+          Chờ duyệt {total ?? "—"}
+          {!live && counts && " · Mất kết nối"}
+        </span>
       </div>
       <aside className="fixed bottom-0 left-0 top-0 z-40 hidden w-[210px] overflow-y-auto pt-5 border-r border-border bg-surface lg:block">
         {navigation}

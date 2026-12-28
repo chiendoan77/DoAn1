@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type {
   Backup,
@@ -6,6 +6,8 @@ import type {
   BackupStatus,
   CompareResult,
 } from "@/features/admin/model/backup-types";
+import { mergeLogs } from "../model/backup-socket";
+import { subscribeBackups } from "../model/admin-socket";
 import { matchesAdminSearch } from "@/shared/lib/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
@@ -44,9 +46,12 @@ export function useAdminBackupsViewModel() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [lastSeq, setLastSeq] = useState(0);
   const [logPaused, setLogPaused] = useState(false);
-  const [logConnected, setLogConnected] = useState(true);
+  const [logConnected, setLogConnected] = useState(false);
+  const latestStatus = useRef<BackupStatus | null>(null);
+  const activeJob = useRef<Job | null>(null);
+  const loadId = useRef(0);
+  const logRevision = useRef(0);
   const [drill, setDrill] = useState<DrillState>({ status: "NONE" });
   const [confirmDrill, setConfirmDrill] = useState(false);
   const [drillBackupId, setDrillBackupId] = useState("");
@@ -65,12 +70,49 @@ export function useAdminBackupsViewModel() {
   );
   const [selectedTable, setSelectedTable] = useState("");
 
+  const observe = useCallback((next: BackupStatus) => {
+    const previous = latestStatus.current;
+    latestStatus.current = next;
+    setStatus(next);
+    const job = activeJob.current;
+    if (job) {
+      const matching =
+        next.operationId === job.id &&
+        (!next.operation || next.operation === job.action);
+      if (matching && next.operationStatus === "RUNNING") return false;
+      if (
+        !matching ||
+        !["SUCCEEDED", "FAILED"].includes(next.operationStatus ?? "")
+      ) {
+        setUnconfirmed(
+          `Chưa xác nhận được kết quả ${jobNames[job.action]} · ${job.id}. Kiểm tra nhật ký theo mã tác vụ.`,
+        );
+      }
+      activeJob.current = null;
+      setTracked(null);
+      return true;
+    }
+    return (
+      previous !== null &&
+      (next.workerStartedAt !== previous.workerStartedAt ||
+        next.lastFullBackup?.backupId !== previous.lastFullBackup?.backupId ||
+        next.lastBinlogUploadAt !== previous.lastBinlogUploadAt ||
+        (next.operationStatus !== "RUNNING" &&
+          (previous.operationStatus === "RUNNING" ||
+            previous.operationId !== next.operationId ||
+            previous.operationStatus !== next.operationStatus)))
+    );
+  }, []);
+
   const load = useCallback(
-    async (latest?: BackupStatus) => {
+    async (mode: "initial" | "manual" | "lists" = "initial") => {
+      const id = ++loadId.current;
+      const before = latestStatus.current;
+      const revision = logRevision.current;
       setLoading(true);
-      if (latest) setStatus(latest);
       try {
         const account = await getCurrentAccount();
+        if (id !== loadId.current) return;
         if (account.role !== "ADMIN") {
           setAuthorized(false);
           setIncomplete(false);
@@ -78,77 +120,72 @@ export function useAdminBackupsViewModel() {
           return;
         }
         setAuthorized(true);
-        const [backupPage, statusValue, binlogPage, drillValue] =
+        const [backupPage, statusValue, binlogPage, drillValue, logPage] =
           await Promise.allSettled([
             listBackups(),
-            latest ? Promise.resolve(latest) : getBackupStatus(),
+            mode === "lists" ? undefined : getBackupStatus(),
             listBinlogs(),
             getLatestDrill(),
+            mode === "manual" ? getBackupLogs(0) : undefined,
           ]);
-        setStatus(
-          statusValue.status === "fulfilled" ? statusValue.value : null,
-        );
-        setBackups(
-          backupPage.status === "fulfilled" ? backupPage.value.content : [],
-        );
-        setBinlogs(
-          binlogPage.status === "fulfilled" ? binlogPage.value.content : [],
-        );
-        setDrill(
-          drillValue.status === "fulfilled"
-            ? drillValue.value
-            : { status: "NONE" },
-        );
+        if (id !== loadId.current) return;
+        // Never replace a newer socket update with an older HTTP response.
+        if (
+          statusValue.status === "fulfilled" &&
+          statusValue.value &&
+          before === latestStatus.current
+        ) {
+          observe(statusValue.value);
+        }
+        if (
+          logPage.status === "fulfilled" &&
+          logPage.value &&
+          revision === logRevision.current
+        ) {
+          setLogs(mergeLogs([], logPage.value.entries));
+        }
+        if (backupPage.status === "fulfilled")
+          setBackups(backupPage.value.content);
+        if (binlogPage.status === "fulfilled")
+          setBinlogs(binlogPage.value.content);
+        if (drillValue.status === "fulfilled") setDrill(drillValue.value);
         setIncomplete(
-          [backupPage, statusValue, binlogPage, drillValue].some(
+          [backupPage, statusValue, binlogPage, drillValue, logPage].some(
             (part) => part.status === "rejected",
           ),
         );
       } catch {
-        setStatus(null);
-        setIncomplete(true);
+        if (id === loadId.current) setIncomplete(true);
       } finally {
-        setLoading(false);
+        if (id === loadId.current) setLoading(false);
       }
     },
-    [router],
+    [router, observe],
   );
 
   useEffect(() => {
-    void Promise.resolve().then(() => load());
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (!cancelled) void load();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
-  const pollLogs = useCallback(async () => {
-    if (document.visibilityState === "hidden") return;
-    try {
-      const response = await getBackupLogs(lastSeq);
-      if (response.bufferStartSeq > lastSeq && lastSeq !== 0) {
-        setLogs([]);
-        setLastSeq(0);
-        return;
-      }
-      setLogs((current) => {
-        const bySeq = new Map(current.map((entry) => [entry.seq, entry]));
-        response.entries.forEach((entry) => bySeq.set(entry.seq, entry));
-        const next = [...bySeq.values()].sort(
-          (first, second) => first.seq - second.seq,
-        );
-        return next.slice(-500);
-      });
-      setLastSeq(response.lastSeq);
-      setLogConnected(true);
-    } catch {
-      setLogConnected(false);
-    }
-  }, [lastSeq]);
-
   useEffect(() => {
-    void Promise.resolve().then(pollLogs);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void pollLogs();
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [pollLogs]);
+    if (!authorized) return;
+    return subscribeBackups({
+      connection: setLogConnected,
+      logs(update) {
+        logRevision.current++;
+        setLogs(update);
+      },
+      status(next) {
+        if (observe(next)) void load("lists");
+      },
+    });
+  }, [authorized, load, observe]);
 
   const recentWarnings = logs
     .filter((entry) => entry.level === "FAIL" || entry.level === "WARN")
@@ -170,14 +207,21 @@ export function useAdminBackupsViewModel() {
     setBusy(true);
     setError("");
     setUnconfirmed("");
+    const before = latestStatus.current;
     try {
       const job = await send();
       if (!job?.jobId || job.status !== "RUNNING")
         throw new Error(
           "Chưa nhận được mã tác vụ. Hãy kiểm tra trạng thái trước khi thử lại.",
         );
-      setTracked({ id: job.jobId, action });
+      activeJob.current = { id: job.jobId, action };
+      setTracked(activeJob.current);
       if (action === "prepare_binlogs") setRestoreTargetTime("");
+      // A fast worker may already have finished before the 202 reaches the browser.
+      const latest = latestStatus.current;
+      if (latest !== before && latest?.operationId === job.jobId) {
+        if (observe(latest)) return;
+      }
       if (action === "drill_restore")
         setDrill({ jobId: job.jobId, status: "RUNNING" });
     } catch (cause) {
@@ -205,96 +249,6 @@ export function useAdminBackupsViewModel() {
       restoreBackup(selectedRestoreBackup, restoreTargetTime),
     );
   }
-
-  // Follow the accepted job across tabs. Transport errors do not complete it.
-  const observedId = status?.operationId;
-  const observedRunning = status?.operationStatus === "RUNNING";
-  const startedAt = status?.workerStartedAt;
-  const fullId = status?.lastFullBackup?.backupId;
-  const uploadedAt = status?.lastBinlogUploadAt;
-  const disconnected = status === null;
-  useEffect(() => {
-    if (loading || busy) return;
-    if (!authorized) {
-      if (!incomplete) return;
-      const retry = setTimeout(() => void load(), 2000);
-      return () => clearTimeout(retry);
-    }
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
-    async function refresh() {
-      try {
-        const next = await getBackupStatus();
-        if (stopped) return;
-        if (!next) throw new Error();
-        const changed =
-          next.operationId !== observedId ||
-          next.workerStartedAt !== startedAt ||
-          next.lastFullBackup?.backupId !== fullId ||
-          next.lastBinlogUploadAt !== uploadedAt;
-        if (
-          tracked &&
-          (next.operationId !== tracked.id ||
-            next.operationStatus !== "RUNNING")
-        ) {
-          const matching =
-            next.operationId === tracked.id &&
-            (!next.operation || next.operation === tracked.action);
-          if (
-            !matching ||
-            !["SUCCEEDED", "FAILED"].includes(next.operationStatus ?? "")
-          ) {
-            setUnconfirmed(
-              `Chưa xác nhận được kết quả ${jobNames[tracked.action]} · ${tracked.id}. Kiểm tra nhật ký theo mã tác vụ.`,
-            );
-          }
-          setTracked(null);
-          void load(next);
-          return;
-        }
-        if (
-          !tracked &&
-          (incomplete ||
-            disconnected ||
-            changed ||
-            (observedRunning && next.operationStatus !== "RUNNING"))
-        ) {
-          void load(next);
-          return;
-        }
-        setStatus(next);
-        timer = setTimeout(
-          refresh,
-          tracked || next.operationStatus === "RUNNING" ? 2000 : 15000,
-        );
-      } catch {
-        if (stopped) return;
-        setStatus(null);
-        timer = setTimeout(refresh, 2000);
-      }
-    }
-    timer = setTimeout(
-      refresh,
-      tracked ? 500 : observedRunning || disconnected ? 2000 : 15000,
-    );
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-    };
-  }, [
-    authorized,
-    busy,
-    loading,
-    tracked,
-    observedId,
-    observedRunning,
-    startedAt,
-    fullId,
-    uploadedAt,
-    disconnected,
-    incomplete,
-    load,
-  ]);
 
   async function runCompare() {
     setBusy(true);
@@ -382,6 +336,7 @@ export function useAdminBackupsViewModel() {
     logPaused,
     setLogPaused,
     logConnected,
+    refresh: () => load("manual"),
     drill,
     confirmDrill,
     drillBackupId,

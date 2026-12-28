@@ -35,6 +35,14 @@ Gateway không phát hoặc tiêu thụ RabbitMQ event.
 - Không expose `/internal/**`, management endpoints hoặc internal service ports qua Gateway.
 - Gateway forward request/response, không tự thay đổi domain contract.
 
+## WebSocket Admin Backup
+
+Route `backup` xử lý cả REST và WebSocket. Với `GET /api/admin/backups/ws` có `Upgrade: websocket`, Gateway ưu tiên `Authorization`. Khi thiếu header, Gateway chỉ đọc cookie HttpOnly `nhatot_session` nếu có `Origin`. Gateway xác minh JWT và quyền ADMIN, chuyển tiếp Bearer và bỏ cookie. Backup kiểm tra quyền lần nữa và kiểm tra origin của trình duyệt. Endpoint từ chối query string và đóng phiên khi access token hết hạn.
+
+- Kết nối thành công nhận `snapshot` với `status`, `entries` và `lastSeq`. Frame `status` mang trạng thái mới theo định dạng REST, frame `log` mang `entry` gồm `seq`, `timestamp`, `level`, `source`, `message`. Worker gửi `heartbeat` mỗi 25 giây.
+- Khi thiếu dòng, gửi `{"type":"resume","lastSeq":42}`. Phản hồi `resume` gồm `entries` sau mốc đó và `lastSeq`. Nếu mốc đã bị loại hoặc vượt quá bộ đệm hiện tại, `reset` yêu cầu kết nối lại để lấy snapshot.
+- [Hướng dẫn vận hành](../../BACKUP_RECOVERY.md#khung-nhật-ký) mô tả cấu hình origin và cách làm mới khi mất kết nối.
+
 ## Cấu hình
 
 Upstream URL và JWT public key được cấu hình qua environment của Compose; xem `.env.example` và [Deployment Guide](../../DEPLOYMENT_GUIDE.md). Gateway không cần database credential.

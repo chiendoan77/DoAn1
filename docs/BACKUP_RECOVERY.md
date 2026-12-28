@@ -479,7 +479,13 @@ Bài thử dùng `promtool` kiểm tra cấu hình gốc. Trong mạng Docker t�
 
 ## Khung nhật ký
 
-Khung nhật ký lưu tối đa 500 dòng trong bộ nhớ của `backup-service`. Dữ liệu mất khi service restart và giao diện polling 5 giây. Không dùng SSE/WebSocket. Khung không ghi nội dung dòng dữ liệu.
+Theo [DEC-034](./DECISIONS.md#dec-034--websocket-cho-trạng-thái-tác-vụ-và-nhật-ký-admin-backup), trang `/admin/backups` nhận trạng thái tác vụ và nhật ký qua WebSocket `/api/admin/backups/ws`. Mỗi lần kết nối, worker gửi trạng thái hiện tại, tối đa 500 dòng và `lastSeq`. Sau đó worker đẩy từng thay đổi. Dòng lặp được cập nhật theo `seq`. Bộ đệm nằm trong bộ nhớ, mất khi worker khởi động lại và không ghi nội dung dòng dữ liệu.
+
+Khi mất kết nối, giao diện giữ dữ liệu cuối cùng và ngừng báo **Sẵn sàng**. Bấm **Làm mới** để đọc trạng thái, danh sách và nhật ký qua REST một lần. Giao diện tự kết nối lại sau 1, 2, 4, 8, 16 rồi tối đa 30 giây, không polling dự phòng. Nếu phiên hết hạn, làm mới để BFF kiểm tra phiên hoặc đăng nhập lại. Đối chiếu mã tác vụ trước khi thử lại vì mất kết nối không xác nhận tác vụ đã thất bại.
+
+Khi triển khai, cấu hình `BACKUP_WEBSOCKET_ORIGINS` cho `backup-service` bằng danh sách origin của giao diện, phân cách bằng dấu phẩy, gồm giao thức và cổng nếu có. Mặc định là `https://localhost,http://localhost:3000`. Nếu kết nối lỗi, kiểm tra phản hồi `101` qua nginx và Gateway, quyền ADMIN, cookie phiên và origin. Xem [cấu hình Gateway](./services/api-gateway/README.md#websocket-admin-backup).
+
+Thanh điều hướng Admin dùng cùng kết nối. Sau snapshot Backup, khung `adminCounts` mang tổng từng nhóm việc chờ trong `counts`. Nếu nhận `adminCountsUnavailable`, thanh điều hướng giữ số gần nhất và báo mất kết nối với nguồn số liệu. Nếu nhật ký vẫn chạy, kiểm tra `NOTIFICATION_SERVICE_URL` của Backup và [các nguồn của Notification](./services/notification/README.md#số-việc-chờ-admin). Bộ đếm không dùng `seq` của nhật ký.
 
 Đọc thêm trạng thái tác vụ và cảnh báo trên trang Admin, kiểm tra các quy tắc Prometheus riêng. Khung nhật ký không tự gửi email hoặc webhook. Muốn nhận cảnh báo ngoài hệ thống cần cấu hình và kiểm tra tuyến nhận riêng.
 

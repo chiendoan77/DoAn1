@@ -96,6 +96,12 @@ public class BookingServiceImpl implements BookingService {
 
   @Override
   @Transactional(readOnly = true)
+  public long pendingAdminCount() {
+    return bookings.countByStatus(BookingStatus.PENDING_ADMIN_REVIEW);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public List<BookingResponse> adminBookings(BookingStatus status, int page, int size) {
     PageRequest pageRequest =
         PageRequest.of(PaginationUtils.safePage(page), PaginationUtils.safeSize(size));
@@ -126,6 +132,7 @@ public class BookingServiceImpl implements BookingService {
           case REJECT -> BookingStatus.REJECTED;
         });
     booking.markAdminReviewed(adminAccountId, clock.instant());
+    events.writeAdminReviewEvent(booking);
     return BookingMapper.toResponse(booking);
   }
 
@@ -200,7 +207,9 @@ public class BookingServiceImpl implements BookingService {
           ErrorCode.CONFLICT,
           "Chỉ có thể hủy lịch hẹn đang ở trạng thái chờ duyệt hoặc đã xác nhận.");
     }
+    boolean pendingReview = booking.getStatus() == BookingStatus.PENDING_ADMIN_REVIEW;
     booking.setStatus(BookingStatus.CANCELLED);
+    if (pendingReview) events.writeAdminReviewEvent(booking);
     booking.setCancelReason(reason != null && !reason.isBlank() ? reason.trim() : null);
 
     String cancelledBy = isCustomer ? Roles.CUSTOMER : isProvider ? Roles.PROVIDER : Roles.ADMIN;

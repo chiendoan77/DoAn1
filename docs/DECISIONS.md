@@ -1,5 +1,18 @@
 # Quyết định và đề xuất kiến trúc
 
+## DEC-034 — WebSocket cho trạng thái tác vụ và nhật ký Admin Backup
+
+- **Trạng thái** Người phụ trách đã duyệt DEC-034 và kết quả giai đoạn 1, sau đó cho phép triển khai giai đoạn 2 ngày 2026-12-29.
+- **Lý do** Trước đây trang `/admin/backups` đọc nhật ký mỗi 5 giây và hỏi trạng thái tác vụ theo lịch riêng. Hai vòng polling tạo yêu cầu ngay cả khi không có thay đổi và khiến Admin phải chờ lần đọc tiếp theo mới thấy kết quả.
+- **Quyết định** Giữ các API REST cho tải ban đầu, thao tác, làm mới thủ công và tải lại dữ liệu khi tác vụ kết thúc. Thay cả hai vòng polling bằng [WebSocket](./BACKUP_RECOVERY.md#khung-nhật-ký) tại `/api/admin/backups/ws`. Khi mất kết nối, giữ dữ liệu đã hiển thị, báo mất kết nối, không báo sẵn sàng và cho phép làm mới thủ công. Tự kết nối lại với thời gian chờ tăng dần, không có polling dự phòng.
+- **Đồng bộ** Mỗi lần kết nối, kể cả kết nối lại, `backup-service` gửi snapshot gồm trạng thái tác vụ, tối đa 500 dòng trong bộ nhớ và `lastSeq`. Sau đó, nơi lưu trạng thái và `BackupLogBuffer` phát thay đổi ngay khi ghi. Client đối chiếu tác vụ theo `jobId` của phản hồi `202` và gộp log theo `seq`, cập nhật tại chỗ khi buffer gộp dòng lặp. Với `resume`, server gửi phần còn thiếu sau `lastSeq` hoặc trả `reset` để client lấy snapshot mới nếu mốc đã bị loại khỏi buffer. Nhật ký vẫn mất khi service khởi động lại.
+- **Phương án đã cân nhắc** Giữ polling giúp tránh thay đổi proxy nhưng vẫn có độ trễ và các lượt đọc rỗng. SSE hỗ trợ đẩy sự kiện một chiều và tiếp tục qua `Last-Event-ID` khi kết nối lại. WebSocket cho phép client gửi `resume` ngay trên kết nối đang mở.
+- **Rủi ro xác thực** Trình duyệt tự gửi cookie nên cần kiểm tra `Origin` khi bắt tay để ngăn trang khác dùng phiên Admin. Gateway và `backup-service` đều phải xác minh JWT và quyền `ADMIN` theo DEC-005 và DEC-022. Ưu tiên `Authorization`. Chỉ khi thiếu header trên đúng đường dẫn bắt tay mới đọc cookie HttpOnly `nhatot_session`. Không truyền token qua URL.
+- **Rủi ro vận hành** nginx có thể làm hỏng bước nâng cấp kết nối hoặc ngắt phiên nhàn rỗi. Location riêng chuyển tiếp `Upgrade` và `Connection` qua HTTP/1.1, với thời gian chờ đọc 1 giờ và heartbeat mỗi 25 giây. Route HTTP `backup` đã chuyển tiếp thành công WebSocket qua Gateway. Giới hạn khung nhận từ upstream là 2 MiB để chứa snapshot 500 dòng.
+- **Giai đoạn 2** Thanh điều hướng Admin dùng chung WebSocket với trang Backup. Booking ghi sự kiện vào outbox khi lịch vào hoặc rời `PENDING_ADMIN_REVIEW`. [Notification](./services/notification/README.md#số-việc-chờ-admin) ghi thông báo mới vào inbox chung của vai trò `ADMIN` và phát số việc đang chờ thuộc bốn nhóm. Inbox lưu cả lịch sử đã xử lý nên đếm số thông báo sẽ sai.
+- **Nguồn số liệu** Khi mở luồng hoặc nhận sự kiện, Notification dùng JWT Admin của phiên để đọc tổng từ API của Profile, Catalog và Booking. Mỗi dịch vụ chỉ đọc dữ liệu của mình. Số danh mục xin thêm chỉ tính yêu cầu trên hồ sơ đã duyệt để tránh đếm hai lần hồ sơ mới. Gửi số tuyệt đối giúp đồng bộ cả việc tồn trước khi triển khai và tránh cộng trùng khi sự kiện được giao lại.
+- **Giới hạn** Mỗi phiên mở một luồng HTTP nội bộ tới Notification. Điểm phát tín hiệu hiện ở bộ nhớ của một instance Notification như cấu hình Compose. Muốn chạy nhiều instance cần phân phối tín hiệu tới tất cả instance có phiên đang mở. Lỗi nguồn số liệu chỉ làm cũ bộ đếm, nhật ký và trạng thái Backup vẫn hoạt động.
+
 ## DEC-033 — Phân tách nghiệp vụ và giao tiếp HTTP trong backend
 
 - **Trạng thái** Đã áp dụng ngày 2026-12-28.

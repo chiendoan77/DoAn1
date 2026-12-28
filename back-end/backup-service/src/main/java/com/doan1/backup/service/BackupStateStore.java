@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -33,6 +34,11 @@ public class BackupStateStore {
   private final Instant startedAt;
   private final BackupProperties.Schedule schedule;
   private boolean scannedSinceStart;
+  private Consumer<Map<String, Object>> onStatus;
+
+  synchronized void onStatus(Consumer<Map<String, Object>> listener) {
+    this.onStatus = listener;
+  }
 
   public BackupStateStore(ObjectMapper objectMapper, BackupProperties properties, Clock clock) {
     this.objectMapper = objectMapper;
@@ -131,7 +137,10 @@ public class BackupStateStore {
   }
 
   synchronized Map<String, Object> operationalStatus() throws IOException {
-    var status = readStatus();
+    return operationalStatus(readStatus());
+  }
+
+  private Map<String, Object> operationalStatus(Map<String, Object> status) {
     for (String key :
         List.of("lastFullBackupError", "lastBinlogArchiveError", "lastRestoreError")) {
       status.computeIfPresent(key, (k, value) -> BackupService.publicError(value.toString()));
@@ -187,6 +196,15 @@ public class BackupStateStore {
       Files.move(temporary, statusFile, StandardCopyOption.REPLACE_EXISTING);
     }
     if (updates.get("lastBinlogScanAt") != null) scannedSinceStart = true;
+    if (onStatus != null) {
+      try {
+        onStatus.accept(operationalStatus(new LinkedHashMap<>(status)));
+      } catch (RuntimeException failure) {
+        // The state is already durable. A notification failure must not fail the job.
+        org.slf4j.LoggerFactory.getLogger(BackupStateStore.class)
+            .warn("Could not publish backup status");
+      }
+    }
     return status;
   }
 

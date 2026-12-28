@@ -8,5 +8,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface ServicePackageRepository
     extends JpaRepository<ServicePackage, UUID>, JpaSpecificationExecutor<ServicePackage> {
+  long countByStatus(com.doan1.catalog.enums.PackageStatus status);
+
   Optional<ServicePackage> findByIdAndOwnerAccountId(UUID id, UUID ownerAccountId);
 }

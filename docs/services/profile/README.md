@@ -33,6 +33,8 @@ ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key h
 
 ## Sự kiện
 
+Khi gửi hoặc nộp lại hồ sơ, Profile ghi `ProviderSubmitted` vào outbox. Mỗi yêu cầu thêm danh mục phát `ProviderCategoryRequested`, khi rút phát `ProviderCategoryWithdrawn`. Notification dùng các sự kiện này cùng các quyết định duyệt và từ chối để cập nhật số việc chờ. `GET /api/admin/providers/pending-counts` yêu cầu ADMIN, trả về `providers` là số hồ sơ PENDING và `categories` là số danh mục PENDING trên hồ sơ APPROVED.
+
 - Tiêu thụ `ReviewSubmitted` để cập nhật rating projection idempotent theo review ID.
 - Tiêu thụ `ReviewVisibilityChanged` (queue `profile.review-visibility`): review bị ẩn thì bỏ khỏi trung bình rating, hiện lại thì cộng lại.
 - Hai queue dùng chung mốc `occurredAt` của Review, so sánh tới micro giây. Bỏ qua sự kiện cũ hoặc trùng. Nếu trùng thời điểm thì ưu tiên ẩn. Khi đối soát, dùng thời điểm bắt đầu đọc từng trang làm mốc vì API chỉ trả trạng thái hiện tại.

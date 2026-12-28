@@ -21,11 +21,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class BookingCreationService {
   private final BookingRepository bookings;
   private final BookingCreationLockManager creationLocks;
+  private final BookingEventOutbox events;
   private final Clock clock;
 
   public BookingCreationService(
-      BookingRepository bookings, BookingCreationLockManager creationLocks, Clock clock) {
+      BookingRepository bookings,
+      BookingCreationLockManager creationLocks,
+      BookingEventOutbox events,
+      Clock clock) {
     this.bookings = bookings;
+    this.events = events;
     this.creationLocks = creationLocks;
     this.clock = clock;
   }
@@ -87,6 +92,9 @@ public class BookingCreationService {
       booking.setStatus(BookingStatus.PENDING_ADMIN_REVIEW);
     }
     booking = bookings.save(booking);
+    if (booking.getStatus() == BookingStatus.PENDING_ADMIN_REVIEW) {
+      events.writeAdminReviewEvent(booking);
+    }
     return BookingMapper.toResponse(booking);
   }
 }

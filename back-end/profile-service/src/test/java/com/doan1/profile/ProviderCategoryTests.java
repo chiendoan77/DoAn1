@@ -101,7 +101,25 @@ class ProviderCategoryTests extends ProfileServiceTestSupport {
         .andExpect(status().isOk())
         .andExpect(content().string(containsString(profile.getId().toString())));
     org.junit.jupiter.api.Assertions.assertEquals(1, auditLogs.count());
-    org.junit.jupiter.api.Assertions.assertEquals(1, outboxEvents.count());
+    var changes = outboxEvents.findAll();
+    org.junit.jupiter.api.Assertions.assertEquals(
+        5,
+        changes.stream()
+            .filter(event -> event.getEventType().equals("ProviderCategoryRequested"))
+            .count());
+    org.junit.jupiter.api.Assertions.assertEquals(
+        1,
+        changes.stream()
+            .filter(event -> event.getEventType().equals("ProviderCategoryApproved"))
+            .count());
+    mockMvc
+        .perform(get("/api/admin/providers/pending-counts").header("Authorization", adminToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.providers", is(0)))
+        .andExpect(jsonPath("$.categories", is(4)));
+    mockMvc
+        .perform(get("/api/admin/providers/pending-counts").header("Authorization", providerToken))
+        .andExpect(status().isForbidden());
   }
 
   @Test
@@ -250,6 +268,13 @@ class ProviderCategoryTests extends ProfileServiceTestSupport {
             delete("/api/provider/profile/categories/repair")
                 .header("Authorization", providerToken))
         .andExpect(status().isOk());
+    mockMvc
+        .perform(get("/api/admin/providers/pending-counts").header("Authorization", adminToken))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.categories", is(0)));
+    org.junit.jupiter.api.Assertions.assertTrue(
+        outboxEvents.findAll().stream()
+            .anyMatch(event -> "ProviderCategoryWithdrawn".equals(event.getEventType())));
     mockMvc
         .perform(get("/api/provider/profile").header("Authorization", providerToken))
         .andExpect(status().isOk())

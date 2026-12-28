@@ -117,6 +117,45 @@ class JwtGatewayFilterTests {
     assertFalse(chainCalled.get());
   }
 
+  @Test
+  void neverUsesSessionCookieForRestOrSimilarPaths() {
+    for (String path :
+        new String[] {
+          "/api/admin/backups/status",
+          "/api/admin/backups/ws/",
+          "/api/admin/backups/ws;x=1",
+          "/api/admin/backups/ws"
+        }) {
+      var request =
+          MockServerHttpRequest.get(path)
+              .header("Origin", "https://localhost")
+              .cookie(new org.springframework.http.HttpCookie("nhatot_session", token("ADMIN")));
+      if (!path.endsWith("/ws")) request.header("Upgrade", "websocket");
+      var exchange = MockServerWebExchange.from(request.build());
+      filter().filter(exchange, chain(new AtomicBoolean())).block();
+      assertEquals(HttpStatus.UNAUTHORIZED, exchange.getResponse().getStatusCode());
+    }
+  }
+
+  @Test
+  void backupSocketDoesNotFallBackFromInvalidAuthorizationOrAcceptNonAdminCookie() {
+    for (boolean invalidHeader : new boolean[] {false, true}) {
+      var request =
+          MockServerHttpRequest.get("/api/admin/backups/ws")
+              .header("Origin", "https://localhost")
+              .header("Upgrade", "websocket")
+              .cookie(
+                  new org.springframework.http.HttpCookie(
+                      "nhatot_session", token(invalidHeader ? "ADMIN" : "CUSTOMER")));
+      if (invalidHeader) request.header("Authorization", "Bearer invalid");
+      var exchange = MockServerWebExchange.from(request.build());
+      filter().filter(exchange, chain(new AtomicBoolean())).block();
+      assertEquals(
+          invalidHeader ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN,
+          exchange.getResponse().getStatusCode());
+    }
+  }
+
   private JwtGatewayFilter filter() {
     return new JwtGatewayFilter(publicKeyBase64);
   }

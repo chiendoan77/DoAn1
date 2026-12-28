@@ -128,5 +128,42 @@ class BookingCancellationTests extends BookingServiceTestSupport {
                                 """
                         .formatted(packageId, start.plusHours(4))))
         .andExpect(status().isOk());
+    var pending =
+        bookings.findAll().stream()
+            .filter(
+                b -> b.getStatus() == com.doan1.booking.enums.BookingStatus.PENDING_ADMIN_REVIEW)
+            .findFirst()
+            .orElseThrow();
+    String admin = "Bearer " + token(UUID.randomUUID(), "ADMIN");
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/admin/bookings/pending-count")
+                .header("Authorization", admin))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", is(1)));
+    mockMvc
+        .perform(
+            patch("/api/bookings/" + pending.getId() + "/cancel")
+                .header("Authorization", "Bearer " + token(customerId, "CUSTOMER")))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                    "/api/admin/bookings/pending-count")
+                .header("Authorization", admin))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", is(0)));
+    var changes =
+        outboxEvents.findAll().stream()
+            .filter(event -> "booking.admin-review".equals(event.getRoutingKey()))
+            .toList();
+    org.junit.jupiter.api.Assertions.assertEquals(2, changes.size());
+    org.junit.jupiter.api.Assertions.assertTrue(
+        changes.stream()
+            .anyMatch(
+                event ->
+                    event.getPayload().contains("BookingAdminReviewClosed")
+                        && event.getPayload().contains("CANCELLED")));
   }
 }

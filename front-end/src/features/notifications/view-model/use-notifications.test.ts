@@ -9,7 +9,47 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/shared/model/session", () => ({ getCurrentAccount: vi.fn() }));
 vi.mock("../model/notifications", () => ({ listNotifications: vi.fn() }));
 
-beforeEach(() => vi.clearAllMocks());
+const account = {
+  id: "1",
+  username: "user",
+  fullName: "Test",
+  email: "test@example.com",
+  phoneNumber: "0123456789",
+};
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getCurrentAccount).mockResolvedValue({
+    ...account,
+    role: "CUSTOMER",
+  });
+});
+
+it("directs all four shared Admin inbox items to their review screens", async () => {
+  vi.mocked(getCurrentAccount).mockResolvedValueOnce({
+    ...account,
+    role: "ADMIN",
+  });
+  const types = ["BOOKING", "PROFILE", "PROVIDER_CATEGORY", "PACKAGE"] as const;
+  vi.mocked(listNotifications).mockResolvedValueOnce(
+    types.map((relatedType) => ({
+      id: relatedType,
+      relatedType,
+      eventType: "event",
+      packageId: null,
+      relatedId: "id",
+      message: "Chờ duyệt",
+      createdAt: "2026-12-29",
+    })),
+  );
+  const { result } = renderHook(useNotificationsViewModel);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.notifications.map((row) => row.href)).toEqual([
+    "/admin/bookings",
+    "/admin/providers",
+    "/admin/providers",
+    "/admin/packages",
+  ]);
+});
 
 it("links booking, package and general notifications to the appropriate page", async () => {
   const item = {
