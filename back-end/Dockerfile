@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 # The backup worker and standalone recovery CLI need the MySQL client tools.
 FROM eclipse-temurin:21-jre AS java-runtime
 
-FROM mysql:8.0 AS backup
+FROM mysql:26.10 AS backup
 
 RUN echo '[mysql-community]' > /etc/yum.repos.d/mysql-community.repo \
     && echo 'name=MySQL Community 8.0' >> /etc/yum.repos.d/mysql-community.repo \
