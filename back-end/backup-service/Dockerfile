@@ -30,7 +30,7 @@ RUN mvn --batch-mode --no-transfer-progress \
 
 FROM eclipse-temurin:21-jre AS java-runtime
 
-FROM mysql:8.0
+FROM mysql:26.10
 
 RUN echo '[mysql-community]' > /etc/yum.repos.d/mysql-community.repo \
     && echo 'name=MySQL Community 8.0' >> /etc/yum.repos.d/mysql-community.repo \
