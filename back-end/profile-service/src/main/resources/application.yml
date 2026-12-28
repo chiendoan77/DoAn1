@@ -56,12 +56,8 @@ profile:
       account-id: ${R2_ACCOUNT_ID:}
       access-key-id: ${PROFILE_IMAGE_R2_ACCESS_KEY_ID:}
       secret-access-key: ${PROFILE_IMAGE_R2_SECRET_ACCESS_KEY:}
-    provider:
-      name: ${PROFILE_IMAGE_PROVIDER_BUCKET:doan1}
-      public-base-url: ${PROFILE_IMAGE_PROVIDER_PUBLIC_BASE_URL:https://pub-5b57cb62709248a29f43f36cdf8135ee.r2.dev}
-    customer:
-      name: ${PROFILE_IMAGE_CUSTOMER_BUCKET:doan1}
-      public-base-url: ${PROFILE_IMAGE_CUSTOMER_PUBLIC_BASE_URL:https://pub-5b57cb62709248a29f43f36cdf8135ee.r2.dev}
+    bucket: ${PROFILE_IMAGE_BUCKET:doan1}
+    public-base-url: ${PROFILE_IMAGE_PUBLIC_BASE_URL:https://pub-5b57cb62709248a29f43f36cdf8135ee.r2.dev}
 
 management:
   tracing:

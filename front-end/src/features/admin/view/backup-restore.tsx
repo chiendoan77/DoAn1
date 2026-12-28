@@ -113,6 +113,11 @@ export function BackupRestore({ model }: Props) {
           Chọn Full Backup và thời điểm đích. Worker sẽ kiểm tra chuỗi giao dịch
           trước khi thay dữ liệu trên mysql-recovery.
         </p>
+        <p>
+          <strong>Ảnh hồ sơ cần khôi phục riêng.</strong> Khách hàng và nhà cung
+          cấp dùng chung kho ảnh R2. PITR chỉ khôi phục đường dẫn ảnh trong
+          MySQL. Nếu ảnh bị mất hoặc ghi đè, hãy khôi phục tệp từ bản sao kho ảnh.
+        </p>
         <div className={styles.compareToolbar}>
           <label htmlFor="pitr-backup">
             Full Backup

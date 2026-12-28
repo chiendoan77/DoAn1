@@ -52,15 +52,14 @@ public class ProfileImageStorage {
   }
 
   public String uploadCustomerAvatar(UUID accountId, MultipartFile file) {
-    return upload(accountId, file, "customers", properties.customer());
+    return upload(accountId, file, "customers");
   }
 
   public String uploadProviderImage(UUID accountId, MultipartFile file) {
-    return upload(accountId, file, "providers", properties.provider());
+    return upload(accountId, file, "providers");
   }
 
-  private String upload(
-      UUID accountId, MultipartFile file, String prefix, ProfileImageProperties.Bucket bucket) {
+  private String upload(UUID accountId, MultipartFile file, String prefix) {
     ImagePayload image = validateImage(file);
     String accountIdHash = sha256(accountId.toString());
     String key = prefix + "/" + accountIdHash + "/profile-image";
@@ -72,8 +71,8 @@ public class ProfileImageStorage {
     String endpoint = "https://" + r2AccountId + ".r2.cloudflarestorage.com";
     String accessKeyId = configured(properties.r2().accessKeyId());
     String secretAccessKey = configured(properties.r2().secretAccessKey());
-    String bucketName = configured(bucket.name());
-    String publicBaseUrl = validatePublicBaseUrl(bucket.publicBaseUrl());
+    String bucketName = configured(properties.bucket());
+    String publicBaseUrl = validatePublicBaseUrl(properties.publicBaseUrl());
 
     try (S3Client client =
         S3Client.builder()
@@ -166,7 +165,7 @@ public class ProfileImageStorage {
     if (status == 404 || code.equals("NoSuchBucket")) {
       return "Không tìm thấy bucket ảnh trên R2 "
           + diagnostic
-          + ". Kiểm tra tên bucket cấu hình cho vai trò này.";
+          + ". Kiểm tra tên kho ảnh chung trong PROFILE_IMAGE_BUCKET.";
     }
     return "R2 từ chối lưu ảnh " + diagnostic + ".";
   }

@@ -44,7 +44,7 @@ class R2StorageTests {
   }
 
   R2Storage storage(BackupProperties p) {
-    return new R2Storage(p, "provider-images", "customer-images") {
+    return new R2Storage(p, "profile-images") {
       @Override
       S3ClientBuilder clientBuilder() {
         return S3Client.builder().httpClient(bucket);
@@ -58,12 +58,9 @@ class R2StorageTests {
     var state = new BackupStateStore(mapper, p, clock);
     state.initialize();
     var operations = new BackupStateOperations(state);
-    for (String role : List.of("provider", "customer")) {
+    for (String imageBucket : List.of("fixture", " FIXTURE ")) {
       var store =
-          new R2Storage(
-              p,
-              role.equals("provider") ? "fixture" : "other",
-              role.equals("customer") ? "fixture" : "other") {
+          new R2Storage(p, imageBucket) {
             @Override
             S3ClientBuilder clientBuilder() {
               return S3Client.builder().httpClient(bucket);
@@ -226,6 +223,11 @@ class R2StorageTests {
         .dump(any());
     var full = new FullBackupService(state, mysql, storage, mapper, operations, logs, clock, root);
     String id = full.performFullBackup().get("backupId").toString();
+    assertTrue(bucket.objects.containsKey("full/" + id + ".sql.gz"));
+    assertTrue(bucket.objects.containsKey("binlogs/" + FOUR));
+    assertTrue(bucket.objects.containsKey("binlogs/" + FIVE));
+    assertTrue(bucket.objects.containsKey("metadata/" + id + ".json"));
+    assertTrue(bucket.objects.containsKey("metadata/binlog-manifest.json"));
     try (var writer = storage.openClient(false)) {
       assertEquals(
           412,
