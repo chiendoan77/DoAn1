@@ -123,6 +123,7 @@ export function useServiceCatalog(category: ServiceCategory) {
       );
       closeBooking();
     } catch (cause) {
+      setConfirmOpen(false);
       setBookingError(
         cause instanceof Error ? cause.message : "Không thể tạo lịch hẹn.",
       );

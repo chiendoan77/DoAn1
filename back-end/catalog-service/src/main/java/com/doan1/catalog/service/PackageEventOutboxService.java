@@ -34,6 +34,7 @@ public class PackageEventOutboxService {
             eventType,
             servicePackage.getId(),
             servicePackage.getProviderId(),
+            servicePackage.getOwnerAccountId(),
             adminId,
             reason,
             now);

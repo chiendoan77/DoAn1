@@ -81,9 +81,12 @@ describe("SiteHeader profile navigation", () => {
       "href",
       "/account",
     );
+    expect(
+      screen.queryByRole("link", { name: /Trang quản trị|Trang nhà cung cấp/ }),
+    ).not.toBeInTheDocument();
   });
 
-  it("links providers to the provider profile editor", async () => {
+  it("keeps the provider profile editor without a dashboard shortcut", async () => {
     const user = userEvent.setup();
     mocks.useSession.mockReturnValue({
       account: {
@@ -100,6 +103,9 @@ describe("SiteHeader profile navigation", () => {
     render(<SiteHeader />);
     await user.click(screen.getByRole("button", { name: /Minh/ }));
 
+    expect(
+      screen.queryByRole("link", { name: /Trang quản trị|Trang nhà cung cấp/ }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Hồ sơ nhà cung cấp" }),
     ).toHaveAttribute("href", "/provider-dashboard/profile");
@@ -212,6 +218,13 @@ describe("SiteHeader profile navigation", () => {
     });
     render(<SiteHeader />);
     await user.click(screen.getByRole("button", { name: /Tài khoản: Admin/ }));
+    expect(screen.getByRole("link", { name: "Trang quản trị" })).toHaveAttribute(
+      "href",
+      "/admin/providers",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Trang nhà cung cấp" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Đăng xuất" }),
     ).toBeInTheDocument();

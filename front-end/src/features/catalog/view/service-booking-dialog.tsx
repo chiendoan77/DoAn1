@@ -3,7 +3,7 @@
 import { BookingClock } from "./booking-clock";
 import { Button } from "@/shared/ui/button";
 import { Textarea } from "@/shared/ui/textarea";
-import type { FormEvent, RefObject } from "react";
+import { useEffect, useRef, type FormEvent, type RefObject } from "react";
 import { CalendarDays, MapPin, Sparkles, X } from "lucide-react";
 import type { Provider } from "@/shared/model/profile-types";
 import type { ServicePackage } from "@/shared/model/catalog-types";
@@ -57,6 +57,11 @@ export function ServiceBookingDialog({
   onAddressChange,
   onDescriptionChange,
 }: Props) {
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (bookingError) errorRef.current?.focus();
+  }, [bookingError]);
+
   if (!provider) return null;
   return (
     <div
@@ -169,6 +174,8 @@ export function ServiceBookingDialog({
             </FormField>
             {bookingError && (
               <p
+                ref={errorRef}
+                tabIndex={-1}
                 role="alert"
                 className="rounded-md bg-danger-bg p-3 text-sm text-danger"
               >

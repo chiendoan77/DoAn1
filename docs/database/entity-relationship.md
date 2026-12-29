@@ -18,6 +18,7 @@ flowchart LR
         Category["categories"]
         Package["service_packages"]
         CatalogOutbox["outbox_events"]
+        Suspension["provider_suspensions"]
     end
     subgraph Booking["Booking schema"]
         BookingRecord["bookings\n(package/participant snapshots)"]
@@ -34,15 +35,17 @@ flowchart LR
     Account -. "account ID reference" .-> Customer
     Account -. "account ID reference" .-> Provider
     Provider -. "provider ID reference" .-> Package
-    Category -. "category code; no FK" .-> Package
+    Category -->|category_id FK| Package
     Category -. "category code; no FK" .-> Categories
     Package -. "package ID + immutable snapshot" .-> BookingRecord
     Provider -. "provider reference/snapshot" .-> BookingRecord
     Account -. "customer reference/snapshot" .-> BookingRecord
     BookingRecord -. "eligibility checked by Booking API" .-> ReviewRecord
-    ReviewRecord -. "ReviewSubmitted event; idempotent by review ID" .-> Rating
+    ReviewRecord --> ReviewOutbox
+    ReviewOutbox -. "ReviewSubmitted and ReviewVisibilityChanged" .-> Rating
+    ProfileOutbox -. "ProviderSuspended and ProviderUnsuspended" .-> Suspension
     CatalogOutbox -. "package lifecycle events" .-> Inbox
-    ProfileOutbox -. "provider decision events" .-> Inbox
+    ProfileOutbox -. "provider and category decisions" .-> Inbox
     BookingOutbox -. "completion/cancellation events" .-> Inbox
 ```
 

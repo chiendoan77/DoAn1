@@ -49,7 +49,9 @@ test('customer selects a provider package and submits a booking', async ({ page 
     if (url.pathname.endsWith('/me')) return route.fulfill({ json: { id: 'customer-1', role: 'CUSTOMER', fullName: 'Lan', phoneNumber: '0900000000', email: 'lan@example.com', username: 'lan' } })
     if (url.pathname.includes('/customer/profile')) return route.fulfill({ json: { displayName: 'Lan', phoneNumber: '0900000000', defaultAddress: '12 Lê Lợi, Hà Nội' } })
     if (url.pathname.endsWith('/bookings')) {
+      const firstAttempt = !bookingBody
       bookingBody = route.request().postDataJSON()
+      if (firstAttempt) return route.fulfill({ status: 409, json: { detail: 'Nhà cung cấp đã có lịch hẹn khác trong khung giờ này.' } })
       return route.fulfill({ status: 201, json: { id: 'booking-1', ...bookingBody } })
     }
     return route.fulfill({ json: [] })
@@ -103,6 +105,17 @@ test('customer selects a provider package and submits a booking', async ({ page 
   await page.getByLabel('Địa chỉ thực hiện').fill('12 Lê Lợi, Hà Nội')
   await page.getByLabel('Mô tả công việc').fill('Dọn dẹp căn hộ hai phòng ngủ')
   await page.getByRole('button', { name: 'Tiếp tục' }).click()
+  await page.getByRole('button', { name: 'Gửi yêu cầu' }).click()
+  const error = bookingDialog.getByRole('alert')
+  await expect(error).toContainText('đã có lịch hẹn khác')
+  await expect(error).toBeFocused()
+  await expect(error).toBeInViewport()
+  await expect(page.getByRole('dialog', { name: 'Gửi yêu cầu đặt lịch?' })).toBeHidden()
+  await expect(appointment).toHaveValue(value)
+  await expect(page.getByLabel('Mô tả công việc')).toHaveValue('Dọn dẹp căn hộ hai phòng ngủ')
+  await appointment.fill(vietnamInputValue(new Date(Date.now() + 5 * 60 * 60 * 1000)))
+  await page.getByRole('button', { name: 'Tiếp tục' }).click()
+  await expect(error).toHaveCount(0)
   await page.getByRole('button', { name: 'Gửi yêu cầu' }).click()
   await expect(page.getByRole('dialog', { name: /Đặt lịch dịch vụ/ })).toHaveCount(0)
   expect(bookingBody).toMatchObject({ packageId: 'package-1', address: '12 Lê Lợi, Hà Nội' })

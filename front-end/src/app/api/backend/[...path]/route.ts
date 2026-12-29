@@ -166,7 +166,8 @@ async function responseFrom(upstream: Response) {
   const responseHeaders = new Headers();
   const contentType = upstream.headers.get("content-type");
   if (contentType) responseHeaders.set("content-type", contentType);
-  return new NextResponse(await upstream.arrayBuffer(), {
+  const body = upstream.body === null ? null : await upstream.arrayBuffer();
+  return new NextResponse(body, {
     status: upstream.status,
     headers: responseHeaders,
   });

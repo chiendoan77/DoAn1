@@ -34,7 +34,9 @@ flowchart LR
     Gateway --> Notification
     Gateway --> Backup
 
-    Profile -->|account/category APIs| Identity
+    Profile -->|account status| Identity
+    Notification -->|email lookup when enabled| Identity
+    Profile -->|rating reconciliation| Review
     Profile -->|category validation| Catalog
     Catalog -->|provider eligibility| Profile
     Booking -->|package/category| Catalog
@@ -46,7 +48,8 @@ flowchart LR
     Booking -->|transactional outbox| RabbitMQ
     Review -->|transactional outbox| RabbitMQ
     RabbitMQ --> Notification
-    RabbitMQ -->|ReviewSubmitted projection| Profile
+    RabbitMQ -->|review submission and visibility| Profile
+    RabbitMQ -->|provider suspension| Catalog
 
     Identity --> MySQL
     Profile --> MySQL
@@ -56,6 +59,7 @@ flowchart LR
     Notification --> MySQL
     Backup -->|backup account; no domain queries| MySQL
     Backup --> Recovery
+    Backup --> R2
     Profile --> R2
 ```
 

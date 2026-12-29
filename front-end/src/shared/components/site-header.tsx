@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Database,
   Headphones,
+  LayoutDashboard,
   LayoutGrid,
   LogOut,
   Menu,
@@ -18,6 +19,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { homeForRole } from "@/shared/lib/dashboard-links";
 import { supportEmailComposeUrl } from "@/shared/lib/support-links";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { CategoryIcon } from "@/shared/components/category-icon";
@@ -288,7 +290,16 @@ export function SiteHeader() {
         >
           <p className="px-2 py-1 text-sm font-bold">{account.fullName}</p>
           <p className="px-2 pb-3 text-xs text-muted">{account.email}</p>
-          {!isAdmin && (
+          {isAdmin ? (
+            <Link
+              href={homeForRole(account.role)}
+              onClick={() => setAccountOpen(false)}
+              className="mb-1 flex min-h-11 items-center gap-2 rounded-md bg-brand-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100"
+            >
+              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              Trang quản trị
+            </Link>
+          ) : (
             <Link
               href="/history"
               onClick={() => setAccountOpen(false)}

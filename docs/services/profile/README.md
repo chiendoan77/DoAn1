@@ -8,9 +8,10 @@ Profile sở hữu hồ sơ customer/provider, duyệt và suspension provider, 
 
 | Method / route | Quyền | Mục đích |
 |---|---|---|
-| `GET /api/services/**/providers`, `/api/services/providers/**` | Public | Danh sách, tìm kiếm và chi tiết provider đã duyệt, không suspended. |
+| `GET /api/services/{categoryId}/providers`, `/api/services/providers/**` | Public | Danh sách, tìm kiếm và chi tiết provider đã duyệt, không suspended. |
 | `POST /api/provider/applications`, `GET/PUT /api/provider/profile` | PROVIDER | Tạo/cập nhật hồ sơ; thay đổi hồ sơ cần duyệt lại. |
-| `POST/DELETE /api/provider/profile/categories` | PROVIDER | Yêu cầu thêm category hoặc rút yêu cầu đang PENDING. |
+| `POST /api/provider/profile/categories`, `DELETE /api/provider/profile/categories/{categoryId}` | PROVIDER | Gửi danh mục bổ sung hoặc rút yêu cầu đang chờ. |
+| `POST /api/provider/profile/image`, `POST /api/admin/providers/{identityAccountId}/image` | PROVIDER, ADMIN tương ứng | Tải ảnh hồ sơ của mình hoặc ảnh cho tài khoản đang được Admin tạo hồ sơ. |
 | `GET/PUT /api/customer/profile`, `POST /api/customer/profile/avatar` | CUSTOMER | Profile customer và ảnh đại diện. |
 | `/api/admin/providers/**` | ADMIN | Duyệt/suspend provider, xử lý category requests, tạo hồ sơ hộ và `POST /api/admin/providers/reconciliation` để đối soát sau deploy. |
 | `/internal/providers/**`, `/internal/profiles/providers/**` | Service API key | Eligibility cho Booking/Catalog; không qua Gateway. |
@@ -26,7 +27,7 @@ Profile sở hữu schema `doan1_profile`, Flyway và `ddl-auto: validate`.
 | `provider_profiles`, `provider_profile_categories` | Hồ sơ, trạng thái duyệt/suspension và moderation từng category. |
 | `customer_profiles` | Tên hiển thị, phone, địa chỉ mặc định và avatar URL tùy chọn. |
 | `provider_rating_reviews` | Flyway V10 bổ sung `hidden` và `last_event_at` để giữ trạng thái theo review ID kể cả khi ẩn. |
-| `profile_outbox_events` | Quyết định provider/category để phát notification. |
+| `profile_outbox_events` | Quyết định hồ sơ và danh mục gửi Notification, thay đổi đình chỉ gửi Catalog. |
 | `admin_audit_logs` | Audit thao tác Admin trên provider/category. |
 
 ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key hay truy vấn chéo schema. Profile không phụ thuộc Marketplace service/database; legacy import workflow không có trong API đang triển khai.
@@ -38,7 +39,7 @@ ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key h
 - Hai queue dùng chung mốc `occurredAt` của Review, so sánh tới micro giây. Bỏ qua sự kiện cũ hoặc trùng. Nếu trùng thời điểm thì ưu tiên ẩn. Khi đối soát, dùng thời điểm bắt đầu đọc từng trang làm mốc vì API chỉ trả trạng thái hiện tại.
 - Khi nâng cấp, các dòng cũ mặc định đang hiện và chưa có mốc sự kiện. Sau khi cập nhật Review và Profile, chạy đối soát qua `POST /api/admin/providers/reconciliation` để bổ sung các review đã ẩn trước V10. Cần đồng bộ đồng hồ giữa các dịch vụ.
 - Phát `ProviderDecisionEvent` qua transactional outbox cho quyết định hồ sơ/category; Notification tiêu thụ event.
-- Phát `ProviderSuspensionChanged` (routing key `profile.provider.suspension`) khi Admin khóa hoặc mở khóa provider; Catalog tiêu thụ để ẩn package công khai.
+- `ProviderSuspensionChangedEvent` mang loại `ProviderSuspended` hoặc `ProviderUnsuspended` với routing key `profile.provider.suspension`. Catalog cập nhật trạng thái để lọc gói công khai.
 
 ## Quy tắc nghiệp vụ riêng
 
@@ -49,4 +50,4 @@ ID Identity, Catalog và Review chỉ là tham chiếu; không có foreign key h
 
 ## Cấu hình
 
-Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, API keys `PROFILE_IDENTITY_API_KEY`/`PROFILE_CATALOG_API_KEY`, RabbitMQ và cấu hình R2 image storage. Tham khảo `.env.example` và [Deployment Guide](../../DEPLOYMENT_GUIDE.md); API keys chỉ dùng server-to-server.
+Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, API keys `PROFILE_IDENTITY_API_KEY`, `PROFILE_CATALOG_API_KEY`, `PROFILE_REVIEW_API_KEY`, `BOOKING_PROFILE_API_KEY`, `CATALOG_PROFILE_API_KEY`, RabbitMQ và cấu hình R2 image storage. Tham khảo `.env.example` và [Deployment Guide](../../DEPLOYMENT_GUIDE.md); API keys chỉ dùng server-to-server.

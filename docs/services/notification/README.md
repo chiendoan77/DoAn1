@@ -8,7 +8,7 @@ Notification nhận integration events, tạo in-app inbox idempotent và trả 
 
 | Method / route | Quyền | Mục đích |
 |---|---|---|
-| `GET /api/notifications/mine` | Authenticated | Inbox của account hiện tại; recipient lấy từ event, không nhận từ request. |
+| `GET /api/notifications/mine` | Đã đăng nhập | ADMIN nhận thông báo của vai trò ADMIN. Người dùng khác nhận thông báo theo mã tài khoản trong JWT. |
 | `GET /internal/accounts/{accountId}/email` | Notification API key tại Identity | Lookup email khi outbound SMTP được bật; endpoint thuộc Identity, không qua Gateway. |
 
 Contracts/OpenAPI dev URLs: [API_DOCUMENTATION](../../API_DOCUMENTATION.md).
@@ -29,7 +29,9 @@ Notification tiêu thụ package lifecycle, `ProviderDecisionEvent`, `BookingCom
 
 ## Quy tắc nghiệp vụ riêng
 
-- Tạo inbox entry từ event recipient; hỗ trợ notification cho customer/provider/Admin theo event.
+- Khi hoàn thành lịch, mỗi bên nhận một thông báo. Khi khách hủy, thông báo đến nhà cung cấp. Khi nhà cung cấp hủy, thông báo đến khách. `BookingCancelledConsumer` hiện cũng xếp trường hợp Admin hủy vào nhánh nhà cung cấp. Xem [hạn chế đã biết](../../KNOWN_LIMITATIONS.md).
+- `PackageApproved`, `PackageRejected` và `PackageDeactivated` dùng `providerAccountId` cho hộp thư và tra cứu email. `providerId` là mã hồ sơ. `PackageSubmitted` và `PackageResubmitted` vẫn gửi đến Admin. [Kiểm chứng hộp thư](../../WEB_VERIFICATION_2026-12-29.html#retest-05).
+- Cần triển khai đồng bộ Catalog và Notification. Với sự kiện cũ gửi nhà cung cấp thiếu `providerAccountId`, consumer báo lỗi để retry rồi chuyển DLQ. Không dùng mã hồ sơ làm mã tài khoản. Các thông báo đã lưu sai người nhận trước bản sửa chưa được chuyển lại.
 - SMTP email là opt-in, best-effort và có tối đa 3 lần thử. Chỉ gửi sau khi giao dịch lưu inbox đã commit. Rollback không gửi email. Nếu worker dừng sau commit, email có thể chưa được gửi vì chưa có hàng đợi gửi lại riêng.
 - Email recipient được lấy từ Identity internal API; log không chứa địa chỉ email.
 - Không có API mark-read/delete; Push, SMS, templates, preferences và durable retry riêng cho email chưa triển khai.

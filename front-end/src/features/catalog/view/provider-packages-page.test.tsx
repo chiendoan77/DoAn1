@@ -1,6 +1,6 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProviderPackagesPage } from "@/features/catalog/view/provider-packages-page";
 
 const mocks = vi.hoisted(() => ({
@@ -13,7 +13,7 @@ const providerProfile = {
   fullName: "Nhà cung cấp",
   phoneNumber: "0901234567",
   categoryIds: ["cleaning"],
-  categories: [{ id: "cleaning", name: "Dọn dẹp", description: "" }],
+  categories: [{ id: "cleaning", status: "APPROVED", rejectionReason: null }],
   address: "Hà Nội",
   imageUrl: "https://example.com/provider.jpg",
   description: "Dịch vụ nhà ở",
@@ -80,6 +80,111 @@ describe("provider package creation validation", () => {
       if (path === "provider/profile") return providerProfile;
       return {};
     });
+  });
+
+  it("submits the displayed default when typing overlaps the initial load", async () => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    let finishLoading!: () => void;
+    const pending = new Promise<void>((resolve) => { finishLoading = resolve; });
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.startsWith("provider/packages/my?")) await pending;
+      return base(path);
+    });
+    await renderPage();
+    const create = screen.getByRole("button", { name: "Tạo bản nháp" });
+    const name = screen.getByLabelText("Tên gói");
+    expect(create).toBeDisabled();
+    fireEvent.change(name, { target: { value: "Dọn" } });
+    await act(async () => {
+      finishLoading();
+      // Let the load queue its update before the next keystroke is committed.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      fireEvent.change(name, { target: { value: "Dọn nhà" } });
+    });
+    const category = screen.getByRole("combobox", { name: "Danh mục" });
+    expect(category).toHaveValue("cleaning");
+    expect(create).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Giá cố định (VND)"), { target: { value: "250000" } });
+    fireEvent.change(screen.getByLabelText("Thời lượng (phút)"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Mô tả"), { target: { value: "Vệ sinh nhà" } });
+    fireEvent.click(create);
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
+      "provider/packages",
+      expect.objectContaining({ method: "POST" }),
+    ));
+    const [, options] = mocks.apiRequest.mock.calls.find(([path]) => path === "provider/packages")!;
+    expect(JSON.parse(options.body)).toMatchObject({ name: "Dọn nhà", categoryId: "cleaning" });
+  });
+
+  it("defaults to an approved category and preserves an explicit change", async () => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    mocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path === "catalog/categories") return [
+        { id: "pending", name: "Chờ duyệt" },
+        { id: "repair", name: "Sửa chữa" },
+        { id: "cleaning", name: "Dọn dẹp" },
+      ];
+      if (path === "provider/profile") return {
+        ...providerProfile,
+        categoryIds: ["pending", "repair", "cleaning"],
+        categories: [
+          { id: "pending", status: "PENDING" },
+          { id: "repair", status: "APPROVED" },
+          ...providerProfile.categories,
+        ],
+      };
+      return base(path);
+    });
+    await renderPage();
+    await screen.findByRole("option", { name: "Sửa chữa" });
+    const category = screen.getByRole("combobox", { name: "Danh mục" });
+    expect(category).toHaveValue("repair");
+    expect(screen.queryByRole("option", { name: "Chờ duyệt" })).toBeNull();
+    fireEvent.change(category, { target: { value: "cleaning" } });
+    fireEvent.change(screen.getByLabelText("Tên gói"), { target: { value: "Dọn nhà" } });
+    fireEvent.submit(category.closest("form")!);
+    expect(mocks.apiRequest).toHaveBeenCalledWith(
+      "provider/packages",
+      expect.objectContaining({ body: expect.stringContaining('"categoryId":"cleaning"') }),
+    );
+    await waitFor(() => expect(category).toHaveValue("repair"));
+  });
+
+  it("blocks submission when the profile has no eligible category", async () => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    mocks.apiRequest.mockImplementation(async (path: string) =>
+      path === "provider/profile" ? { ...providerProfile, categories: [], categoryIds: [] } : base(path),
+    );
+    await renderPage();
+    await screen.findByText("Bạn chưa tạo gói dịch vụ nào.");
+    const create = screen.getByRole("button", { name: "Tạo bản nháp" });
+    expect(create).toBeDisabled();
+    fireEvent.submit(create.closest("form")!);
+    expect(mocks.apiRequest).not.toHaveBeenCalledWith("provider/packages", expect.anything());
+  });
+
+  it("requires an explicit replacement when the edited category is unavailable", async () => {
+    const base = mocks.apiRequest.getMockImplementation()!;
+    mocks.apiRequest.mockImplementation(async (path: string) =>
+      path.startsWith("provider/packages/my?")
+        ? { content: [{ ...existingPackage, categoryId: "retired" }] }
+        : base(path),
+    );
+    await renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Chỉnh sửa" }));
+    const category = screen.getByRole("combobox", { name: "Danh mục" });
+    expect(category).toHaveValue("");
+    const save = screen.getByRole("button", { name: "Lưu thay đổi" });
+    expect(save).toBeDisabled();
+    fireEvent.submit(save.closest("form")!);
+    expect(mocks.apiRequest).not.toHaveBeenCalledWith("provider/packages/package-1", expect.anything());
+    fireEvent.change(category, { target: { value: "cleaning" } });
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() => expect(mocks.apiRequest).toHaveBeenCalledWith(
+      "provider/packages/package-1",
+      expect.objectContaining({ method: "PUT", body: expect.stringContaining('"categoryId":"cleaning"') }),
+    ));
   });
 
   it.each(["DRAFT", "REJECTED"])("archives %s with the displayed version and clears its editor", async (status) => {

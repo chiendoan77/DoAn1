@@ -37,7 +37,73 @@ function token(role: string, expiresAt = Math.floor(Date.now() / 1000) + 300) {
 }
 
 describe("server route access guard", () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["ADMIN", "/admin/providers"],
+    ["PROVIDER", "/provider-dashboard/packages"],
+  ])("opens the %s dashboard on return", async (role, path) => {
+    vi.stubEnv("JWT_PUBLIC_KEY_BASE64", publicKeyBase64);
+    const request = new NextRequest("http://localhost/");
+    request.cookies.set("nhatot_session", token(role));
+
+    const response = await proxy(request);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`http://localhost${path}`);
+  });
+
+  it("keeps the homepage public for customers, guests and expired sessions", async () => {
+    vi.stubEnv("JWT_PUBLIC_KEY_BASE64", publicKeyBase64);
+    const cookies = [null, token("CUSTOMER"), token("ADMIN", 1), "invalid"];
+    for (const cookie of cookies) {
+      const request = new NextRequest("http://localhost/");
+      if (cookie) request.cookies.set("nhatot_session", cookie);
+      const response = await proxy(request);
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.has("location")).toBe(false);
+    }
+  });
+
+  it("keeps rotated cookies on the redirect when only a refresh cookie remains", async () => {
+    vi.stubEnv("JWT_PUBLIC_KEY_BASE64", publicKeyBase64);
+    const accessToken = token("PROVIDER");
+    const tokens = {
+      accessToken,
+      expiresIn: 300,
+      refreshToken: "new-provider-refresh",
+      refreshExpiresIn: 3600,
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(tokens)));
+    const request = new NextRequest("http://localhost/");
+    request.cookies.set("nhatot_refresh", "returning-provider");
+
+    const response = await proxy(request);
+    expect(response.headers.get("location")).toBe(
+      "http://localhost/provider-dashboard/packages",
+    );
+    expect(response.cookies.get("nhatot_session")?.value).toBe(accessToken);
+    expect(response.cookies.get("nhatot_refresh")?.value).toBe(
+      tokens.refreshToken,
+    );
+  });
+
+  it("keeps the homepage accessible during a refresh outage without opening protected pages", async () => {
+    vi.stubEnv("JWT_PUBLIC_KEY_BASE64", publicKeyBase64);
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Offline")));
+    const home = new NextRequest("http://localhost/");
+    const admin = new NextRequest("http://localhost/admin/providers");
+    for (const request of [home, admin]) {
+      request.cookies.set("nhatot_refresh", "unavailable");
+    }
+
+    const response = await proxy(home);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.cookies.get("nhatot_refresh")).toBeUndefined();
+    expect((await proxy(admin)).status).toBe(503);
+  });
 
   it("requires ADMIN, PROVIDER, or an authenticated account for protected route groups", () => {
     expect(requiredRoleForPath("/admin/accounts")).toBe("ADMIN");
