@@ -84,13 +84,14 @@ class EventContractTests {
   }
 
   @Test
-  void packageEventUsesExistingFieldsAndRoundTrips() throws Exception {
+  void packageEventDistinguishesProfileAndAccountAndRoundTrips() throws Exception {
     PackageEvent event =
         new PackageEvent(
             id(1),
             "PackageApproved",
             id(2),
             id(3),
+            id(4),
             null,
             null,
             Instant.parse("2026-01-02T03:04:05Z"));
@@ -99,7 +100,14 @@ class EventContractTests {
         event,
         PackageEvent.class,
         List.of(
-            "eventId", "eventType", "packageId", "providerId", "adminId", "reason", "occurredAt"));
+            "eventId",
+            "eventType",
+            "packageId",
+            "providerId",
+            "providerAccountId",
+            "adminId",
+            "reason",
+            "occurredAt"));
   }
 
   @Test

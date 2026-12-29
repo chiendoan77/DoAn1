@@ -8,6 +8,7 @@ public record PackageEvent(
     String eventType,
     UUID packageId,
     UUID providerId,
+    UUID providerAccountId,
     UUID adminId,
     String reason,
     Instant occurredAt) {}

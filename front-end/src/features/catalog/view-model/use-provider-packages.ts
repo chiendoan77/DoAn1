@@ -29,13 +29,13 @@ const emptyForm: PackageForm = {
 export function useProviderPackagesViewModel() {
   const router = useRouter();
   const toast = useToast();
-  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [catalogCategories, setCatalogCategories] = useState<ServiceCategory[]>([]);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
   const [providerProfile, setProviderProfile] =
     useState<OwnProviderProfile | null>(null);
   const [accountPhone, setAccountPhone] = useState("");
   const [editing, setEditing] = useState<ServicePackage | null>(null);
-  const [form, setForm] = useState<PackageForm>(emptyForm);
+  const [fields, setFields] = useState<PackageForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -65,14 +65,9 @@ export function useProviderPackagesViewModel() {
           throw cause;
         }),
       ]);
-      setCategories(categoryList);
+      setCatalogCategories(categoryList);
       setPackages(result.content);
       setProviderProfile(profile);
-      setForm((current) =>
-        current.categoryId || !categoryList.length
-          ? current
-          : { ...current, categoryId: categoryList[0].id },
-      );
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Không tải được gói dịch vụ.",
@@ -92,9 +87,29 @@ export function useProviderPackagesViewModel() {
   const providerPhone =
     providerProfile?.phoneNumber?.trim() || accountPhone.trim();
 
+  const requiresApproval = !editing || editing.status === "APPROVED";
+  const categories = catalogCategories.filter(
+    (category) =>
+      category.active !== false &&
+      (!requiresApproval ||
+        providerProfile?.categories.some(
+          (item) => item.id === category.id && item.status === "APPROVED",
+        )),
+  );
+  // Only a new draft may default to the first option. Never silently recategorize an edit.
+  const selectedCategory =
+    editing || fields.categoryId
+      ? categories.find((category) => category.id === fields.categoryId)
+      : categories[0];
+  const form = { ...fields, categoryId: selectedCategory?.id ?? "" };
+
+  function updateField(field: keyof PackageForm, value: string) {
+    setFields((current) => ({ ...current, [field]: value }));
+  }
+
   function startEdit(servicePackage: ServicePackage) {
     setEditing(servicePackage);
-    setForm({
+    setFields({
       categoryId: servicePackage.categoryId,
       name: servicePackage.name,
       description: servicePackage.description,
@@ -105,7 +120,7 @@ export function useProviderPackagesViewModel() {
 
   function resetForm() {
     setEditing(null);
-    setForm({ ...emptyForm, categoryId: categories[0]?.id ?? "" });
+    setFields(emptyForm);
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -117,13 +132,14 @@ export function useProviderPackagesViewModel() {
       );
       return;
     }
-    if (
-      (!editing || editing.status === "APPROVED") &&
-      providerProfile.status !== "APPROVED"
-    ) {
+    if (requiresApproval && providerProfile.status !== "APPROVED") {
       setError(
         "Hồ sơ nhà cung cấp cần được Admin duyệt trước khi tạo hoặc cập nhật gói.",
       );
+      return;
+    }
+    if (!form.categoryId) {
+      setError("Vui lòng chọn danh mục khả dụng cho gói dịch vụ.");
       return;
     }
     setSaving(true);
@@ -183,9 +199,10 @@ export function useProviderPackagesViewModel() {
     categories,
     packages,
     providerProfile,
+    requiresApproval,
     editing,
     form,
-    setForm,
+    updateField,
     loading,
     saving,
     error,

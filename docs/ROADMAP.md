@@ -6,14 +6,14 @@ This roadmap was reconciled with implementation status on 2026-12-20. It is not 
 
 - Identity RS256 auth, email verification (8-digit code, BCrypt hash), password reset (SMTP opt-in), account lockout, refresh/revoke and account status/audit.
 - API Gateway public routing, RS256 verification, auth rate limiting, security headers and internal Actuator port separation.
-- Profile customer/provider ownership, approval/suspension, multi-category requests with independent approval, R2 image upload (JPEG/PNG/WebP), rating projection and legacy import path.
-- Catalog dynamic categories, provider packages, moderation/history, Flyway and RabbitMQ transactional outbox.
+- Profile customer/provider ownership, approval/suspension, multi-category requests with independent approval, R2 image upload (JPEG/PNG/WebP), rating projection and reconciliation with Review. The Marketplace import path was removed under DEC-018.
+- Catalog dynamic categories, provider packages, moderation, archive history, provider suspension projection, Flyway and RabbitMQ transactional outbox.
 - Booking package/price snapshots, Flyway, `BookingCompleted`/`BookingCancelled` outbox, cancellation, slot/quota checks and Admin hold/review for a customer's second open booking.
-- Review service, Booking eligibility check, owner edit, Admin moderation/audit and `ReviewSubmitted` outbox.
-- Notification in-app inbox for package/provider/booking events and opt-in SMTP delivery.
+- Review eligibility via Booking, public reads of visible reviews, author edits, Admin moderation and audit, and outbox events for submissions, edits and visibility changes.
+- Notification in-app inbox for package/provider/booking events and opt-in SMTP delivery. [Verified package approvals in the provider inbox](./WEB_VERIFICATION_2026-12-29.html#retest-05).
 - Java `backup-service` (full backup, binlog archive, in-memory log buffer, manual restore drill, PITR restore to `mysql-recovery`, and primary/recovery data compare) with Admin UI tabs.
 - Frontend design system tokens/contrast tests, fixed Admin sidebar + mobile menu, shared UI (`PageHeader`, `Tabs`, `EmptyState`, `ResponsiveTable`, `SafeImage`), provider/admin package workflows, notification list and `/admin/backups` PITR UI.
-- Full-stack Playwright smoke E2E (register → Mailpit verify → login → booking) and Prometheus/Grafana/Jaeger Compose configuration.
+- Full-stack Playwright smoke E2E (register → Mailpit verify → login → booking) and Prometheus/Grafana/Jaeger Compose configuration. The [manual browser run](./WEB_VERIFICATION_2026-12-29.html) also covers completion, cancellation, reviews and Admin decisions.
 
 ## Next, subject to acceptance criteria
 

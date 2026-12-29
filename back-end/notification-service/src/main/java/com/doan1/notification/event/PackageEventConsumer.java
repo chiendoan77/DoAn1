@@ -33,7 +33,10 @@ public class PackageEventConsumer {
           default ->
               throw new IllegalArgumentException("Unsupported package event: " + event.eventType());
         };
-    UUID recipientId = admin ? event.adminId() : event.providerId();
+    if (!admin && event.providerAccountId() == null) {
+      throw new IllegalArgumentException("Package event is missing the provider account ID.");
+    }
+    UUID recipientId = admin ? event.adminId() : event.providerAccountId();
     notificationService.savePackageNotification(
         event.eventId(), recipientId, role, event.eventType(), event.packageId(), message);
   }

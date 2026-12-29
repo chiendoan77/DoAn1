@@ -20,4 +20,4 @@ Booking, Catalog, Profile and Review use interfaces under `port` for calls to ot
 
 Prerequisites and all local commands are documented in the repository [development guide](../docs/DEVELOPMENT_GUIDE.md) and [deployment guide](../docs/DEPLOYMENT_GUIDE.md). For external consumers, use the [API integration guide](../docs/API_INTEGRATION_GUIDE.md); do not connect clients directly to service ports.
 
-The root `docker-compose.yml` binds development ports to loopback. MySQL and RabbitMQ are not published to the host. Compose credentials and default settings are local-only.
+The root `docker-compose.yml` binds development ports to loopback, including MySQL (`3306`) and RabbitMQ (`5672`, management UI `15672`) by default. Backup and the Gateway management port stay on the Docker network. See the [local port mappings](../docs/DEPLOYMENT_GUIDE.md#local-ports).

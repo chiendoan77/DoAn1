@@ -10,7 +10,7 @@ Booking sở hữu booking records, status hiện tại và snapshot về packag
 |---|---|---|
 | `POST /api/bookings`, `GET /api/bookings/mine` | CUSTOMER / participant | Tạo booking và xem lịch sử thuộc account hiện tại. |
 | `PATCH /api/provider/bookings/{id}/status` | PROVIDER được gán | Chuyển status theo state machine. |
-| `PATCH /api/bookings/{id}/cancel` | Participant / ADMIN | Hủy booking chưa hoàn tất. |
+| `PATCH /api/bookings/{id}/cancel` | Khách đặt, nhà cung cấp được gán hoặc ADMIN | Hủy khi còn mở. Có thể bỏ body hoặc gửi `reason` tối đa 500 ký tự. |
 | `/api/admin/bookings/**` | ADMIN | Tra cứu, review-context và approve/reject booking đang chờ. |
 | `GET /internal/bookings/{id}/review-eligibility` | Review API key | Xác minh COMPLETED, participant và target; không qua Gateway. |
 
@@ -36,10 +36,12 @@ Booking ghi `BookingCompletedEvent` và `BookingCancelledEvent` vào outbox; Rab
 
 - Tạo booking lấy package đã duyệt và snapshot từ Catalog, xác minh provider/category qua Profile; tên category lấy từ Catalog do Catalog sở hữu dữ liệu này. Các lần gọi HTTP hoàn tất trước khi `BookingCreationService.reserve` mở giao dịch. Khóa, kiểm tra trùng, quota, overlap và lưu booking vẫn cùng giao dịch.
 - Chặn slot overlap theo khoảng `[scheduledAt, endAt)`. Tối đa hai booking mở cho cùng customer/category; booking thứ hai thành `PENDING_ADMIN_REVIEW`, lần ba bị chặn.
-- Open statuses là `REQUESTED`, `PENDING_ADMIN_REVIEW`, `ACCEPTED`; pending giữ quota/slot đến khi Admin quyết định hoặc khách hủy. Approve thành `REQUESTED`; reject thành `REJECTED`.
+- `REQUESTED`, `PENDING_ADMIN_REVIEW` và `ACCEPTED` đều giữ chỗ và hạn mức. Admin duyệt lịch chờ sẽ chuyển sang `REQUESTED` và vẫn giữ chỗ. Từ chối, hủy hoặc hoàn thành mới giải phóng chỗ và hạn mức.
 - Provider chỉ xử lý booking được gán; Review eligibility yêu cầu trạng thái COMPLETED và đúng participant.
 - Timezone/boundaries, reschedule, complaint workflow và status history riêng chưa được xác nhận/triển khai. Payment integration chưa có.
 
 ## Cấu hình
 
 Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, `BOOKING_PROFILE_API_KEY`, `BOOKING_CATALOG_API_KEY`, `REVIEW_BOOKING_API_KEY` và RabbitMQ. Xem `.env.example`; keys server-to-server không gửi xuống frontend.
+
+Đặt `BOOKING_CATALOG_API_KEY` ở Booking bằng `CATALOG_BOOKING_API_KEY` ở Catalog. Khi Catalog trả 4xx cho truy vấn gói nội bộ, kể cả 401 do hai khóa lệch nhau, `CatalogClient` chuyển thành 400 với thông báo “Gói dịch vụ không còn khả dụng.” Kiểm tra cấu hình của cả hai bên nếu gói vẫn hiển thị.

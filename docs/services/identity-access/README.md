@@ -39,7 +39,7 @@ Identity không phát hoặc tiêu thụ domain event.
 
 - Đăng ký công khai chỉ nhận role `CUSTOMER` hoặc `PROVIDER`; không thể tự đăng ký ADMIN.
 - Account mới cần mã email 8 chữ số trước khi đăng nhập; mã một lần, hết hạn 10 phút, tối đa 5 lần sai và cooldown gửi lại 60 giây. Account cũ được giữ trạng thái đã xác minh.
-- Mật khẩu lưu BCrypt. Refresh token lưu hash và rotate theo family; replay thu hồi family. Logout không vô hiệu access JWT đã phát trước khi hết TTL.
+- Mật khẩu lưu BCrypt. Refresh token lưu hash và rotate theo family. Khi phát hiện dùng lại token, Identity thu hồi cả family. Đăng xuất với token hợp lệ thu hồi family hiện tại của khách hoặc nhà cung cấp. Với Admin, Identity thu hồi mọi phiên làm mới và giữ tài khoản theo DEC-020. Access JWT vẫn có hiệu lực đến khi hết hạn.
 - Password reset dùng token một lần, hết hạn sau 1 giờ; không gửi password qua email. Phone verification chưa triển khai.
 - Login từ chối account không ACTIVE; status change ADMIN có audit và yêu cầu lý do.
 

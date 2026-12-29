@@ -393,7 +393,8 @@ class CatalogPackageWorkflowTests extends CatalogServiceTestSupport {
             "\"eventId\"",
             "\"eventType\":\"PackageSubmitted\"",
             "\"packageId\"",
-            "\"providerId\"",
+            "\"providerId\":\"" + PROVIDER_A_ID + "\"",
+            "\"providerAccountId\":\"" + PROVIDER_A_ACCOUNT + "\"",
             "\"adminId\"",
             "\"reason\"",
             "\"occurredAt\"");

@@ -27,9 +27,10 @@ export function ProviderPackagesPage() {
     categories,
     packages,
     providerProfile,
+    requiresApproval,
     editing,
     form,
-    setForm,
+    updateField,
     loading,
     saving,
     error,
@@ -86,12 +87,22 @@ export function ProviderPackagesPage() {
                 <span>Danh mục</span>
                 <Select
                   required
+                  disabled={!categories.length}
                   value={form.categoryId}
                   onChange={(event) =>
-                    setForm({ ...form, categoryId: event.target.value })
+                    updateField("categoryId", event.target.value)
                   }
                   className={styles.selectInput}
                 >
+                  {!form.categoryId && (
+                    <option value="" disabled>
+                      {loading
+                        ? "Đang tải danh mục…"
+                        : categories.length
+                          ? "Chọn lại danh mục"
+                          : "Chưa có danh mục khả dụng"}
+                    </option>
+                  )}
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.name}
@@ -105,9 +116,7 @@ export function ProviderPackagesPage() {
                   required
                   maxLength={120}
                   value={form.name}
-                  onChange={(event) =>
-                    setForm({ ...form, name: event.target.value })
-                  }
+                  onChange={(event) => updateField("name", event.target.value)}
                   className={styles.selectInput}
                 />
               </label>
@@ -120,9 +129,7 @@ export function ProviderPackagesPage() {
                   step="1"
                   type="number"
                   value={form.price}
-                  onChange={(event) =>
-                    setForm({ ...form, price: event.target.value })
-                  }
+                  onChange={(event) => updateField("price", event.target.value)}
                   className={styles.selectInput}
                 />
               </label>
@@ -136,7 +143,7 @@ export function ProviderPackagesPage() {
                   type="number"
                   value={form.durationMinutes}
                   onChange={(event) =>
-                    setForm({ ...form, durationMinutes: event.target.value })
+                    updateField("durationMinutes", event.target.value)
                   }
                   className={styles.selectInput}
                 />
@@ -172,7 +179,7 @@ export function ProviderPackagesPage() {
                     rows={4}
                     value={form.description}
                     onChange={(event) =>
-                      setForm({ ...form, description: event.target.value })
+                      updateField("description", event.target.value)
                     }
                     className={styles.textArea}
                   />
@@ -183,11 +190,10 @@ export function ProviderPackagesPage() {
                   loading={saving}
                   disabled={
                     saving ||
-                    categories.length === 0 ||
+                    !form.categoryId ||
                     !providerProfile ||
                     !providerPhone ||
-                    ((!editing || editing.status === "APPROVED") &&
-                      providerProfile.status !== "APPROVED")
+                    (requiresApproval && providerProfile.status !== "APPROVED")
                   }
                 >
                   {saving

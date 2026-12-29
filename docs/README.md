@@ -14,6 +14,7 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - [Security Policy](../SECURITY.md): cách báo cáo lỗ hổng và nhánh/phiên bản được hỗ trợ.
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md): quy trình phát triển.
 - [TESTING_STRATEGY.md](./TESTING_STRATEGY.md): chiến lược kiểm thử.
+- [Kiểm chứng web ngày 29/12/2026](./WEB_VERIFICATION_2026-12-29.html) gồm 22 ca web và 4 ca Gateway đều đạt sau sửa, kèm [36 lần thử riêng WEB-06](./WEB_VERIFICATION_2026-12-29.html#diagnosis), ảnh, phản hồi HTTP và kết quả các lượt trước. Mở tệp HTML bằng trình duyệt để xem ngoại tuyến.
 - [TEST_CASES.csv](./TEST_CASES.csv): danh sách testcase và trạng thái thực thi gần nhất; mỗi trạng thái có đường dẫn bằng chứng.
 - [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md): hướng triển khai dự kiến.
 - [DEVELOPMENT_STATUS.md](./DEVELOPMENT_STATUS.md): trạng thái đã kiểm kê.

@@ -26,17 +26,15 @@ export function cancelAppointment(bookingId: string, reason?: string) {
   });
 }
 
-export function createReview(
+export function saveReview(
   bookingId: string,
   reviewRating: string,
   reviewComment: string,
+  reviewId?: string,
 ) {
-  return apiRequest<Review>("reviews", {
-    method: "POST",
-    body: JSON.stringify({
-      bookingId,
-      rating: Number(reviewRating),
-      comment: reviewComment,
-    }),
+  const values = { rating: Number(reviewRating), comment: reviewComment };
+  return apiRequest<Review>(reviewId ? `reviews/${reviewId}` : "reviews", {
+    method: reviewId ? "PUT" : "POST",
+    body: JSON.stringify(reviewId ? values : { bookingId, ...values }),
   });
 }

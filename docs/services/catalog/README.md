@@ -33,7 +33,9 @@ Provider/account IDs là tham chiếu; không có foreign key tới Profile.
 
 ## Sự kiện
 
-Package lifecycle được ghi vào outbox cùng transaction với thay đổi package. Catalog tiêu thụ `ProviderSuspensionChanged` từ queue `catalog.provider-suspension` và giữ bản sao trạng thái khóa trong bảng `provider_suspensions`; package của provider đang bị khóa không hiển thị ở API công khai. Catalog phát `PackageEvent` qua durable exchange `doan1.events`; publisher confirm/mandatory return dùng để quyết định publish state. Notification deduplicates theo event ID; delivery là at-least-once.
+`PackageEvent` giữ `providerId` của hồ sơ và bổ sung `providerAccountId` từ `ServicePackage.ownerAccountId`. Notification dùng mã tài khoản để gửi kết quả kiểm duyệt gói cho chủ sở hữu theo [DEC-012](../../DECISIONS.md#dec-012--domain-events-qua-transactional-outbox). DTO công khai của gói giữ nguyên.
+
+Package lifecycle được ghi vào outbox cùng transaction với thay đổi package. Catalog tiêu thụ `ProviderSuspensionChangedEvent` từ queue `catalog.provider-suspension` và giữ bản sao trạng thái khóa trong bảng `provider_suspensions`; package của provider đang bị khóa không hiển thị ở API công khai. Catalog phát `PackageEvent` qua durable exchange `doan1.events`; publisher confirm/mandatory return dùng để quyết định publish state. Notification deduplicates theo event ID; delivery là at-least-once.
 
 ## Quy tắc nghiệp vụ riêng
 
@@ -61,3 +63,5 @@ Trong **Kiểm duyệt gói dịch vụ**, nhập đủ UUID vào ô tìm kiếm
 ## Cấu hình
 
 Environment gồm DB credentials, `JWT_PUBLIC_KEY_BASE64`, API keys `CATALOG_PROFILE_API_KEY`/`CATALOG_BOOKING_API_KEY`, key nhận từ Profile `PROFILE_CATALOG_API_KEY`, và RabbitMQ. Xem `.env.example`/[Deployment Guide](../../DEPLOYMENT_GUIDE.md).
+
+`CATALOG_BOOKING_API_KEY` phải trùng `BOOKING_CATALOG_API_KEY` bên Booking. `CATALOG_PROFILE_API_KEY` và `PROFILE_CATALOG_API_KEY` bảo vệ hai chiều gọi khác nhau.

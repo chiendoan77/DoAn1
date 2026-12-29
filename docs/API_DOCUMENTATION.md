@@ -25,24 +25,32 @@ Public route prefixes pass through Gateway to the service that owns the workflow
 | Owner | Main public route prefixes | Access |
 |---|---|---|
 | Identity | `/api/auth/**`, `/api/me`, `/api/admin/users/**` | Auth endpoints public; account endpoints require login/ADMIN. |
-| Profile | `/api/services/**/providers/**`, `/api/services/providers/**`, `/api/customer/profile/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**` | Public lookup; profile/admin operations require CUSTOMER, PROVIDER or ADMIN as applicable. |
+| Profile | `/api/services/*/providers/**`, `/api/services/providers/**`, `/api/customer/profile/**`, `/api/provider/profile/**`, `/api/provider/applications/**`, `/api/admin/providers/**` | Public lookup; profile/admin operations require CUSTOMER, PROVIDER or ADMIN as applicable. |
 | Catalog | `/api/catalog/**`, `/api/services/categories`, `/api/provider/packages/**`, `/api/admin/categories/**`, `/api/admin/packages/**` | Public browse; package operations require PROVIDER (owner for existing packages) or ADMIN as applicable. |
-| Booking | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | CUSTOMER/participant, assigned PROVIDER or ADMIN. |
-| Review | `/api/reviews/**`, `/api/admin/reviews/**` | All routes require a Bearer JWT at the Gateway (including `GET /api/reviews/target/{id}`); write operations require a participant, moderation requires ADMIN. |
+| Booking | `/api/bookings/**`, `/api/provider/bookings/**`, `/api/admin/bookings/**` | CUSTOMER creates a booking (200). Participants can read their history. Assigned providers control progress. Participants and ADMIN may cancel open bookings. |
+| Review | `/api/reviews/**`, `/api/admin/reviews/**` | Anonymous `GET /api/reviews/target/{targetId}` returns visible reviews only. `/mine` requires a JWT. Only a participant can submit, only the author can edit a visible review, and only ADMIN can moderate. |
 | Notification | `/api/notifications/**` | Authenticated account. |
 | Backup | `/api/admin/backups/**` | ADMIN. |
 
 Backup recovery exposes PITR restore to the recovery instance through `POST /api/admin/backups/restore`. Restore directly to the primary MySQL instance is not supported.
 
+### Đánh giá và đối soát
+
+- `GET /api/reviews/target/{targetId}` trả `id`, `reviewerRole`, `targetRole`, `rating`, `comment`, `updatedAt`, `createdAt`. Không trả mã tài khoản người viết hoặc mã lịch hẹn. `GET /api/reviews/mine` yêu cầu đăng nhập.
+- `PUT /api/reviews/{reviewId}` nhận `rating` từ 1 đến 5 và `comment` tối đa 1.000 ký tự. Tác giả sửa bài bị ẩn nhận 403. `PATCH /api/admin/reviews/{reviewId}/moderation` bắt buộc `hidden` kiểu boolean, `reason` tùy chọn tối đa 500 ký tự.
+- `POST /api/admin/providers/reconciliation` dành cho ADMIN, trả `ratingsProcessed`, `ratingsSkippedMissingProvider` và `suspensionsRepublished`. Xem [Profile](./services/profile/README.md#sự-kiện).
+
 ### Lưu trữ gói dịch vụ
 
 | API | Điều kiện và kết quả |
 |---|---|
-| `DELETE /api/provider/packages/{id}?expectedVersion={version}` | PROVIDER sở hữu gói `DRAFT` hoặc `REJECTED`. Trả 204 khi lưu trữ thành công, 400 khi thiếu phiên bản, 403 khi sai vai trò, 404 khi không thuộc tài khoản, không tồn tại hoặc đã lưu trữ, 409 khi sai trạng thái hoặc phiên bản. |
+| `DELETE /api/provider/packages/{id}?expectedVersion={version}` | PROVIDER sở hữu gói `DRAFT` hoặc `REJECTED`. Gateway trả 204 khi lưu trữ thành công, 400 khi thiếu phiên bản, 403 khi sai vai trò, 404 khi không thuộc tài khoản, không tồn tại hoặc đã lưu trữ, 409 khi sai trạng thái hoặc phiên bản. |
 | `GET /api/admin/packages/{id}/history` | ADMIN nhận lịch sử gồm `action`, `actorId`, `adminId`, `packageVersion`, `reason`, `createdAt`. Khi nhà cung cấp lưu trữ, `action=DELETED`, `actorId` là tài khoản nhà cung cấp và `adminId` là null. Trả 404 nếu không có gói hiển thị và không có lịch sử xóa. |
 | `GET /internal/catalog/packages/{id}` | Booking nhận 404 cho gói đã lưu trữ. Yêu cầu tạo lịch hẹn mới bị từ chối với 400, lịch hẹn và giá đã chụp trước đó giữ nguyên. |
 
 Gói đã lưu trữ bị ẩn cả ở danh sách và chi tiết của nhà cung cấp, Admin và khách hàng. Không thể sửa, gửi duyệt hoặc kiểm duyệt lại. Không thêm trạng thái mới cho DTO. [DEC-010](./DECISIONS.md#dec-010--provider-packages-cần-admin-duyệt) phân biệt lưu trữ với ngừng hoạt động.
+
+[WEB-04](./WEB_VERIFICATION_2026-12-29.html#retest-04) xác nhận BFF chuyển tiếp phản hồi `204 No Content` khi lưu trữ gói. Danh sách cập nhật ngay và Admin vẫn tra được lịch sử bằng mã gói.
 
 ### Backup Admin endpoints
 
@@ -97,10 +105,11 @@ Internal HTTP endpoints are server-to-server only, require the relevant `X-Servi
 | Booking → Catalog/Profile | Validate package/category and provider eligibility before creating a booking. |
 | Review → Booking | Verify completed-booking reviewer/target eligibility. |
 | Profile → Identity/Catalog | Check account status and category state. |
+| Profile → Review | Page through `GET /internal/reviews/provider-visibility` for provider rating reconciliation. |
 | Catalog → Profile | Check provider eligibility for a category. |
 | Notification → Identity | Read recipient email only when optional SMTP delivery is enabled. |
 
-Transactional outbox events are asynchronous integrations, not HTTP endpoints: Catalog package lifecycle, Profile provider decisions, Booking completion/cancellation and Review submission. Notification consumes supported package/provider/booking events; Profile consumes `ReviewSubmitted`.
+Catalog, Profile, Booking and Review publish through transactional outboxes. Notification consumes package, provider decision and booking events. Profile consumes `ReviewSubmitted` and `ReviewVisibilityChanged`. Catalog consumes provider suspension changes from Profile. See [event flows](./architecture/communication-flow.md).
 
 ## Contract conventions
 

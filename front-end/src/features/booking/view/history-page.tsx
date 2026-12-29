@@ -30,7 +30,9 @@ export function HistoryPage() {
     account,
     bookings,
     reviewingBookingId,
-    setReviewingBookingId,
+    beginReview,
+    cancelReview,
+    editingReview,
     reviewRating,
     setReviewRating,
     reviewComment,
@@ -210,7 +212,7 @@ export function HistoryPage() {
                     </Button>
                   </div>
                 )}
-                {booking.canReview && (
+                {booking.status === "COMPLETED" && !booking.review?.hidden && (
                   <div className={styles.containerStrong}>
                     {reviewingBookingId === booking.id ? (
                       <div className={styles.containerBalanced}>
@@ -242,19 +244,30 @@ export function HistoryPage() {
                             placeholder="Chia sẻ trải nghiệm (không bắt buộc)"
                           />
                         </label>
-                        <Button
-                          size="sm"
-                          type="button"
-                          onClick={() => setReviewBookingId(booking.id)}
-                        >
-                          Xem lại đánh giá
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button size="sm" variant="cancel" onClick={cancelReview}>
+                            Hủy
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => setReviewBookingId(booking.id)}
+                          >
+                            Xem lại đánh giá
+                          </Button>
+                        </div>
+                      </div>
+                    ) : booking.review ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="min-w-0 break-words text-sm">
+                          <strong>{booking.review.rating} sao</strong>
+                          {booking.review.comment && ` · ${booking.review.comment}`}
+                        </p>
+                        <Button size="sm" onClick={() => beginReview(booking.id)}>
+                          Sửa đánh giá
                         </Button>
                       </div>
                     ) : (
-                      <Button
-                        size="sm"
-                        onClick={() => setReviewingBookingId(booking.id)}
-                      >
+                      <Button size="sm" onClick={() => beginReview(booking.id)}>
                         Đánh giá{" "}
                         {account?.role === "CUSTOMER"
                           ? "nhà cung cấp"
@@ -263,9 +276,9 @@ export function HistoryPage() {
                     )}
                   </div>
                 )}
-                {booking.hasReview && (
+                {booking.review?.hidden && (
                   <p className={styles.supportingTextNarrow}>
-                    Bạn đã gửi đánh giá cho lịch hẹn này.
+                    Đánh giá đang bị ẩn. Bạn có thể sửa khi đánh giá hiển thị lại.
                   </p>
                 )}
               </article>
@@ -294,9 +307,9 @@ export function HistoryPage() {
       />
       <ConfirmDialog
         open={reviewBookingId !== null}
-        title="Gửi đánh giá?"
-        description="Đánh giá không thể sửa hoặc xóa sau khi gửi."
-        confirmLabel="Gửi đánh giá"
+        title={editingReview ? "Lưu thay đổi đánh giá?" : "Gửi đánh giá?"}
+        description="Bạn có thể sửa đánh giá khi bài đang hiển thị. Hiện chưa hỗ trợ xóa đánh giá."
+        confirmLabel={editingReview ? "Lưu thay đổi" : "Gửi đánh giá"}
         loading={actionBusy}
         onCancel={() => setReviewBookingId(null)}
         onConfirm={() =>

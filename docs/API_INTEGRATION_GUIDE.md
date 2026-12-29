@@ -64,7 +64,7 @@ Invoke-RestMethod `
   -Body (@{ refreshToken = $refreshed.refreshToken } | ConvertTo-Json)
 ```
 
-Refresh token cũ không được dùng lại sau rotation; replay có thể revoke cả token family. Logout revoke refresh-token family, nhưng access JWT đã phát vẫn có hiệu lực tới hết TTL. Browser app dùng Next.js BFF với HttpOnly cookies; client bên ngoài gọi Gateway trực tiếp bằng Bearer token, không sao chép cookies BFF.
+Không dùng lại refresh token sau khi làm mới. Đăng xuất bằng token hợp lệ thu hồi nhóm refresh token của khách hoặc nhà cung cấp. Với Admin, Identity thu hồi toàn bộ phiên làm mới của tài khoản và giữ tài khoản. Access JWT đã phát vẫn có hiệu lực tới hết TTL. Trình duyệt dùng cookie HttpOnly qua BFF. Client bên ngoài gọi Gateway bằng Bearer token.
 
 ## 4. Ví dụ gọi API nghiệp vụ
 
@@ -135,10 +135,13 @@ Frontend trong repo dùng BFF tại `/api/backend/{path}` để thêm Bearer tok
 | Review → Booking | Kiểm tra review eligibility | Xác minh completion, reviewer và review target |
 | Profile → Identity/Catalog | Kiểm tra account/category | Từ chối account hoặc category không hợp lệ |
 | Notification → Identity | Đọc email account | Chỉ dùng khi outbound SMTP được bật |
-| Profile ← Review | RabbitMQ `ReviewSubmittedEvent` | Cập nhật rating projection |
+| Catalog → Profile | Kiểm tra điều kiện cung cấp dịch vụ | Xác nhận nhà cung cấp theo danh mục |
+| Profile → Review | `GET /internal/reviews/provider-visibility` | Đối soát điểm khi Admin yêu cầu |
+| Profile ← Review | RabbitMQ `ReviewSubmittedEvent`, `ReviewVisibilityChangedEvent` | Cập nhật điểm khi tạo, sửa, ẩn hoặc hiện đánh giá |
+| Catalog ← Profile | RabbitMQ `ProviderSuspensionChangedEvent` | Ẩn hoặc hiện lại gói khi trạng thái đình chỉ thay đổi |
 | Notification ← Catalog/Profile/Booking | RabbitMQ lifecycle events | Tạo inbox notification |
 
-Internal HTTP endpoints yêu cầu API key theo service qua header `X-Service-Api-Key`; event consumers phải idempotent. Notification tiêu thụ package lifecycle, `ProviderDecisionEvent`, `BookingCompletedEvent` và `BookingCancelledEvent`; `ReviewSubmittedEvent` được Profile tiêu thụ. Không đưa API key, broker credentials, private JWT key hoặc endpoint `/internal/**` vào ứng dụng client. Các integration này chỉ hoạt động trên network backend.
+HTTP nội bộ dùng `X-Service-Api-Key`. Không gửi khóa dịch vụ, thông tin broker hoặc khóa ký JWT cho trình duyệt. Các bên nhận sự kiện xử lý được bản tin giao lặp. Xem [sơ đồ giao tiếp](./architecture/communication-flow.md).
 
 ## 9. Lưu ý triển khai
 

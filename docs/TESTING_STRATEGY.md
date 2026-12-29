@@ -2,6 +2,12 @@
 
 ## Trạng thái
 
+[Biên bản ngày 29/12/2026](./WEB_VERIFICATION_2026-12-29.html) ghi lại thao tác trên Chromium có cửa sổ với frontend, Gateway, các dịch vụ, MySQL và RabbitMQ thật trong Compose cách ly. Hồ sơ nhà cung cấp ban đầu được tạo bằng API, email xác thực đi vào Mailpit. Lượt đầu đạt 18/22 ca web và 4/4 ca Gateway. Lượt kiểm tra riêng sau sửa đạt cả 4 ca web từng lỗi. [Lượt trước khi sửa WEB-06](./WEB_VERIFICATION_2026-12-29.html#previous-run) có 25 ca đạt ngay và một ca phải thử lại. [Lượt sau sửa](./WEB_VERIFICATION_2026-12-29.html#current) đạt cả 22 ca web và 4 ca Gateway trên dữ liệu mới.
+
+[Kiểm tra riêng WEB-06](./WEB_VERIFICATION_2026-12-29.html#diagnosis) bằng cách nhập tên gói trong lúc tải danh mục, so sánh mã trên ô chọn với mã trong yêu cầu tạo nháp. Chỉ ở loạt thử riêng, Playwright điều chỉnh thời điểm chuyển phản hồi thật tới trang. Lỗi 400 xuất hiện ở lần thứ 12 trên mã cũ. Mã mới đạt 24/24 lần. Các lần thử này được tính riêng với 26 ca.
+
+Kết quả Maven, Vitest và ca Playwright mô phỏng phản hồi 409 được ghi riêng trong [nhật ký lượt kiểm tra riêng](./WEB_VERIFICATION_2026-12-29.html#new-trace).
+
 Ngày 28/12/2026 đã [kiểm thử thủ công Backup](./BACKUP_HANDOVER.md#kiểm-thử-thủ-công-ngày-28122026) bằng giao diện Admin, Gateway, Identity, Mailpit và MySQL cô lập. Đánh dấu `FAIL` khi đã thực hiện nhưng kết quả trái với điều kiện mong đợi. Phân biệt bằng chứng chạy trên kho HTTPS mô phỏng và ca yêu cầu Cloudflare R2 thật.
 
 Kịch bản chi tiết và trạng thái gần nhất nằm trong [TEST_CASES.csv](./TEST_CASES.csv). `PASS` chỉ dành cho testcase được chạy và có test report; `NOT_RUN` nghĩa là chưa có bằng chứng thực thi; `NOT_IMPLEMENTED` dùng cho hành vi chưa có implementation. Không coi cấu hình, route, build hoặc test context-load là bằng chứng E2E.

@@ -81,6 +81,50 @@ describe("booking history", () => {
     );
   });
 
+  function completedBooking(hidden = false) {
+    apiRequest.mockImplementation(async (path: string) => {
+      if (path === "me") return { role: "CUSTOMER", fullName: "Lan" };
+      if (path === "bookings/mine")
+        return [{
+          id: "b1",
+          status: "COMPLETED",
+          scheduledAt: "2027-01-15T10:00:00Z",
+          description: "Dọn nhà",
+          providerName: "Minh",
+        }];
+      if (path === "reviews/mine")
+        return [{ id: "r1", bookingId: "b1", rating: 4, comment: "Tốt", hidden }];
+      return {};
+    });
+  }
+
+  it("prefills the author's review and updates it without creating a second one", async () => {
+    completedBooking();
+    const user = userEvent.setup();
+    render(<HistoryPage />);
+    await user.click(await screen.findByRole("button", { name: "Sửa đánh giá" }));
+    const comment = screen.getByLabelText("Nhận xét");
+    expect(comment).toHaveValue("Tốt");
+    expect(screen.getByLabelText("Số sao")).toHaveValue("4");
+    await user.selectOptions(screen.getByLabelText("Số sao"), "5");
+    await user.type(comment, " lắm");
+    await user.click(screen.getByRole("button", { name: "Xem lại đánh giá" }));
+    expect(screen.getByText(/có thể sửa đánh giá khi bài đang hiển thị/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    expect(apiRequest).toHaveBeenCalledWith("reviews/r1", {
+      method: "PUT",
+      body: JSON.stringify({ rating: 5, comment: "Tốt lắm" }),
+    });
+    expect(apiRequest).not.toHaveBeenCalledWith("reviews", expect.anything());
+  });
+
+  it("does not offer editing or a new review when the author’s review is hidden", async () => {
+    completedBooking(true);
+    render(<HistoryPage />);
+    expect(await screen.findByText(/Đánh giá đang bị ẩn/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Sửa đánh giá|Đánh giá nhà cung cấp/ })).toBeNull();
+  });
+
   it("keeps customer profile management separate from booking history", async () => {
     render(<HistoryPage />);
 

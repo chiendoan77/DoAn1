@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-29 — Đối chiếu tài liệu với backend và kiểm thử web
+
+- Đồng bộ [quyết định](./DECISIONS.md), quy tắc đặt lịch, quyền đọc và sửa đánh giá, luồng sự kiện, cấu hình Flyway và khóa dịch vụ với mã nguồn `72dee6f`. Chính sách múi giờ và biên khung giờ vẫn mở.
+- BFF giữ nguyên 204 khi lưu trữ gói. Biểu mẫu đặt lịch đóng hộp xác nhận và đưa tiêu điểm tới lỗi khi yêu cầu bị từ chối. Lịch sử cho phép tác giả sửa đánh giá đang hiển thị.
+- Catalog bổ sung `providerAccountId` vào `PackageEvent`. Notification dùng mã này để gửi kết quả kiểm duyệt gói đến đúng tài khoản. Chưa chuyển lại thông báo cũ.
+- [Lượt kiểm tra trước khi sửa WEB-06](./WEB_VERIFICATION_2026-12-29.html#previous-run) ghi nhận 25 ca đạt ngay, [WEB-06](./WEB_VERIFICATION_2026-12-29.html#prev-web-06) đạt khi thử lại. Cả 4 ca web từng lỗi ở lượt đầu đều đạt.
+- [Sửa WEB-06](./WEB_VERIFICATION_2026-12-29.html#diagnosis) bằng cách cập nhật riêng từng trường và dùng chung mã danh mục cho ô chọn và yêu cầu lưu. Khi sửa gói có danh mục không còn hợp lệ, người dùng phải chọn lại. Bổ sung 4 kiểm thử hồi quy. Tái hiện được HTTP 400 trên bản cũ, sau sửa cả 24 lần thử khi đang tải đều trả 201.
+- [Lượt kiểm chứng sau sửa WEB-06](./WEB_VERIFICATION_2026-12-29.html#current) đạt 22/22 ca web và 4/4 ca Gateway với dữ liệu mới. Biên bản bổ sung 83 ảnh của lượt này và 3 ảnh chẩn đoán, kèm đối chiếu Booking, Notification, Review và Mailpit.
+
+## 2026-12-29 — Điều hướng theo vai trò
+
+- Khi mở lại trang chủ với phiên còn hiệu lực, Admin vào trang quản trị và Provider vào trang quản lý gói dịch vụ. Khách hàng và khách chưa đăng nhập vẫn ở trang chủ.
+- Đăng nhập dùng cùng trang mặc định theo vai trò và giữ đường dẫn nội bộ `next` hợp lệ.
+
 ## 2026-12-28 — Dùng chung kho ảnh hồ sơ
 
 - Customer và Provider dùng một cấu hình bucket và URL công khai. Giữ đường dẫn cũ theo vai trò. Backup chặn ghi trùng kho ảnh. Màn hình PITR ghi rõ cách khôi phục tệp ảnh riêng.

@@ -150,19 +150,30 @@ describe("AuthForm — mode login", () => {
     },
   );
 
-  it("ADMIN được điều hướng tới /admin/providers sau đăng nhập", async () => {
-    mockApiRequest.mockResolvedValueOnce({
-      account: { role: "ADMIN" },
-      accessToken: "admin-tok",
-    });
+  it.each([
+    ["ADMIN", "", "/admin/providers"],
+    ["PROVIDER", "", "/provider-dashboard/packages"],
+    ["PROVIDER", "//example.com", "/provider-dashboard/packages"],
+    ["ADMIN", "/\\example.com", "/admin/providers"],
+    ["PROVIDER", "/provider-dashboard/profile", "/provider-dashboard/profile"],
+    ["ADMIN", "/admin/accounts", "/admin/accounts"],
+  ])("điều hướng %s sau đăng nhập với next=%s", async (role, next, expected) => {
+    if (next) {
+      window.history.replaceState(
+        {},
+        "",
+        "/login?next=" + encodeURIComponent(next),
+      );
+    }
+    mockApiRequest.mockResolvedValueOnce({ account: { role } });
 
     render(<AuthForm mode="login" />);
-    await userEvent.type(getLoginIdentifierInput(), "admin@example.com");
+    await userEvent.type(getLoginIdentifierInput(), "user@example.com");
     await userEvent.type(getPasswordInput(), "Admin123");
     await userEvent.click(screen.getByRole("button", { name: /đăng nhập/i }));
 
     await waitFor(() => {
-      expect(mockPush).toHaveBeenCalledWith("/admin/providers");
+      expect(mockPush).toHaveBeenCalledWith(expected);
     });
   });
 

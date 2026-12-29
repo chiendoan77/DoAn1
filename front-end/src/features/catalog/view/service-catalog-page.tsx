@@ -28,14 +28,22 @@ export function ServiceCatalogPage({ category }: Props) {
         : null;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
+    };
+  }, [bookingOpen]);
+
+  useEffect(() => {
+    if (!bookingOpen || confirmOpen) return;
 
     function trapFocus(event: KeyboardEvent) {
-      if (event.key === "Escape" && !confirmOpen) {
+      if (event.key === "Escape") {
         event.preventDefault();
         closeBooking();
         return;
       }
-      if (event.key !== "Tab" || confirmOpen) return;
+      if (event.key !== "Tab") return;
 
       const focusable = bookingDialogRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
@@ -58,11 +66,7 @@ export function ServiceCatalogPage({ category }: Props) {
     }
 
     window.addEventListener("keydown", trapFocus);
-    return () => {
-      window.removeEventListener("keydown", trapFocus);
-      document.body.style.overflow = previousOverflow;
-      previouslyFocused?.focus();
-    };
+    return () => window.removeEventListener("keydown", trapFocus);
   }, [bookingOpen, closeBooking, confirmOpen]);
 
   return (

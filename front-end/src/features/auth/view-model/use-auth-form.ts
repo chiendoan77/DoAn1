@@ -7,6 +7,7 @@ import type {
   AuthRole,
 } from "@/features/auth/model/auth-form-types";
 import { useSession } from "@/shared/state/session";
+import { homeForRole } from "@/shared/lib/dashboard-links";
 import { useCategories } from "@/shared/view-model/use-categories";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import { uploadProviderImage } from "@/shared/model/profiles";
@@ -30,7 +31,10 @@ export function useAuthFormViewModel({
 }: AuthFormProps) {
   const router = useRouter();
   const next = useSearchParams().get("next");
-  const nextPath = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const nextPath =
+    next?.startsWith("/") && !next.startsWith("//") && !/[\\\r\n\t]/.test(next)
+      ? next
+      : "/";
   const { refresh } = useSession();
   const {
     categories,
@@ -208,11 +212,7 @@ export function useAuthFormViewModel({
       const login = await loginAccount(form);
       await refresh();
 
-      if (login.account.role === "ADMIN") {
-        router.push("/admin/providers");
-        return;
-      }
-      router.push(nextPath);
+      router.push(nextPath === "/" ? homeForRole(login.account.role) : nextPath);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Không thể hoàn tất yêu cầu.",

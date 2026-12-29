@@ -9,7 +9,7 @@ import {
   listReviews,
   changeBookingStatus,
   cancelAppointment,
-  createReview,
+  saveReview,
 } from "../model/history";
 
 export function useHistoryViewModel() {
@@ -113,17 +113,29 @@ export function useHistoryViewModel() {
     }
   }
 
+  const reviewsByBooking = new Map(
+    reviews.map((review) => [review.bookingId, review]),
+  );
+
+  function beginReview(bookingId: string) {
+    const review = reviewsByBooking.get(bookingId);
+    setReviewRating(String(review?.rating ?? 5));
+    setReviewComment(review?.comment ?? "");
+    setReviewingBookingId(bookingId);
+  }
+
   async function submitReview(bookingId: string) {
+    const review = reviewsByBooking.get(bookingId);
     setActionBusy(true);
     setError("");
     try {
-      await createReview(bookingId, reviewRating, reviewComment);
+      await saveReview(bookingId, reviewRating, reviewComment, review?.id);
       setReviewingBookingId(null);
       setReviewBookingId(null);
-      setReviewComment("");
-      toast.success("Đã gửi đánh giá.");
+      toast.success(review ? "Đã cập nhật đánh giá." : "Đã gửi đánh giá.");
       await loadHistory();
     } catch (cause) {
+      setReviewBookingId(null);
       setError(
         cause instanceof Error ? cause.message : "Không gửi được đánh giá.",
       );
@@ -132,7 +144,6 @@ export function useHistoryViewModel() {
     }
   }
 
-  const reviewedIds = new Set(reviews.map((review) => review.bookingId));
   const history = bookings.map((booking) => ({
     ...booking,
     canCustomerCancel:
@@ -140,15 +151,16 @@ export function useHistoryViewModel() {
       ["REQUESTED", "PENDING_ADMIN_REVIEW", "ACCEPTED"].includes(
         booking.status,
       ),
-    canReview: booking.status === "COMPLETED" && !reviewedIds.has(booking.id),
-    hasReview: booking.status === "COMPLETED" && reviewedIds.has(booking.id),
+    review: reviewsByBooking.get(booking.id),
   }));
 
   return {
     account,
     bookings: history,
     reviewingBookingId,
-    setReviewingBookingId,
+    beginReview,
+    cancelReview: () => setReviewingBookingId(null),
+    editingReview: reviewBookingId !== null && reviewsByBooking.has(reviewBookingId),
     reviewRating,
     setReviewRating,
     reviewComment,

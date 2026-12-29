@@ -8,7 +8,7 @@ Backend CI chạy `bash scripts/check-no-cross-schema.sh` để phát hiện tê
 |---|---|---|
 | `doan1_identity` / `IDENTITY_DB_USERNAME` | Identity | `accounts`, `account_status_history`, `refresh_tokens`, `password_reset_tokens`. |
 | `doan1_profile` / `PROFILE_DB_USERNAME` | Profile | `provider_profiles`, `provider_profile_categories`, `customer_profiles`, `provider_rating_reviews`, `profile_outbox_events`, `admin_audit_logs`. |
-| `doan1_catalog` / `CATALOG_DB_USERNAME` | Catalog | `categories`, `category_history`, `service_packages`, `package_history`, `outbox_events`. |
+| `doan1_catalog` / `CATALOG_DB_USERNAME` | Catalog | `categories`, `category_history`, `service_packages`, `package_history`, `outbox_events`, `provider_suspensions` (bản sao trạng thái đình chỉ từ Profile). |
 | `doan1_booking` / `BOOKING_DB_USERNAME` | Booking | `bookings`, `booking_creation_locks`, `booking_outbox_events`. |
 | `doan1_review` / `REVIEW_DB_USERNAME` | Review | `reviews`, `review_outbox_events`, `admin_audit_logs`. |
 | `doan1_notification` / `NOTIFICATION_DB_USERNAME` | Notification | `notifications` inbox với unique event ID. |
