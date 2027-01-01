@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { vietnamInputValue } from '../src/shared/lib/booking-time'
+import { vietnamInputValue } from '../src/shared/utils/booking-time'
 
 test('anonymous visitors are redirected from Admin pages to login', async ({ page }) => {
   await page.goto('/admin/accounts')
@@ -81,7 +81,7 @@ test('customer selects a provider package and submits a booking', async ({ page 
   const packageOption = page.getByRole('button', { name: /Dọn nhà tiêu chuẩn/ })
   await packageOption.click()
   await expect(packageOption).toHaveAttribute('aria-pressed', 'true')
-  // The booking form reads its time as Vietnam time (see shared/lib/booking-time), not the runner's zone.
+  // The booking form reads its time as Vietnam time (see shared/utils/booking-time), not the runner's zone.
   const appointment = page.getByLabel('Thời gian hẹn')
   const value = vietnamInputValue(new Date(Date.now() + 2 * 60 * 60 * 1000))
   await appointment.fill(value)

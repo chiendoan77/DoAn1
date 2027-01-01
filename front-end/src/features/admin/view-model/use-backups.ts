@@ -6,7 +6,7 @@ import type {
   BackupStatus,
   CompareResult,
 } from "@/features/admin/model/backup-types";
-import { matchesAdminSearch } from "@/shared/lib/admin-search";
+import { matchesAdminSearch } from "@/shared/utils/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   type LogEntry,
@@ -32,6 +32,10 @@ const jobNames = {
   drill_restore: "Diễn tập Restore",
 };
 type Job = { id: string; action: keyof typeof jobNames };
+
+function replacesRecovery(action?: string) {
+  return action === "drill_restore" || action === "restore_recovery";
+}
 
 export function useAdminBackupsViewModel() {
   const router = useRouter();
@@ -64,6 +68,11 @@ export function useAdminBackupsViewModel() {
     null,
   );
   const [selectedTable, setSelectedTable] = useState("");
+
+  const clearComparison = useCallback(() => {
+    setCompareResult(null);
+    setSelectedTable("");
+  }, []);
 
   const load = useCallback(
     async (latest?: BackupStatus) => {
@@ -177,6 +186,8 @@ export function useAdminBackupsViewModel() {
           "Chưa nhận được mã tác vụ. Hãy kiểm tra trạng thái trước khi thử lại.",
         );
       setTracked({ id: job.jobId, action });
+      // A failed import can also leave recovery partially replaced.
+      if (replacesRecovery(action)) clearComparison();
       if (action === "prepare_binlogs") setRestoreTargetTime("");
       if (action === "drill_restore")
         setDrill({ jobId: job.jobId, status: "RUNNING" });
@@ -212,6 +223,9 @@ export function useAdminBackupsViewModel() {
   const startedAt = status?.workerStartedAt;
   const fullId = status?.lastFullBackup?.backupId;
   const uploadedAt = status?.lastBinlogUploadAt;
+  const lastDrillAt = status?.lastSuccessfulDrillAt;
+  const restoredBackup = status?.lastRestore?.backupId;
+  const restoredTime = status?.lastRestore?.targetTime;
   const disconnected = status === null;
   useEffect(() => {
     if (loading || busy) return;
@@ -227,6 +241,16 @@ export function useAdminBackupsViewModel() {
         const next = await getBackupStatus();
         if (stopped) return;
         if (!next) throw new Error();
+        // Another admin may have restored between polls, even before a later job.
+        if (
+          (next.operationId !== observedId && replacesRecovery(next.operation)) ||
+          next.workerStartedAt !== startedAt ||
+          next.lastSuccessfulDrillAt !== lastDrillAt ||
+          next.lastRestore?.backupId !== restoredBackup ||
+          next.lastRestore?.targetTime !== restoredTime
+        ) {
+          clearComparison();
+        }
         const changed =
           next.operationId !== observedId ||
           next.workerStartedAt !== startedAt ||
@@ -291,6 +315,10 @@ export function useAdminBackupsViewModel() {
     startedAt,
     fullId,
     uploadedAt,
+    lastDrillAt,
+    restoredBackup,
+    restoredTime,
+    clearComparison,
     disconnected,
     incomplete,
     load,
@@ -298,8 +326,7 @@ export function useAdminBackupsViewModel() {
 
   async function runCompare() {
     setBusy(true);
-    setCompareResult(null);
-    setSelectedTable("");
+    clearComparison();
     setError("");
     try {
       const result = await compareTables(schema, tables);
@@ -400,12 +427,12 @@ export function useAdminBackupsViewModel() {
     schema,
     setSchema: (value: string) => {
       setSchema(value);
-      setCompareResult(null);
+      clearComparison();
     },
     tables,
     setTables: (value: string) => {
       setTables(value);
-      setCompareResult(null);
+      clearComparison();
     },
     compareResult,
     selectedTable,

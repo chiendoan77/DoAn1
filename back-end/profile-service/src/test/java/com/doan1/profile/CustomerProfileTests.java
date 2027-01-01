@@ -14,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -55,6 +57,27 @@ class CustomerProfileTests extends ProfileServiceTestSupport {
 
     verify(identity).fetchStatus(accountId);
     verify(imageStorage).uploadProviderImage(eq(accountId), any());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"http://example.com/x", "bad", "https://bad host/a", "https:///wrong"})
+  void rejectsMalformedAvatarBeforeSavingProfile(String avatar) throws Exception {
+    String authorization = "Bearer " + token(UUID.randomUUID(), "CUSTOMER");
+    mockMvc
+        .perform(
+            put("/api/customer/profile")
+                .header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {"displayName":"Test","phoneNumber":"0901234567",
+                     "defaultAddress":"Ha Noi","avatarUrl":"%s"}
+                    """
+                        .formatted(avatar)))
+        .andExpect(status().isBadRequest());
+    mockMvc
+        .perform(get("/api/customer/profile").header("Authorization", authorization))
+        .andExpect(status().isNotFound());
   }
 
   @Test

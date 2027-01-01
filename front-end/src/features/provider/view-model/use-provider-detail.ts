@@ -5,7 +5,7 @@ import { useCategories } from "@/shared/view-model/use-categories";
 import { getProvider, getCategoryPackages } from "../model/provider-detail";
 
 export function useProviderDetailViewModel(providerId: string) {
-  const { categories } = useCategories();
+  const catalog = useCategories();
   const [provider, setProvider] = useState<Provider | null>(null);
   const [packages, setPackages] = useState<ServicePackage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,5 +49,5 @@ export function useProviderDetailViewModel(providerId: string) {
     };
   }, [providerId]);
 
-  return { categories, provider, packages, loading, error };
+  return { catalog, provider, packages, loading, error };
 }

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const apiRequest = vi.fn();
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/client/api", () => ({
   apiRequest: (...args: unknown[]) => apiRequest(...args),
 }));
 vi.mock("next/link", () => ({
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => {
   const router = { replace: vi.fn(), push: vi.fn() };
   return { useRouter: () => router };
 });
-vi.mock("@/shared/components/site-header", () => ({
+vi.mock("@/shared/layout/site-header", () => ({
   SiteHeader: () => <header />,
 }));
 vi.mock("@/shared/ui/toast", () => ({

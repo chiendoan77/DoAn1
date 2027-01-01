@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/client/api", () => ({
   apiRequest: mocks.apiRequest,
   profileImageValidationError: (file: File | null) =>
     file && file.size > 5 * 1024 * 1024
@@ -36,7 +36,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/shared/components/site-header", () => ({
+vi.mock("@/shared/layout/site-header", () => ({
   SiteHeader: () => <header />,
 }));
 

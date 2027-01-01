@@ -2,11 +2,11 @@
 
 import { ArrowLeft, Phone, MapPin, UserRound } from "lucide-react";
 import Link from "next/link";
-import { SiteHeader } from "@/shared/components/site-header";
+import { SiteHeader } from "@/shared/layout/site-header";
 import { Button } from "@/shared/ui/button";
 import { FormField } from "@/shared/ui/form-field";
 import { Input } from "@/shared/ui/input";
-import { ProfileImagePreview } from "@/shared/ui/profile-image-comparison";
+import { ProfileImagePreview } from "@/shared/components/profile-image-comparison";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { useAccountProfileViewModel } from "../view-model/use-account-profile";
 

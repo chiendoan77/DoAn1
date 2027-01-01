@@ -2,6 +2,29 @@
 
 Ngày đối chiếu mã nguồn và cấu hình toàn dự án gần nhất là 2026-12-22.
 
+## Frontend ngày 2027-01-01
+
+- [Cấu trúc App Router](../front-end/README.md#cấu-trúc-thư-mục) chia trang theo nhóm công khai, xác thực và cá nhân. Các khu vực quản trị, nhà cung cấp và API giữ thư mục riêng. Tám nhóm tính năng tiếp tục dùng MVVM.
+- ESLint và TypeScript đạt. Vitest đạt 196/196 ca trong 35 tệp. Playwright Chromium với Gateway giả lập đạt 6/6 ca. Build Next.js tạo 24/24 trang theo bộ đếm của Next.js. Đối chiếu hai bản build xác nhận URL của 19 trang và 3 Route Handler không đổi.
+
+## Kết quả 53 ca còn lại ngày 2026-12-30
+
+Đã xác minh cả 53 ca còn lại. Trong đó 45 ca đạt theo tiêu chí ban đầu, 5 ca giao diện đạt theo tiêu chí cập nhật và 3 ca Pact, R2 đạt ở lượt cuối. [Sổ kiểm thử](./TEST_CASES.csv) có **213/213 ca đạt**. Xem [báo cáo 53 ca](./VERIFICATION_53_2026-12-30.html) để đối chiếu bằng chứng.
+
+- [MAN-008](./VERIFICATION_53_2026-12-30.html#MAN-008) đạt 3/3 tương tác Pact ở cả Booking và Catalog, gồm hai lần lấy gói và một lần lấy danh mục.
+- [BKP-003 và BKP-005](./BACKUP_HANDOVER.md) đạt trên sáu schema mẫu. Đã đối chiếu bốn binlog liên tiếp, 12 dòng ở recovery và 18 dòng ở nguồn. Dùng Cloudflare R2 thật với dữ liệu mẫu trong tiền tố thử riêng. Khóa đọc khôi phục vẫn trùng khóa ghi. Chưa chứng minh phân quyền chỉ đọc độc lập tại Cloudflare.
+- Giữ mã an toàn `RECOVERY_NOT_AVAILABLE` trong trạng thái PITR để phân biệt đích chưa sẵn sàng với lỗi chưa biết.
+- PR-006 chặn URL ảnh đại diện sai định dạng. MAN-022 chuyển đường dẫn gốc của khu vực quản lý theo vai trò sau khi xác minh phiên.
+- Maven verify với profile `pact` đạt 360/360 trên 9 mô-đun. Sau khi bổ sung một kiểm thử cho mã lỗi recovery, lượt verify riêng của Common và Backup đạt 194/194 (43 và 151). Hai lượt có kiểm thử trùng nhau. Vitest ở lượt giao diện trước đạt 196/196 trên 34 tệp. ESLint cho hai tệp định tuyến, typecheck và bản dựng production đều đạt.
+- Dùng MySQL mới trong Compose riêng. Nâng schema Profile từ V6 qua V7 tới V10 giữ được hồ sơ mẫu. DR-01 và DR-02 đạt với kho HTTPS mô phỏng.
+
+## Lượt kiểm tra trước đó ngày 2026-12-30
+
+- [BKP-002 và BKP-037](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026) đã đạt trên dữ liệu mẫu. Worker đọc được tệp cũ, thực hiện Full Backup và lưu binlog. Sau Full Restore, số dòng ở primary và recovery chuyển từ 1 và 52 thành 1 và 1. Admin xóa kết quả cũ và cho phép so sánh lại.
+- [WEB-21](./WEB_VERIFICATION_2026-12-29.html#phone-retest) đạt 8/8 trường hợp kiểm tra số điện thoại trên Chromium. Đây là lượt riêng sau ngày 29/12.
+- Maven verify đạt 344/344 trên 9 mô-đun, không bỏ qua ca nào. Spotless và kiểm tra ngưỡng JaCoCo đều đạt. Tổng 5.429/6.709 dòng được thực thi (80,92%). Vitest đạt 193/193 trên 34 tệp. ESLint, kiểm tra kiểu và bản dựng frontend đều đạt.
+- Trước khi kiểm tra 53 ca còn lại, sổ có 213 ca, gồm 160 `PASS`, 25 `PLANNED`, 16 `UNVERIFIED`, 11 `NOT_RUN` và 1 `NOT_IMPLEMENTED`. Chưa kiểm chứng Cloudflare R2 thật. Số ca trong sổ được theo dõi riêng với số kiểm thử tự động.
+
 ## Đối chiếu backend và web ngày 2026-12-29
 
 - [Lượt 19:44–19:46](./WEB_VERIFICATION_2026-12-29.html#current) đạt 26/26 ca trên dữ liệu mới, gồm 22 ca web và 4 ca Gateway. Đã đối chiếu Booking, Notification, Review và Mailpit. [WEB-06](./WEB_VERIFICATION_2026-12-29.html#full-web-06) tạo nháp ngay lần đầu, mã danh mục trên giao diện, yêu cầu và phản hồi đều là `cleaning`.
@@ -31,7 +54,7 @@ Ngày đối chiếu mã nguồn và cấu hình toàn dự án gần nhất là
 - [Kiểm thử thủ công](./BACKUP_HANDOVER.md#kiểm-thử-thủ-công-ngày-28122026) phát hiện hai lỗi. BKP-002 thất bại khi `status.json` cũ chỉ root đọc được. BKP-037 vẫn hiển thị chênh lệch cũ sau khi diễn tập thành công cho tới khi bấm So sánh lại. Đã thử Full và PITR qua Admin với MySQL 8.0.46, Gateway và kho HTTPS mô phỏng.
 
 - [Giai đoạn 9](./BACKUP_HANDOVER.md) đã chạy bộ tự động trên dữ liệu mẫu. [Hướng dẫn vận hành](./BACKUP_RECOVERY.md#chọn-quy-trình-theo-sự-cố) tách trường hợp thiếu dữ liệu và mất toàn bộ MySQL chính. Lượt ban đầu gồm DR-01 đến DR-13, 212 test backend, 168 test frontend, kiểm tra kiểu, lint, ba cấu hình Compose, thử cảnh báo nội bộ và [xuất, nạp lại bằng PowerShell](./RECOVERY_DRILL.md#xuất-và-nạp-lại-bản-sao-bằng-powershell). Lượt sau kiểm thử thủ công đạt 253 test backend và 25 test Admin Backup với phạm vi khác. Không cộng gộp hai lượt.
-- Cấu hình Compose đặt Full Backup và binlog trong bucket `backup`, tách khỏi kho ảnh `doan1`. Chưa xác minh quyền R2 hoặc ghi thật. Khóa ghi backup vẫn trùng khóa ảnh, cần tách quyền và kiểm tra khóa chỉ đọc trước khi vận hành. Lịch diễn tập trong biên bản là đề xuất, chưa bật lịch mới hoặc chuyển ứng dụng.
+- Cấu hình Compose đặt Full Backup và binlog trong bucket `backup`, tách khỏi kho ảnh `doan1`. Đã thử ghi và đọc trong vùng thử riêng trên R2 thật. Khóa ghi backup vẫn trùng khóa ảnh, cần tách quyền và kiểm tra khóa chỉ đọc trước khi vận hành. Lịch diễn tập trong biên bản là đề xuất, chưa bật lịch mới hoặc chuyển ứng dụng.
 - Giai đoạn 1A đã kiểm tra CLI độc lập với MySQL 8.0.46 qua `docker/recovery/compose.yml`, không cần primary, JWT, Gateway hay volume cũ. Đã thử đích trống, sai UUID, thiếu khóa đọc, sai host, khóa phiên bị giữ và đích có dữ liệu. Xem [BKP-007](./TEST_CASES.csv) và [hướng dẫn](./BACKUP_RECOVERY.md).
 - Giai đoạn 1B thêm `recovery list`, `plan FULL_ONLY` và `restore FULL_ONLY`. Dùng cả `docker/recovery/compose.yml` và `docker/recovery/compose.r2.yml` từ lúc tạo đích. Đã phục hồi dump MySQL thật của bộ dữ liệu mẫu qua kho HTTPS mô phỏng API S3, không có primary, manifest hay binlog. Đã đối chiếu 12 bảng thuộc 6 schema, 12 dòng nghiệp vụ và thử lỗi giữa lúc nạp. Xem [BKP-008](./TEST_CASES.csv).
 - Giai đoạn 1C thêm `plan PITR` và `restore PITR` độc lập với primary, chọn mốc ISO 8601 có offset hoặc vị trí kết thúc giao dịch. Dùng thêm `docker/recovery/compose.pitr.yml` khi tạo project mới. Đã phát lại binlog ROW thật của bộ mẫu, giữ giao dịch tốt ngay trước lệnh xóa cùng giây. Xem [BKP-009](./TEST_CASES.csv).
@@ -43,7 +66,7 @@ Ngày đối chiếu mã nguồn và cấu hình toàn dự án gần nhất là
 - Giai đoạn 5 đã bổ sung [theo dõi binlog và chuẩn bị PITR](./BACKUP_RECOVERY.md#theo-dõi-giao-dịch-chưa-lưu-và-chuẩn-bị-binlog-giai-đoạn-5). Worker kiểm tra UUID, từ chối ghi đè, xác minh file tải lên và nhận diện khoảng thiếu. Trên hai MySQL 8.0.46 riêng và kho mô phỏng, tuổi giao dịch chờ tăng từ 2 lên 4 giây qua hai lần quét. Sau khi chuyển và lưu log, trạng thái về `IDLE`. PITR qua nhiều file giữ 2 dòng trên recovery, nguồn vẫn có 3 dòng. Xem BKP-015 đến BKP-017.
 - Giai đoạn 6 bổ sung [giám sát worker](./BACKUP_RECOVERY.md#giám-sát-và-cảnh-báo-giai-đoạn-6), 9 quy tắc Prometheus và trạng thái theo mã tác vụ trên Admin. Đã thử thu số liệu, cảnh báo khi worker dừng, chống lặp và phục hồi với Alertmanager và nơi nhận giả lập trong mạng Docker cách ly. Chưa bật gửi thật, chưa kiểm tra việc tiếp nhận của người trực.
 - [Giai đoạn 7](./BACKUP_RECOVERY.md#bảo-vệ-r2-và-dữ-liệu-tạm-giai-đoạn-7) giới hạn phiên đọc R2, chặn ghi vào kho ảnh, cảnh báo khóa dùng chung trên Admin và dọn file tạm theo tác vụ. Kho mô phỏng đã qua thử thay khóa đọc, khóa prefix, hai vòng archive, Full Backup và diễn tập sau khi mất trạng thái worker.
-- Chưa xác minh bucket, quyền và điều kiện ghi trên Cloudflare R2 thật. Cần kho trống riêng được duyệt trước khi bật ghi cho nguồn mới. Giữ kho cũ thiếu định danh nguồn ở chế độ chỉ đọc. Chưa duyệt RPO hoặc lịch chuyển log tự động. Vẫn cần người vận hành thứ hai xác nhận. Chưa xác định lượng dữ liệu bị mất, chưa đo thời gian mở lại dịch vụ và chưa phê duyệt mở ghi.
+- Đã xác minh quyền đọc, ghi và cập nhật có điều kiện trên vùng thử của Cloudflare R2. Chưa kiểm tra chính sách quyền bên ngoài vùng này. Cần kho trống riêng được duyệt trước khi bật ghi cho nguồn mới. Giữ kho cũ thiếu định danh nguồn ở chế độ chỉ đọc. Chưa duyệt RPO hoặc lịch chuyển log tự động. Vẫn cần người vận hành thứ hai xác nhận. Chưa xác định lượng dữ liệu bị mất, chưa đo thời gian mở lại dịch vụ và chưa phê duyệt mở ghi.
 
 ## Frontend ngày 2026-12-26
 
@@ -155,7 +178,7 @@ Sau đợt đối chiếu này, PR #37 đã được hợp nhất vào `main` t�
 - Email notification và password-reset đã được kiểm chứng với Mailpit trên stack Compose cô lập (2026-12-01); SMTP thật/Gmail chưa được cấu hình hoặc xác minh.
 - Next.js Proxy cần `JWT_PUBLIC_KEY_BASE64`; Compose lấy giá trị từ `.env`. Khi chưa cấu hình public key, protected route trả 503 fail-closed thay vì tin JWT chưa xác minh.
 - Slot overlap và repeat quota/hold đã được chốt và triển khai theo DEC-007. Slot timezone/boundaries và complaint workflow/context riêng còn mở; xem OQ-005/010/017.
-- Pact suite chưa triển khai; `CatalogClientContractTests` là focused client contract test thủ công, không phải Pact.
+- Pact đã có cho Booking gọi Catalog. Xem [cách chạy](./TESTING_STRATEGY.md#pact-giữa-booking-và-catalog). Các cặp dịch vụ khác chưa có bằng chứng Pact.
 - Production deployment, R2 upload thật và runtime metrics/tracing qua Prometheus/Grafana/Jaeger chưa được xác minh.
 - Chưa có baseline/capacity benchmark thực tế cho backend hoặc production; k6 hiện đo response trang frontend, không gửi booking.
 

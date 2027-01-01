@@ -2,6 +2,20 @@
 
 ## Trạng thái
 
+### Lượt kiểm tra 53 ca ngày 30/12/2026
+
+Đã xác minh cả 53 ca còn lại. Trong đó 45 ca đạt theo tiêu chí ban đầu, 5 ca giao diện đạt theo tiêu chí cập nhật và 3 ca Pact, R2 đạt ở lượt cuối. [Sổ kiểm thử](./TEST_CASES.csv) có **213/213 ca đạt**. Xem [báo cáo 53 ca](./VERIFICATION_53_2026-12-30.html) để đối chiếu bằng chứng.
+
+Maven verify với profile `pact` đạt 360/360 trên 9 mô-đun. Sau khi bổ sung một kiểm thử cho mã lỗi recovery, lượt verify riêng của Common và Backup đạt 194/194 (43 và 151). Hai lượt có kiểm thử trùng nhau. Vitest ở lượt giao diện trước đạt 196/196 trên 34 tệp. ESLint cho hai tệp định tuyến, typecheck và bản dựng production đều đạt.
+
+Dùng Compose riêng, khóa và tài khoản thử, MySQL 8.0.46 mới, RabbitMQ và Mailpit. Chạy Chromium trên Next.js dev và bản production. Không cộng số kiểm thử tự động hay hai bài khôi phục CLI vào tổng số ca trong sổ. Dùng Cloudflare R2 thật với dữ liệu mẫu trong tiền tố thử riêng. Khóa đọc khôi phục vẫn trùng khóa ghi. Chưa chứng minh phân quyền chỉ đọc độc lập tại Cloudflare.
+
+MAN-016, MAN-018, MAN-024, MAN-027 và MAN-030 được đối chiếu lại theo BK-006, DEC-009, thiết kế ngày 26/12 và kiểm thử Header. Báo cáo lưu tiêu chí cũ cạnh bằng chứng của phiên bản hiện hành.
+
+### Lượt kiểm tra trước đó
+
+Ngày 30/12/2026 đã kiểm tra lại [quyền tệp và kết quả Compare](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026) cùng [ô điện thoại nhà cung cấp](./WEB_VERIFICATION_2026-12-29.html#phone-retest). Chạy `mvn.cmd -o -f back-end/pom.xml "-Djacoco.append=false" verify` đạt 344/344, gồm kiểm thử chống trùng thông báo NT-001. Chạy `npm.cmd --prefix front-end test -- --reporter=dot --maxWorkers=3 --testTimeout=20000` đạt 193/193. Hai bộ kiểm thử giao diện liên quan có 38 ca, trong đó 5 ca phát hiện lỗi trên mã cũ. Kiểm thử quyền tệp Docker có lệnh chạy riêng trong biên bản Backup.
+
 [Biên bản ngày 29/12/2026](./WEB_VERIFICATION_2026-12-29.html) ghi lại thao tác trên Chromium có cửa sổ với frontend, Gateway, các dịch vụ, MySQL và RabbitMQ thật trong Compose cách ly. Hồ sơ nhà cung cấp ban đầu được tạo bằng API, email xác thực đi vào Mailpit. Lượt đầu đạt 18/22 ca web và 4/4 ca Gateway. Lượt kiểm tra riêng sau sửa đạt cả 4 ca web từng lỗi. [Lượt trước khi sửa WEB-06](./WEB_VERIFICATION_2026-12-29.html#previous-run) có 25 ca đạt ngay và một ca phải thử lại. [Lượt sau sửa](./WEB_VERIFICATION_2026-12-29.html#current) đạt cả 22 ca web và 4 ca Gateway trên dữ liệu mới.
 
 [Kiểm tra riêng WEB-06](./WEB_VERIFICATION_2026-12-29.html#diagnosis) bằng cách nhập tên gói trong lúc tải danh mục, so sánh mã trên ô chọn với mã trong yêu cầu tạo nháp. Chỉ ở loạt thử riêng, Playwright điều chỉnh thời điểm chuyển phản hồi thật tới trang. Lỗi 400 xuất hiện ở lần thứ 12 trên mã cũ. Mã mới đạt 24/24 lần. Các lần thử này được tính riêng với 26 ca.
@@ -24,9 +38,23 @@ Sau thay đổi Admin logout, `IdentityServiceApplicationTests` chạy qua Maven
 
 1. **Unit:** validators, state transitions, mapping và outbox publisher/consumer behavior.
 2. **Service integration:** Spring context, H2 persistence, API authorization/ownership, schema startup.
-3. **Contract-style:** DTO/client interaction ở ranh giới service. `CatalogClientContractTests` là contract test viết và duy trì thủ công, không phải Pact provider/consumer suite; Pact đã được hoãn.
+3. **Kiểm thử hợp đồng** dùng Pact JVM giữa Booking và Catalog. `CatalogClientContractTests` vẫn kiểm tra riêng cách client xử lý phản hồi sai.
 4. **Frontend checks:** lint, TypeScript typecheck, Vitest unit/component tests và production build.
 5. **E2E/runtime:** `npm run test:e2e` dùng mock Gateway/API để kiểm tra UI độc lập. Kịch bản backend thật được tách riêng bằng `npm run test:e2e:full`, chạy với frontend, Gateway, các service, MySQL, RabbitMQ và Mailpit từ Compose; CI chỉ chạy job này khi `workflow_dispatch`.
+
+### Pact giữa Booking và Catalog
+
+Chạy từ thư mục gốc, dùng Maven tuần tự để Booking sinh hợp đồng trước khi Catalog xác minh.
+
+```powershell
+mvn.cmd -B -ntp -f back-end/pom.xml -Ppact -pl booking-service,catalog-service -am "-Dtest=*PactTests" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dpact.writer.overwrite=true" test
+```
+
+- [Consumer](../back-end/booking-service/src/pact/java/com/doan1/booking/client/CatalogConsumerPactTests.java) dùng `CatalogClient` thật với máy chủ giả của Pact. Ba tương tác gồm gói đã duyệt trả 200, gói không có trả 404 và danh mục công khai trả 200. Booking đổi lỗi gói không có thành HTTP 400.
+- [Provider](../back-end/catalog-service/src/pact/java/com/doan1/catalog/CatalogProviderPactTests.java) dùng tệp `back-end/booking-service/target/pacts/booking-service-catalog-service.json`. Catalog mở cổng ngẫu nhiên trên loopback và dùng H2 cùng Flyway. Hai bên chỉ dùng khóa kiểm thử. Không cần Pact Broker hay MySQL của ứng dụng.
+- Kết quả hợp lệ khi cả hai lớp đều chạy 3 kiểm thử, không lỗi, không bỏ qua. Tham số `surefire.failIfNoSpecifiedTests=false` cho phép mô-đun Common không chứa Pact đi qua bộ lọc. Kiểm tra báo cáo của hai lớp trong `target/surefire-reports` từng mô-đun.
+- Để chạy cả bộ backend, dùng `mvn.cmd -B -ntp -f back-end/pom.xml -Ppact "-Dpact.writer.overwrite=true" "-Djacoco.append=false" verify`. Khi tắt profile, các mô-đun dùng bộ kiểm thử mặc định.
+- Tham khảo [Pact JVM cho consumer](https://docs.pact.io/implementation_guides/jvm/consumer/junit5) và [Pact JVM cho provider](https://docs.pact.io/implementation_guides/jvm/provider/junit5).
 
 ### Ranh giới backend
 
@@ -96,4 +124,4 @@ JaCoCo tạo báo cáo HTML/XML cho từng module trong `target/site/jacoco/`; C
 - Database/infrastructure: Flyway upgrades trên MySQL backup, RabbitMQ runtime delivery, Compose health, OTEL/Prometheus/Grafana runtime.
 - Client integration: API contract regression và browser flow package → booking → completion → review/notification.
 
-Slot-overlap/repeat-booking Admin review đã có implementation tests; giữ trạng thái `NOT_RUN` cho các test mới tới khi Maven chạy thành công và có report. Payment, Pact và production observability vẫn `NOT_IMPLEMENTED` hoặc `NOT_RUN` đến khi có implementation/evidence tương ứng.
+Slot-overlap/repeat-booking Admin review đã có implementation tests; giữ trạng thái `NOT_RUN` cho các test mới tới khi Maven chạy thành công và có report. Payment và production observability vẫn `NOT_IMPLEMENTED` hoặc `NOT_RUN` đến khi có implementation/evidence tương ứng.

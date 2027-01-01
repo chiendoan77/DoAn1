@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Booking } from "@/shared/model/booking-types";
-import { matchesAdminSearch } from "@/shared/lib/admin-search";
+import { matchesAdminSearch } from "@/shared/utils/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   type ReviewContext,

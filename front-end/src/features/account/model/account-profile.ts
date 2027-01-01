@@ -1,5 +1,5 @@
 import type { CustomerProfile } from "@/shared/model/profile-types";
-import { apiRequest, uploadProfileImage } from "@/lib/api";
+import { apiRequest, uploadProfileImage } from "@/lib/client/api";
 
 export function uploadAvatar(imageFile: File) {
   return uploadProfileImage("customer/profile/avatar", imageFile);

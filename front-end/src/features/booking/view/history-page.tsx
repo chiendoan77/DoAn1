@@ -4,11 +4,11 @@ import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Select } from "@/shared/ui/select";
-import { formatBookingTime } from "@/shared/lib/booking-time";
+import { formatBookingTime } from "@/shared/utils/booking-time";
 import styles from "./history-page.module.css";
 import Link from "next/link";
 import type { Booking } from "@/shared/model/booking-types";
-import { SiteHeader } from "@/shared/components/site-header";
+import { SiteHeader } from "@/shared/layout/site-header";
 import { ConfirmDialog } from "@/shared/ui/confirm-dialog";
 import { useHistoryViewModel } from "../view-model/use-history";
 

@@ -11,7 +11,7 @@ import { useSession } from "@/shared/state/session";
 import { useServiceProviders } from "./use-service-providers";
 import { getCustomerProfile } from "@/shared/model/profiles";
 import { listProviderPackages, createBooking } from "../model/service-catalog";
-import { vietnamInputValue } from "@/shared/lib/booking-time";
+import { vietnamInputValue } from "@/shared/utils/booking-time";
 
 function minimumDateTime() {
   return vietnamInputValue(new Date(Date.now() + 60 * 60 * 1000));

@@ -14,6 +14,8 @@ Tài liệu ghi nhận yêu cầu đã xác nhận, quyết định kiến trúc
 - [Security Policy](../SECURITY.md): cách báo cáo lỗ hổng và nhánh/phiên bản được hỗ trợ.
 - [DEVELOPMENT_GUIDE.md](./DEVELOPMENT_GUIDE.md): quy trình phát triển.
 - [TESTING_STRATEGY.md](./TESTING_STRATEGY.md): chiến lược kiểm thử.
+- [Đối chiếu 53 ca còn lại ngày 30/12/2026](./VERIFICATION_53_2026-12-30.html) gồm 45 ca theo tiêu chí ban đầu, 5 ca theo tiêu chí cập nhật và 3 ca Pact, R2 vừa hoàn tất. Sổ đạt 213/213. Xem [quy trình Pact](./TESTING_STRATEGY.md#pact-giữa-booking-và-catalog) và [phạm vi kiểm thử R2](./BACKUP_HANDOVER.md).
+- Kiểm tra lại ngày 30/12/2026 gồm [quyền tệp, Full Restore và Compare](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026) cùng [định dạng điện thoại nhà cung cấp](./WEB_VERIFICATION_2026-12-29.html#phone-retest).
 - [Kiểm chứng web ngày 29/12/2026](./WEB_VERIFICATION_2026-12-29.html) gồm 22 ca web và 4 ca Gateway đều đạt sau sửa, kèm [36 lần thử riêng WEB-06](./WEB_VERIFICATION_2026-12-29.html#diagnosis), ảnh, phản hồi HTTP và kết quả các lượt trước. Mở tệp HTML bằng trình duyệt để xem ngoại tuyến.
 - [TEST_CASES.csv](./TEST_CASES.csv): danh sách testcase và trạng thái thực thi gần nhất; mỗi trạng thái có đường dẫn bằng chứng.
 - [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md): hướng triển khai dự kiến.

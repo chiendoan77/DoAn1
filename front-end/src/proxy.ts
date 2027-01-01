@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clientForwardedHeaders } from "@/lib/client-ip";
-import { rotateRefreshToken } from "@/lib/refresh-coordinator";
+import { clientForwardedHeaders } from "@/lib/server/client-ip";
+import { rotateRefreshToken } from "@/lib/server/refresh-coordinator";
 import {
   requiredRoleForPath,
   type SessionRole,
   verifyAccessToken,
-} from "@/lib/auth/verified-session";
-import { homeForRole } from "@/shared/lib/dashboard-links";
+} from "@/lib/server/verified-session";
+import { homeForRole } from "@/shared/utils/dashboard-links";
 
 const accessCookie = "nhatot_session";
 const refreshCookie = "nhatot_refresh";
@@ -41,7 +41,14 @@ export async function proxy(request: NextRequest) {
   }
 
   function routeSession(role: SessionRole) {
-    if (requiredRole === "AUTHENTICATED" || role === requiredRole)
+    const isDashboardRoot =
+      pathname === "/admin" ||
+      pathname === "/provider-dashboard" ||
+      pathname === "/provider";
+    if (
+      requiredRole === "AUTHENTICATED" ||
+      (role === requiredRole && !isDashboardRoot)
+    )
       return NextResponse.next();
     const home = homeForRole(role);
     if (isHome && home === "/") return NextResponse.next();

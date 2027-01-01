@@ -23,9 +23,10 @@
         <module>api-gateway</module>
         <module>identity-service</module>
         <module>profile-service</module>
+        <!-- The opt-in Pact run produces Booking's contracts before Catalog verifies them. -->
+        <module>booking-service</module>
         <module>catalog-service</module>
         <module>review-service</module>
-        <module>booking-service</module>
         <module>notification-service</module>
         <module>backup-service</module>
     </modules>
@@ -35,7 +36,32 @@
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <jacoco.skip>false</jacoco.skip>
         <springdoc.version>2.8.9</springdoc.version>
+        <pact.version>4.6.21</pact.version>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>pact</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>build-helper-maven-plugin</artifactId>
+                        <version>3.6.1</version>
+                        <executions>
+                            <execution>
+                                <id>pact-tests</id>
+                                <goals><goal>add-test-source</goal></goals>
+                                <configuration>
+                                    <sources><source>src/pact/java</source></sources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
     <dependencyManagement>
         <dependencies>

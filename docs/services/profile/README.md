@@ -12,7 +12,7 @@ Profile sở hữu hồ sơ customer/provider, duyệt và suspension provider, 
 | `POST /api/provider/applications`, `GET/PUT /api/provider/profile` | PROVIDER | Tạo/cập nhật hồ sơ; thay đổi hồ sơ cần duyệt lại. |
 | `POST /api/provider/profile/categories`, `DELETE /api/provider/profile/categories/{categoryId}` | PROVIDER | Gửi danh mục bổ sung hoặc rút yêu cầu đang chờ. |
 | `POST /api/provider/profile/image`, `POST /api/admin/providers/{identityAccountId}/image` | PROVIDER, ADMIN tương ứng | Tải ảnh hồ sơ của mình hoặc ảnh cho tài khoản đang được Admin tạo hồ sơ. |
-| `GET/PUT /api/customer/profile`, `POST /api/customer/profile/avatar` | CUSTOMER | Profile customer và ảnh đại diện. |
+| `GET/PUT /api/customer/profile`, `POST /api/customer/profile/avatar` | CUSTOMER | Hồ sơ và ảnh đại diện của khách hàng. Khi cập nhật, `avatarUrl` có thể trống. Nếu có giá trị, URL phải hợp lệ, dùng HTTPS và có tên máy chủ. Giá trị sai trả 400. |
 | `/api/admin/providers/**` | ADMIN | Duyệt/suspend provider, xử lý category requests, tạo hồ sơ hộ và `POST /api/admin/providers/reconciliation` để đối soát sau deploy. |
 | `/internal/providers/**`, `/internal/profiles/providers/**` | Service API key | Eligibility cho Booking/Catalog; không qua Gateway. |
 

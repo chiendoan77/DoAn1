@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import type { AdminAccount } from "@/features/admin/model/admin-types";
 import type { ServiceCategory } from "@/shared/model/catalog-types";
-import { profileImageValidationError } from "@/lib/api";
+import { profileImageValidationError } from "@/lib/client/api";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import {
   errorMessage,

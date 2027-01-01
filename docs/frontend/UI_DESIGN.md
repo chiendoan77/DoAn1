@@ -15,14 +15,16 @@ Public, customer, provider và admin là các khu vực điều hướng theo va
 
 ## Authentication
 
-- `/register` và `/login` dùng layout hai cột trên desktop, panel xanh sát mép phải; form căn giữa cột trái với chiều rộng tối đa 480px.
-- Register xếp hai cột cho cặp Họ tên/Tên đăng nhập và Email/Số điện thoại; role card cao 68px, trạng thái chọn có viền xanh 2px và dấu tick.
-- Input cao 48px; icon nằm trong wrapper căn giữa, padding trái thống nhất; mật khẩu có nút hiện/ẩn và autofill không đổi nền.
-- Auth layout có header tối giản, tiêu đề panel, benefit cards và trust strip. Kích thước desktop tham chiếu: 1366×768, 1440×900 và 1920×1080.
+- `/register` và `/login` dùng hai cột trên desktop. Bảng minh họa nằm bên trái, dùng màu `brand-50`. Biểu mẫu bên phải rộng tối đa 480 px, có nút hiện mật khẩu. Trang đăng ký cho phép chọn vai trò khách hàng hoặc nhà cung cấp.
+- Phiên còn hiệu lực mở `/` theo vai trò. Admin đến `/admin/providers`, nhà cung cấp đến `/provider-dashboard/packages`, khách hàng ở trang chủ. Đường dẫn gốc `/admin` và `/provider-dashboard` cũng chuyển theo quyền sau xác minh. Next.js chuyển `/provider` sang `/provider-dashboard` trước khi kiểm tra phiên.
+- Menu tài khoản nhà cung cấp có liên kết quản lý gói và hồ sơ. Theo [DEC-009](../DECISIONS.md#dec-009--provider-sửa-hồ-sơ-phải-được-duyệt-lại), sửa hồ sơ cần gửi duyệt lại.
 
 ## Public browse và đặt lịch
 
-- Header giữ tìm kiếm và điều hướng category; landing page không lặp category/provider featured section hoặc đặt thêm ô tìm kiếm dưới hero. Email hỗ trợ mở bằng liên kết `support@nhatot.vn`.
+- Trang chủ hiển thị thẻ danh mục, đầu trang có liên kết dịch vụ. Tìm kiếm nhà cung cấp nằm ở trang danh mục. Email hỗ trợ dùng `support@nhatot.vn`.
+- Thẻ nhà cung cấp được chọn dùng `aria-pressed=true` và viền `brand-600`. Khi chưa có gói được duyệt, biểu mẫu hiển thị thông báo và khóa nút Tiếp tục.
+- Tên khách lấy từ phiên đăng nhập, địa chỉ điền từ hồ sơ nếu có. Người dùng cần chọn gói, giờ hẹn và nhập mô tả công việc.
+
 - Trang dịch vụ cho phép mở dialog đặt lịch, không mở rộng card. Dialog hiển thị provider/package, ngày giờ, địa chỉ và mô tả công việc; khách chưa đăng nhập được hướng dẫn đăng nhập/đăng ký trước khi đặt.
 - Dialog đặt lịch dùng `SafeImage`, tóm tắt provider/package, `datetime-local` theo locale Việt, helper cho trường thiếu và khóa cuộn nền. Có thể đóng bằng nút, Escape hoặc click nền.
 - Luồng gửi booking hiện có phải giữ nguyên; chi tiết eligibility và trạng thái xem [API reference](../API_DOCUMENTATION.md) cùng service docs.

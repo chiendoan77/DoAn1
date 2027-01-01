@@ -6,12 +6,12 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["src/{features/*,shared}/{view,view-model}/**/*.{ts,tsx}", "src/shared/components/**/*.tsx"],
+    files: ["src/{features/*,shared}/{view,view-model}/**/*.{ts,tsx}", "src/shared/{components,layout,ui}/**/*.tsx"],
     ignores: ["**/*.test.*"],
     rules: {
       "no-restricted-imports": ["error", {
         paths: [{
-          name: "@/lib/api",
+          name: "@/lib/client/api",
           importNames: ["apiRequest", "uploadProfileImage"],
           message: "Gọi API trong Model của tính năng hoặc shared/model.",
         }],

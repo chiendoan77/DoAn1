@@ -1,5 +1,0 @@
-@reference "../globals.css";
-
-.supportingText {
-  @apply p-8 text-center text-sm text-muted;
-}

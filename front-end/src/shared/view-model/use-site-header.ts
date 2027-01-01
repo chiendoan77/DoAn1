@@ -1,16 +1,23 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSession } from "@/shared/state/session";
-import { useCategories } from "@/shared/view-model/use-categories";
+import {
+  type CategoriesState,
+  useCategories,
+} from "@/shared/view-model/use-categories";
 
-export function useSiteHeaderViewModel() {
+export function useSiteHeaderViewModel(pageCatalog?: CategoriesState) {
   const router = useRouter();
-  const { account, customerProfile, providerProfile, signOut } = useSession();
+  const { account, customerProfile, providerProfile, signOut, loading } =
+    useSession();
+  const headerCatalog = useCategories(
+    !pageCatalog && !loading && account?.role !== "ADMIN",
+  );
   const {
     categories,
     loading: categoriesLoading,
     error: categoriesError,
-  } = useCategories();
+  } = pageCatalog ?? headerCatalog;
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);

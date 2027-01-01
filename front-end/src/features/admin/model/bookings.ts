@@ -1,5 +1,5 @@
 import type { Booking } from "@/shared/model/booking-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 
 export type ReviewContext = {
   pendingBooking: Booking;

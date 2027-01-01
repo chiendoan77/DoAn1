@@ -15,6 +15,18 @@ class BackupStateStoreTests {
   @TempDir Path directory;
 
   @Test
+  void keepsRecoveryUnavailableCodeWithoutExposingDiagnosticDetails() throws Exception {
+    var store = new BackupStateStore(new ObjectMapper(), properties(), Clock.systemUTC());
+    store.initialize();
+    var failure = new IllegalStateException("RECOVERY_NOT_AVAILABLE private details");
+    store.updateStatus(Map.of("lastRestoreError", BackupService.message(failure)));
+
+    assertEquals("RECOVERY_NOT_AVAILABLE", store.operationalStatus().get("lastRestoreError"));
+    store.updateStatus(Map.of("lastRestoreError", "unexpected private details"));
+    assertEquals("BACKUP_FAILED", store.operationalStatus().get("lastRestoreError"));
+  }
+
+  @Test
   void readsAndUpdatesExistingWorkerStatusWithoutDroppingFields() throws Exception {
     ObjectMapper mapper = new ObjectMapper();
     Path statusFile = directory.resolve("status.json");

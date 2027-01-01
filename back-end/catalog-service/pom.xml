@@ -94,6 +94,19 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+    <profiles>
+        <profile>
+            <id>pact</id>
+            <dependencies>
+                <dependency>
+                    <groupId>au.com.dius.pact.provider</groupId>
+                    <artifactId>junit5</artifactId>
+                    <version>${pact.version}</version>
+                    <scope>test</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
     <build>
         <plugins>
             <plugin>

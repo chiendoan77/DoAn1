@@ -7,7 +7,7 @@ export type ServiceCategory = {
   active?: boolean;
 };
 
-export type PackageStatus =
+type PackageStatus =
   "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "INACTIVE";
 
 export type ServicePackage = {

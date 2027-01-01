@@ -6,7 +6,11 @@ import { describe, it, expect, vi, beforeAll } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity } from "react";
+import { Button } from "./button";
 import { Dialog } from "./dialog";
+import { PageHeader } from "./page-header";
+import { EmptyState } from "./skeleton";
+import { Tabs } from "./tabs";
 
 // ── Mock native dialog methods (jsdom không implement showModal/close) ──────
 beforeAll(() => {
@@ -66,6 +70,7 @@ describe("Thành phần giao diện dùng chung", () => {
         />
         <EmptyState
           title="Chưa có lịch hẹn."
+          description="Chọn dịch vụ để đặt lịch."
           action={<Button>Đặt lịch</Button>}
         />
       </>,
@@ -74,34 +79,16 @@ describe("Thành phần giao diện dùng chung", () => {
       screen.getByRole("heading", { level: 1, name: "Lịch hẹn" }),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("heading", { level: 2, name: "Chưa có lịch hẹn." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Chọn dịch vụ để đặt lịch.")).toBeInTheDocument();
+    expect(
       screen.getByRole("button", { name: "Đặt lịch" }),
     ).toBeInTheDocument();
-  });
-
-  it("ResponsiveTable có caption được thay bằng aria-label và th có scope", () => {
-    render(
-      <ResponsiveTable label="Danh sách gói" headers={[{ label: "Tên gói" }]}>
-        <tr>
-          <td>Gói cơ bản</td>
-        </tr>
-      </ResponsiveTable>,
-    );
-    expect(
-      screen.getByRole("table", { name: "Danh sách gói" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("columnheader", { name: "Tên gói" }),
-    ).toHaveAttribute("scope", "col");
   });
 });
 
 // ─── Button ──────────────────────────────────────────────────────────────────
-import { Button } from "./button";
-import { Tabs } from "./tabs";
-import { EmptyState } from "./empty-state";
-import { PageHeader } from "./page-header";
-import { ResponsiveTable } from "./responsive-table";
-
 describe("Button", () => {
   it("hiển thị label và gọi onClick", async () => {
     const handler = vi.fn();

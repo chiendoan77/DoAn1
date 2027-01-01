@@ -1,6 +1,50 @@
-# Bàn giao hệ thống backup ngày 28/12/2026
+# Bàn giao hệ thống backup
 
-**Chưa đủ điều kiện vận hành thật.** Bộ DR trên dữ liệu mẫu đạt, nhưng kiểm thử thủ công phát hiện hai lỗi. Worker không đọc được tệp cũ chỉ root có quyền đọc. Compare vẫn hiển thị kết quả cũ sau khi thay dữ liệu đích. Kết quả áp dụng cho bản làm việc trên nền `2efe126` tại thời điểm thử, gồm các thay đổi chưa commit. Không dùng riêng mã commit này để nhận diện bản đã thử.
+**BKP-002 và BKP-037 đã đạt khi kiểm tra lại ngày 30/12/2026 trên môi trường cách ly.** Các mục ngày 28/12 giữ kết quả ban đầu trên bản làm việc dựa trên `2efe126`. Đã xác minh đường sao lưu và khôi phục bằng dữ liệu mẫu trên R2 thật. Vẫn cần tách quyền và xác nhận mục tiêu vận hành trước khi triển khai.
+
+## Kết quả R2 thật ngày 30/12/2026
+
+[BKP-003](./VERIFICATION_53_2026-12-30.html#BKP-003) và [BKP-005](./VERIFICATION_53_2026-12-30.html#BKP-005) đạt. Dự án Compose `qa3-a1a177539ad74a9f` dùng Gateway, worker Java, hai MySQL 8.0.46 có UUID khác nhau và volume mới. Dữ liệu mẫu là bảng `qa_pitr` trong sáu schema Identity, Profile, Catalog, Booking, Notification và Review. Không gắn volume của hai máy chủ gốc.
+
+| Bước | Kết quả quan sát |
+|---|---|
+| Cô lập R2 | SDK gửi yêu cầu thật đến Cloudflare. Bộ thử giới hạn khóa và danh sách object trong `qa-integration/qa3-a1a177539ad74a9f/`, tách khỏi lịch sử nguồn hiện có. Bộ lọc này chỉ áp dụng cho bài thử. |
+| Lịch sao lưu | Worker tự tạo `doan1-full-20261230T150343Z` (1086 byte nén). Đã đối chiếu API, trạng thái trên đĩa và audit. Health UP, `lastFullBackupError` và `lastBinlogArchiveError` trống. |
+| Chuỗi binlog | Bốn tệp `doan1-bin.000001` đến `doan1-bin.000004` có SHA-256 khớp. Không thiếu khoảng nào. Lệnh chuyển binlog chỉ chạy trên nguồn mẫu. |
+| Khôi phục | Gateway nhận POST xác nhận đích recovery, trả 202. Trạng thái cuối SUCCEEDED. Mốc `2026-12-30T15:06:34Z`, giao dịch cuối đã phát lại `2026-12-30T15:06:31.451279Z` trong `doan1-bin.000004`. |
+| Đối chiếu | Mỗi schema có dòng `base` ở bản Full, thêm `keep` trước mốc rồi `exclude` sau mốc. Recovery có đúng hai dòng đầu trong cả sáu bảng. Nguồn giữ cả ba dòng mỗi bảng, tổng 18. |
+| Dọn môi trường | Hai lần liệt kê sau dọn trả 0 object thử. Đã gỡ bốn container và ba volume của bài thử. ID, điểm gắn, trạng thái dừng và thời điểm dừng của hai MySQL ban đầu không đổi. |
+
+Lần chạy đầu, lớp giới hạn đường dẫn của bộ thử thiếu thư mục `verification/` và cấu hình đọc thay thế bộ lọc. Đã sửa bộ thử để giữ cả quyền chỉ đọc của ứng dụng lẫn giới hạn tiền tố. Gateway dùng bản JAR cố định để tránh gián đoạn khi Maven dựng lại. Đích thử đặt nhầm `server_id=12` nên worker từ chối trước khi nhập. Sau khi sửa cấu hình thử về 2 và đối chiếu lại UUID, PITR thành công. Không thay đổi điều kiện bảo vệ đích.
+
+Mã lỗi của lần từ chối trước đây bị rút gọn thành `BACKUP_FAILED`. Kiểm thử `BackupStateStoreTests` xác nhận bản sửa giữ `RECOVERY_NOT_AVAILABLE` và tiếp tục ẩn nội dung chi tiết. Khi gặp mã này, kiểm tra khóa `doan1_recovery`, `server_id=2` và `read_only=0` trên đúng máy đích trước khi thao tác.
+
+**Giới hạn** · Dùng Cloudflare R2 thật với dữ liệu mẫu trong tiền tố thử riêng. Khóa đọc khôi phục vẫn trùng khóa ghi. Chưa chứng minh phân quyền chỉ đọc độc lập tại Cloudflare. Chưa thử khôi phục dữ liệu người dùng hoặc chuyển ứng dụng sang máy đích. Biên bản cục bộ nằm trong `target/qa3-a1a177539ad74a9f/` gồm `bkp003.json`, `plan.json`, `bkp005.json`, `after.txt` và `closed.json`.
+
+## Kiểm tra bổ sung Full và PITR ngày 30/12/2026
+
+Lệnh `pwsh -NoProfile -File scripts/test-r2-recovery.ps1 -Fixture -CoreOnly -Operator qa53` đạt DR-01 và DR-02 trên MySQL tạm. Biên bản cục bộ nằm tại `target/recovery-drills/doan1-dr-d-47431ff674d4/report.json`. Kho HTTPS mô phỏng chỉ phục vụ kiểm tra CLI. [BKP-003 và BKP-005](./VERIFICATION_53_2026-12-30.html#BKP-003) được xác nhận bằng lượt R2 riêng ở trên.
+
+## Kiểm tra lại ngày 30/12/2026
+
+Lượt `doan1-check-bc57462850f6` dùng JAR từ Maven verify, entrypoint đã sửa, hai MySQL 8.0.46 mới trong mạng Docker nội bộ và kho S3 mô phỏng qua HTTPS. Không dùng volume, tài khoản hoặc dữ liệu MySQL của ứng dụng. Đã dừng các container và dọn mạng thử.
+
+| Ca | Thiết lập và bằng chứng | Kết quả |
+|---|---|---|
+| BKP-002 | `status.json` và `audit.jsonl` thuộc `root:root`, quyền `0600`. Trước sửa, tiến trình `mysql` không đọc được trạng thái. Sau sửa, hai tệp thuộc `mysql:mysql`, quyền `0600`. Dấu `legacyMarker=v1` và dòng audit đầu tiên còn nguyên. Worker ghi nối tiếp audit, giữ `work/previous.txt` với nội dung và quyền cũ, sao lưu Full và lưu binlog theo lịch. | **PASS**. `missingBinlogs` trống. |
+| BKP-037 | SQL và API Compare đều ghi nhận `doan1_catalog.package_history` có 1 dòng ở primary và 52 ở recovery. Sau Full Restore, worker xác minh nội dung 13 bảng trong 6 schema. SQL và API đều trả 1 và 1. | **PASS**. Chromium dùng lại hai phản hồi Compare, xác nhận giao diện xóa bảng cũ trước khi bấm So sánh và hiển thị 1 và 1 sau khi bấm. |
+
+Bằng chứng cục bộ trong `target/recovery-drills/doan1-check-bc57462850f6/` gồm `report.json`, `compare-before.json`, `compare-after.json` và `ui.json`. Trình duyệt chạy riêng với phiên Admin và trạng thái tác vụ mô phỏng. Vitest còn kiểm tra PITR thất bại và khi phát hiện Full hoặc PITR từ phiên khác. Lượt này không chạy PITR thật. Giữ nguyên kết quả BKP-003 và BKP-005 cho đến khi thử trên Cloudflare R2.
+
+### Chạy lại kiểm thử quyền tệp
+
+Từ thư mục gốc, dùng PowerShell và image `doan1-backup-service:latest` có sẵn. Lệnh chạy [kịch bản kiểm tra](../scripts/test-backup-state.sh) trên hệ thống tệp tạm. Tiến trình thử thay Java để kiểm tra quyền sau khi hạ quyền, hai lần khởi động, khóa điều tra, chế độ recovery và việc từ chối liên kết tượng trưng hoặc liên kết cứng.
+
+```powershell
+$entry = (Resolve-Path -LiteralPath back-end/backup-service/docker-entrypoint.sh).Path
+$probe = (Resolve-Path -LiteralPath scripts/test-backup-state.sh).Path
+docker run --rm --network none --tmpfs /var/lib/backup-worker --tmpfs /var/lib/mysql --mount "type=bind,source=$entry,target=/test-entrypoint.sh,readonly" --mount "type=bind,source=$probe,target=/probe.sh,readonly" --entrypoint bash doan1-backup-service:latest /probe.sh
+```
 
 ## Việc cần xử lý trước khi vận hành
 
@@ -11,7 +55,7 @@
 | Vận hành và chủ dịch vụ | Duyệt mức mất dữ liệu chấp nhận được (RPO), thời gian mở lại dịch vụ (RTO), lịch Full, chuyển log, thời hạn giữ và người nhận cảnh báo ngoài máy chính. | Quyết định đã ghi nhận, phép đo với dung lượng đại diện, xác nhận nhận và kết thúc cảnh báo qua kênh đã duyệt. |
 | Điều phối sự cố | Trước mỗi lần chuyển máy, áp dụng [quy trình theo sự cố](./BACKUP_RECOVERY.md#chọn-quy-trình-theo-sự-cố). | Bằng chứng chặn ghi, phần dữ liệu cần bù hoặc mất được duyệt, kết quả thử quay lại, kiểm tra hàng đợi và xác nhận chỉ có một nguồn ghi. |
 
-Đợt thử này không sử dụng R2 thật, MySQL chính của ứng dụng hay người nhận cảnh báo bên ngoài. Chưa đo RPO hoặc RTO thực tế. Không đổi cấu hình triển khai hoặc chuyển ứng dụng. Trong [sổ kiểm thử](./TEST_CASES.csv), BKP-002 thất bại. BKP-003 vẫn `UNVERIFIED` và BKP-005 vẫn `NOT_RUN` vì hai ca này yêu cầu Cloudflare R2 thật.
+Hai lượt chạy mô phỏng trước đây chưa đo RPO hoặc RTO thực tế. Lượt R2 thật ngày 30/12 xác nhận BKP-003 và BKP-005 riêng với dữ liệu mẫu.
 
 ## Kiểm thử thủ công ngày 28/12/2026
 
@@ -50,9 +94,9 @@ Lượt thủ công có 11 ca đạt và 2 ca thất bại trong 13 ca đã ch�
 | Lệnh | Kết quả |
 |---|---|
 | `mvn.cmd -o -f back-end/pom.xml -pl backup-service,api-gateway,identity-service,catalog-service -am test --no-transfer-progress` | 253/253, không bỏ qua. Backup 150, Gateway 21, Identity 31, Catalog 21 và Common 30. |
-| `npm.cmd --prefix front-end test -- src/features/admin/view/admin-backups.test.tsx --reporter=dot` | 25/25. |
+| `npm.cmd --prefix front-end test -- src/features/admin/view/backups/backups-page.test.tsx --reporter=dot` | 25/25. |
 
-Hai bộ test đều chạy thành công trong khi BKP-002 và BKP-037 vẫn tái hiện được. Khi sửa lỗi, cần thử lại với tệp chỉ root đọc được và với hai phiên bản recovery có số dòng khác nhau.
+Ngày 28/12, cả hai bộ test đều đạt dù BKP-002 và BKP-037 vẫn tái hiện được. [Lượt ngày 30/12](#kiểm-tra-lại-ngày-30122026) đã bổ sung đúng các trường hợp này.
 
 ## Biên bản kiểm thử tự động giai đoạn 9
 

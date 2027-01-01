@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Bell, CalendarCheck, Package } from "lucide-react";
-import { SiteHeader } from "@/shared/components/site-header";
+import { SiteHeader } from "@/shared/layout/site-header";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { useNotificationsViewModel } from "../view-model/use-notifications";
 

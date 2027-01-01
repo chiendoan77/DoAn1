@@ -2,7 +2,7 @@ import {
   apiRequest,
   profileImageValidationError,
   uploadProfileImage,
-} from "@/lib/api";
+} from "@/lib/client/api";
 import type { ProfileImageUploadResponse } from "@/shared/model/profile-types";
 
 export type ProviderForm = {

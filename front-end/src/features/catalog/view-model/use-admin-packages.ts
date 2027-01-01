@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import type { PackageApproval } from "@/features/catalog/model/package-approval";
 import type { ServicePackage } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";
-import { matchesAdminSearch } from "@/shared/lib/admin-search";
+import { matchesAdminSearch } from "@/shared/utils/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   listPackages,

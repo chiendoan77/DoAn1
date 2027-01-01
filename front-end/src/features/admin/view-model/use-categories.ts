@@ -5,7 +5,7 @@ import {
   requestFieldErrors,
   requestStatus,
 } from "../model/admin-request";
-import { matchesAdminSearch } from "@/shared/lib/admin-search";
+import { matchesAdminSearch } from "@/shared/utils/admin-search";
 import { getCurrentAccount } from "@/shared/model/session";
 import {
   type AdminCategory,

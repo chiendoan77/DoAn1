@@ -1,10 +1,10 @@
 "use client";
 
-import { EmailVerificationStep } from "@/features/auth/view/email-verification-step";
+import { EmailVerificationStep } from "@/features/auth/view/registration/email-verification-step";
 import { AuthFormSubmit } from "@/features/auth/view/auth-form-submit";
 import { AuthFormLinks } from "@/features/auth/view/auth-form-links";
 import { LoginIdentifierField } from "@/features/auth/view/login-identifier-field";
-import { RegistrationFields } from "@/features/auth/view/registration-fields";
+import { RegistrationFields } from "@/features/auth/view/registration/registration-fields";
 import { AuthLayout } from "@/shared/layout/auth-layout";
 import {
   useAuthFormViewModel,
