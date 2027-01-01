@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 import { findProviders } from "./service-providers";
 
-vi.mock("@/lib/api", () => ({ apiRequest: vi.fn() }));
+vi.mock("@/lib/client/api", () => ({ apiRequest: vi.fn() }));
 
 const filters = {
   service: "cleaning",

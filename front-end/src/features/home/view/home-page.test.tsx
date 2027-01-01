@@ -14,7 +14,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-vi.mock("@/shared/components/site-header", () => ({
+vi.mock("@/shared/layout/site-header", () => ({
   SiteHeader: () => <header />,
 }));
 vi.mock("@/shared/layout/footer", () => ({ Footer: () => <footer /> }));

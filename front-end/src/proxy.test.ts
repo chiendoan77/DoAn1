@@ -5,7 +5,7 @@ import { proxy } from "@/proxy";
 import {
   requiredRoleForPath,
   verifyAccessToken,
-} from "@/lib/auth/verified-session";
+} from "@/lib/server/verified-session";
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -53,6 +53,24 @@ describe("server route access guard", () => {
     const response = await proxy(request);
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`http://localhost${path}`);
+  });
+
+  it.each([
+    ["ADMIN", "/admin", "/admin/providers"],
+    ["PROVIDER", "/provider-dashboard", "/provider-dashboard/packages"],
+    ["PROVIDER", "/provider", "/provider-dashboard/packages"],
+  ])("redirects %s from %s and serves its landing page", async (role, root, page) => {
+    vi.stubEnv("JWT_PUBLIC_KEY_BASE64", publicKeyBase64);
+    const request = new NextRequest(`http://localhost${root}`);
+    const landing = new NextRequest(`http://localhost${page}`);
+    const accessToken = token(role);
+    request.cookies.set("nhatot_session", accessToken);
+    landing.cookies.set("nhatot_session", accessToken);
+
+    const response = await proxy(request);
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(landing.url);
+    expect((await proxy(landing)).headers.get("x-middleware-next")).toBe("1");
   });
 
   it("keeps the homepage public for customers, guests and expired sessions", async () => {

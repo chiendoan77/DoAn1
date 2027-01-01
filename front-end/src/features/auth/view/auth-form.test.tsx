@@ -25,8 +25,8 @@ vi.mock("next/link", () => ({
 }));
 
 const mockApiRequest = vi.fn();
-vi.mock("@/lib/api", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api")>();
+vi.mock("@/lib/client/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/client/api")>();
   return {
     ...actual,
     apiRequest: (...args: unknown[]) => mockApiRequest(...args),
@@ -35,20 +35,21 @@ vi.mock("@/lib/api", async (importOriginal) => {
   };
 });
 
-vi.mock("@/shared/view-model/use-categories", () => ({
-  useCategories: () => ({
-    categories: [
-      {
-        id: "home-care",
-        name: "Chăm sóc nhà cửa",
-        description: "",
-        icon: "sparkles",
-      },
-    ],
-    loading: false,
-    error: "",
-  }),
+const getCategories = vi.fn();
+vi.mock("@/shared/model/categories", () => ({
+  getCategories: () => getCategories(),
 }));
+
+beforeEach(() => {
+  getCategories.mockReset().mockResolvedValue([
+    {
+      id: "home-care",
+      name: "Chăm sóc nhà cửa",
+      description: "",
+      icon: "sparkles",
+    },
+  ]);
+});
 
 const mockRefresh = vi.fn();
 vi.mock("@/shared/state/session", () => ({
@@ -79,6 +80,7 @@ describe("AuthForm — mode login", () => {
     expect(
       screen.getByRole("button", { name: /đăng nhập/i }),
     ).toBeInTheDocument();
+    expect(getCategories).not.toHaveBeenCalled();
   });
 
   it("hiển thị input password với type=password mặc định", () => {
@@ -220,6 +222,7 @@ describe("AuthForm — mode register", () => {
     render(<AuthForm mode="register" />);
     expect(screen.getByText("Khách hàng")).toBeInTheDocument();
     expect(screen.getByText("Nhà cung cấp")).toBeInTheDocument();
+    expect(getCategories).not.toHaveBeenCalled();
   });
 
   it("CUSTOMER không hiển thị trường Địa chỉ/khu vực của provider", () => {
@@ -227,8 +230,17 @@ describe("AuthForm — mode register", () => {
     expect(document.getElementById("providerAddress")).toBeNull();
   });
 
-  it("PROVIDER hiển thị trường địa chỉ provider", () => {
+  it("chỉ tải danh mục khi chuyển sang đăng ký nhà cung cấp", async () => {
+    render(<AuthForm mode="register" />);
+    expect(getCategories).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText("Nhà cung cấp"));
+    expect(await screen.findByRole("checkbox")).toBeInTheDocument();
+    expect(getCategories).toHaveBeenCalledTimes(1);
+  });
+
+  it("PROVIDER hiển thị trường địa chỉ provider", async () => {
     render(<AuthForm mode="register" defaultRole="PROVIDER" />);
+    await screen.findByRole("checkbox");
     expect(document.getElementById("providerAddress")).toBeInTheDocument();
     expect(
       screen.getByRole("img", { name: "Ảnh có sẵn: chưa có ảnh" }),

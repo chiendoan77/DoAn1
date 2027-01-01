@@ -1,6 +1,6 @@
 import type { PageResult } from "@/shared/model/api-types";
 import type { Provider } from "@/shared/model/profile-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 
 export type ProviderFilters = {
   service: string;

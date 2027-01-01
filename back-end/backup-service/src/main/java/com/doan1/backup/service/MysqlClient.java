@@ -32,17 +32,6 @@ public class MysqlClient {
         mysqlCommand(mysql.host(), mysql.port(), mysql.username(), sql),
         mysql.password(),
         null,
-        null,
-        Duration.ofSeconds(30));
-  }
-
-  public String queryRecovery(String sql) {
-    BackupProperties.Recovery recovery = properties.recovery();
-    return run(
-        mysqlCommand(recovery.mysqlHost(), recovery.mysqlPort(), "root", sql),
-        recovery.mysqlRootPassword(),
-        null,
-        null,
         Duration.ofSeconds(30));
   }
 
@@ -151,46 +140,11 @@ public class MysqlClient {
                 "--set-gtid-purged=OFF",
                 "--databases"));
     command.addAll(BackupService.DATABASES);
-    run(command, mysql.password(), null, output, Duration.ofHours(2));
-  }
-
-  public void dumpRecoveryDatabase(String database, Path output) {
-    BackupProperties.Recovery recovery = properties.recovery();
-    run(
-        dumpCommand(recovery.mysqlHost(), recovery.mysqlPort(), "root", database),
-        recovery.mysqlRootPassword(),
-        null,
-        output,
-        Duration.ofHours(2));
-  }
-
-  private List<String> dumpCommand(String host, int port, String username, String database) {
-    return new ArrayList<>(
-        List.of(
-            "mysqldump",
-            "-h",
-            host,
-            "-P",
-            Integer.toString(port),
-            "-u",
-            username,
-            "--single-transaction",
-            "--routines",
-            "--triggers",
-            "--events",
-            "--no-tablespaces",
-            "--set-gtid-purged=OFF",
-            database));
+    run(command, mysql.password(), output, Duration.ofHours(2));
   }
 
   public void executePrimarySql(String sql) {
-    BackupProperties.Mysql mysql = properties.mysql();
-    run(
-        mysqlCommand(mysql.host(), mysql.port(), mysql.username(), sql),
-        mysql.password(),
-        null,
-        null,
-        Duration.ofSeconds(30));
+    query(sql);
   }
 
   RecoverySession reserveRecovery() throws IOException {
@@ -336,16 +290,12 @@ public class MysqlClient {
     return command;
   }
 
-  private String run(
-      List<String> command, String password, Path input, Path output, Duration timeout) {
+  private String run(List<String> command, String password, Path output, Duration timeout) {
     Process process = null;
     try (var workspace = output == null ? BackupWorkspace.create(stateStore.workDir()) : null) {
       Path destination = output == null ? workspace.directory().resolve("output.tmp") : output;
       Files.createDirectories(destination.getParent());
       ProcessBuilder builder = isolatedCommand(command);
-      if (input != null) {
-        builder.redirectInput(input.toFile());
-      }
       builder.redirectOutput(destination.toFile());
       if (password != null) {
         builder.environment().put("MYSQL_PWD", password);

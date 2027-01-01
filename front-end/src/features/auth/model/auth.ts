@@ -4,7 +4,7 @@ import type {
   OwnProviderProfile,
   ProfileImageUploadResponse,
 } from "@/shared/model/profile-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 import type {
   AuthFormData,
   AuthRole,

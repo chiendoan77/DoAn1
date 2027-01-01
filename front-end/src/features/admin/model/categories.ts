@@ -1,5 +1,5 @@
 import type { ServiceCategory } from "@/shared/model/catalog-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 
 export type AdminCategory = ServiceCategory & {
   icon: string;

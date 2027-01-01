@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ApiRequestError, profileImageValidationError } from "@/lib/api";
+import { ApiRequestError, profileImageValidationError } from "@/lib/client/api";
 import type { OwnProviderProfile } from "@/shared/model/profile-types";
 import type { ServiceCategory } from "@/shared/model/catalog-types";
 import { useToast } from "@/shared/ui/toast";

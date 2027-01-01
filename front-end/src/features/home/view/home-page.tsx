@@ -8,7 +8,7 @@ import {
   Search,
   ClipboardCheck,
 } from "lucide-react";
-import { SiteHeader } from "@/shared/components/site-header";
+import { SiteHeader } from "@/shared/layout/site-header";
 import { ServiceArt } from "@/shared/components/service-art";
 import { Footer } from "@/shared/layout/footer";
 import { useCategories } from "@/shared/view-model/use-categories";
@@ -34,10 +34,11 @@ const steps = [
 ];
 
 export function HomePage() {
-  const { categories, loading, error } = useCategories();
+  const catalog = useCategories();
+  const { categories, loading, error } = catalog;
   return (
     <main id="main-content" className={styles.home}>
-      <SiteHeader />
+      <SiteHeader catalog={catalog} />
       <section id="content-start" tabIndex={-1} className={styles.hero}>
         <Image
           src="/art/hero.webp"
@@ -124,7 +125,7 @@ export function HomePage() {
           ))}
         </ol>
       </section>
-      <Footer />
+      <Footer catalog={catalog} />
     </main>
   );
 }

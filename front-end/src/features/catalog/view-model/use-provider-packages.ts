@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/client/api";
 import type { OwnProviderProfile } from "@/shared/model/profile-types";
 import type {
   ServiceCategory,

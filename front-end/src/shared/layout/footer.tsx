@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import { Brand } from "@/shared/components/brand";
-import { supportEmailComposeUrl } from "@/shared/lib/support-links";
-import { useCategories } from "@/shared/view-model/use-categories";
+import { supportEmailComposeUrl } from "@/shared/utils/support-links";
+import type { CategoriesState } from "@/shared/view-model/use-categories";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-export function Footer() {
-  const { categories, loading, error } = useCategories();
+export function Footer({ catalog }: { catalog: CategoriesState }) {
+  const { categories, loading, error } = catalog;
   return (
     <footer className="site-footer">
       <Brand />

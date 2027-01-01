@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createPrivateKey, randomUUID, sign } from 'node:crypto'
-import { verifyAccessToken } from '../../front-end/src/lib/auth/verified-session'
+import { verifyAccessToken } from '../../front-end/src/lib/server/verified-session'
 
 type Role = 'CUSTOMER' | 'PROVIDER' | 'ADMIN'
 

@@ -42,7 +42,7 @@ Ghi mã sự cố, giờ phát hiện và giờ nghi ngờ sai dữ liệu kèm 
 - Full Backup được nén gzip, tải lên R2 cùng SHA256 và metadata.
 - `backup-service` không tự ghi dữ liệu hoặc thay cơ sở dữ liệu trên máy chủ MySQL chính.
 
-Phạm vi gồm `doan1_identity`, `doan1_profile`, `doan1_catalog`, `doan1_booking`, `doan1_notification` và `doan1_review`. Danh sách trong [BackupService.DATABASES](../back-end/backup-service/src/main/java/com/doan1/backup/service/BackupService.java) và [giao diện Compare](../front-end/src/features/admin/view/backup-compare.tsx) được khai báo riêng. [RecoveryPlanner.IMPORTANT](../back-end/backup-service/src/main/java/com/doan1/backup/service/RecoveryPlanner.java) chỉ định một bảng trọng yếu mỗi schema. Khi đổi phạm vi, đối chiếu cả ba nơi, script khởi tạo, quyền backup và recovery, lệnh xuất và bộ diễn tập. Dump không bao gồm tài khoản MySQL hệ thống, tệp ảnh R2 hoặc hàng đợi RabbitMQ.
+Phạm vi gồm `doan1_identity`, `doan1_profile`, `doan1_catalog`, `doan1_booking`, `doan1_notification` và `doan1_review`. Danh sách trong [BackupService.DATABASES](../back-end/backup-service/src/main/java/com/doan1/backup/service/BackupService.java) và [giao diện Compare](../front-end/src/features/admin/view/backups/backup-compare.tsx) được khai báo riêng. [RecoveryPlanner.IMPORTANT](../back-end/backup-service/src/main/java/com/doan1/backup/service/RecoveryPlanner.java) chỉ định một bảng trọng yếu mỗi schema. Khi đổi phạm vi, đối chiếu cả ba nơi, script khởi tạo, quyền backup và recovery, lệnh xuất và bộ diễn tập. Dump không bao gồm tài khoản MySQL hệ thống, tệp ảnh R2 hoặc hàng đợi RabbitMQ.
 
 ## Cấu hình R2
 
@@ -430,7 +430,7 @@ Yêu cầu bị từ chối, chưa có job mới. Kiểm tra tác vụ đang ch�
 
 ## So sánh dữ liệu
 
-**Sau mỗi lần diễn tập hoặc PITR, bấm lại So sánh.** Trên phiên bản đã thử, chuyển tab sau khi khôi phục có thể vẫn hiển thị số dòng và chênh lệch của bản recovery trước. Chờ kết quả mới, kiểm tra phạm vi và khi dùng API, đối chiếu `comparedAt` với thời điểm tác vụ khôi phục hoàn tất. Nếu hai mốc mâu thuẫn, kiểm tra lại nguồn và đích trước khi kết luận mất dữ liệu. Xem [ca BKP-037](./BACKUP_HANDOVER.md#kiểm-tra-lại-compare-sau-diễn-tập).
+**Sau mỗi lần diễn tập hoặc PITR, bấm lại So sánh.** Trang Admin xóa kết quả và bảng đã chọn khi nhận tác vụ hoặc phát hiện recovery thay đổi qua lần kiểm tra trạng thái tiếp theo. Tác vụ lỗi cũng có thể đã thay dữ liệu. Chờ tác vụ kết thúc, kiểm tra phạm vi và đối chiếu `comparedAt` với thời điểm hoàn tất trước khi kết luận mất dữ liệu. Xem [BKP-037](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026).
 
 Trong **So sánh dữ liệu**, chọn một trong sáu schema nghiệp vụ. Để trống ô bảng để lấy hợp danh sách bảng ở primary và recovery. Nếu chỉ nhập một số tên, kết quả chỉ áp dụng cho các bảng đó. Khi mất hẳn primary, dùng luồng recovery độc lập. Compare cần kết nối được hai MySQL có UUID khác nhau và quyền đọc trạng thái binlog.
 
@@ -515,7 +515,7 @@ Chỉ bật trên kho thật khi đã xác nhận phạm vi, thời hạn và ch
 
 ### Dữ liệu tạm và bằng chứng
 
-**Kiểm tra volume cũ trước khi nâng cấp.** [Entrypoint](../back-end/backup-service/docker-entrypoint.sh) chỉ đổi chủ sở hữu thư mục trạng thái mặc định và `work/`. Các tệp có sẵn bên trong giữ nguyên quyền. Nếu `status.json` thuộc root và chỉ root đọc được, worker có thể dừng ngay khi khởi động. Xem [kết quả BKP-002](./BACKUP_HANDOVER.md#nâng-cấp-và-sao-lưu-theo-lịch).
+**Kiểm tra volume cũ trước khi nâng cấp.** Khi khởi động worker bằng root, [entrypoint](../back-end/backup-service/docker-entrypoint.sh) đặt thư mục trạng thái mặc định và `work/` về `mysql:mysql` với quyền `0700`. Chỉ các tệp thường có một liên kết trong danh sách `status.json`, `status.tmp`, `audit.jsonl`, `drill-history.jsonl`, `backup-worker.lock` được đặt về `mysql:mysql` với quyền `0600`. Worker từ chối liên kết tượng trưng và tệp có nhiều liên kết cứng trong danh sách. Nội dung `work/` và khóa điều tra giữ nguyên trong bước đổi quyền. Chế độ recovery bỏ qua bước này. Xem [BKP-002](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026).
 
 1. Khi worker đã dừng, giữ bản sao volume và hồ sơ quyền cũ. Kiểm tra đúng volume, UID/GID người dùng `mysql` của image mới, quyền truy cập thư mục và từng tệp. Giữ nguyên khóa điều tra.
 2. Xác minh worker đọc được trạng thái, tạo và thay được tệp trạng thái, ghi nối tiếp audit và lịch sử diễn tập. Nếu cần điều chỉnh quyền, thử trên bản sao và chỉ xử lý từng tệp thường đã xác minh thuộc worker. Không đổi quyền đệ quy hoặc đi theo liên kết tượng trưng.

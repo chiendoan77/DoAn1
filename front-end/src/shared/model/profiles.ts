@@ -1,4 +1,4 @@
-import { apiRequest, uploadProfileImage } from "@/lib/api";
+import { apiRequest, uploadProfileImage } from "@/lib/client/api";
 import type {
   CustomerProfile,
   OwnProviderProfile,

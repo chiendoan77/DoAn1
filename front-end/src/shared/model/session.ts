@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 import type { Account } from "@/shared/model/account-types";
 
 export async function hasSessionCookies() {

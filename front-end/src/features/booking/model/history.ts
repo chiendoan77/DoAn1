@@ -1,5 +1,5 @@
 import type { Booking, Review } from "@/shared/model/booking-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 
 export function listBookings() {
   return apiRequest<Booking[]>("bookings/mine");

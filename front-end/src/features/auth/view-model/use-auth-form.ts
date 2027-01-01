@@ -1,13 +1,13 @@
 import { FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { profileImageValidationError } from "@/lib/api";
+import { profileImageValidationError } from "@/lib/client/api";
 import { createEmptyAuthForm } from "@/features/auth/model/auth-form-types";
 import type {
   AuthFormData,
   AuthRole,
 } from "@/features/auth/model/auth-form-types";
 import { useSession } from "@/shared/state/session";
-import { homeForRole } from "@/shared/lib/dashboard-links";
+import { homeForRole } from "@/shared/utils/dashboard-links";
 import { useCategories } from "@/shared/view-model/use-categories";
 import { useProfileImageFile } from "@/shared/hooks/use-profile-image-file";
 import { uploadProviderImage } from "@/shared/model/profiles";
@@ -36,12 +36,12 @@ export function useAuthFormViewModel({
       ? next
       : "/";
   const { refresh } = useSession();
+  const [role, setRole] = useState<AuthRole>(defaultRole);
   const {
     categories,
     loading: categoriesLoading,
     error: categoriesError,
-  } = useCategories();
-  const [role, setRole] = useState<AuthRole>(defaultRole);
+  } = useCategories(mode === "register" && role === "PROVIDER");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [verificationPending, setVerificationPending] = useState(false);

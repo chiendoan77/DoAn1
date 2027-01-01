@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@import "./fonts.css";
-@import "./interface.css";
+@import "./_styles/fonts.css";
+@import "./_styles/interface.css";
 
 :root {
   --background: #f7f7f7;

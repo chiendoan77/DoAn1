@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { ArrowLeft, BadgeCheck, Clock3, MapPin, Star } from "lucide-react";
-import { SiteHeader } from "@/shared/components/site-header";
+import { SiteHeader } from "@/shared/layout/site-header";
 import { Footer } from "@/shared/layout/footer";
 import { EmptyState, Skeleton } from "@/shared/ui/skeleton";
 import { SafeImage } from "@/shared/ui/safe-image";
 import { useProviderDetailViewModel } from "../view-model/use-provider-detail";
 
 export function ProviderDetailPage({ providerId }: { providerId: string }) {
-  const { categories, provider, packages, loading, error } =
+  const { catalog, provider, packages, loading, error } =
     useProviderDetailViewModel(providerId);
+  const { categories } = catalog;
 
   return (
     <main id="main-content" className="min-h-screen bg-bg">
-      <SiteHeader />
+      <SiteHeader catalog={catalog} />
       <div className="mx-auto grid max-w-[1280px] items-start gap-8 px-4 py-8 lg:grid-cols-[2fr_3fr]">
         <section
           id="content-start"
@@ -163,7 +164,7 @@ export function ProviderDetailPage({ providerId }: { providerId: string }) {
           </div>
         </section>
       </div>
-      <Footer />
+      <Footer catalog={catalog} />
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import type { PackageApproval } from "@/features/catalog/model/package-approval";
 import type { PageResult } from "@/shared/model/api-types";
 import type { ServicePackage } from "@/shared/model/catalog-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 
 export function listPackages(allPackages: boolean) {
   const path = allPackages

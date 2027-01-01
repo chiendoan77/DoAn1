@@ -229,14 +229,6 @@ public class BackupService {
     }
   }
 
-  private boolean sameInstant(String first, String second) {
-    try {
-      return parseOffsetDateTime(first).isEqual(parseOffsetDateTime(second));
-    } catch (RuntimeException exception) {
-      return false;
-    }
-  }
-
   static BinlogStart extractBinlogStart(byte[] headerBytes) {
     String header = new String(headerBytes, StandardCharsets.UTF_8);
     for (Pattern pattern : List.of(SOURCE_POSITION, LEGACY_POSITION)) {
@@ -552,6 +544,7 @@ public class BackupService {
           "INVALID_OR_UNSUPPORTED_BINLOG",
           "MYSQL_COMMAND_FAILED",
           "INSUFFICIENT_TEMP_SPACE",
+          "RECOVERY_NOT_AVAILABLE",
           "UNSAFE_RECOVERY_TARGET",
           "DUMP_COORDINATE_MISMATCH",
           "MISSING_START_COORDINATES",

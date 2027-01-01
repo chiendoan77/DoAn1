@@ -1,5 +1,29 @@
 # Changelog
 
+## 2027-01-01 — Cấu trúc thư mục frontend
+
+- Nhóm trang công khai, xác thực và cá nhân theo quy ước App Router. Giữ nguyên URL của 19 trang và 3 Route Handler.
+- Tách mã trình duyệt và máy chủ trong `src/lib/`, đưa CSS và phông chữ toàn ứng dụng vào `src/app/_styles/`. [Sơ đồ thư mục](../front-end/README.md#cấu-trúc-thư-mục) chỉ rõ vị trí các màn hình và thành phần dùng chung.
+- Đặt kiểm thử quản trị cạnh từng màn hình, tách kiểm thử lịch hẹn khỏi tài khoản và cập nhật đường dẫn trong [sổ kiểm thử](./TEST_CASES.csv).
+
+## 2026-12-30 — Pact và khôi phục từ Cloudflare R2
+
+- Bổ sung profile `pact` để kiểm tra ba tương tác Booking gọi Catalog, mỗi tương tác có kiểm thử consumer và provider. [MAN-008](./VERIFICATION_53_2026-12-30.html#MAN-008) đạt.
+- Xác nhận [BKP-003 và BKP-005](./BACKUP_HANDOVER.md) trên R2 thật bằng dữ liệu mẫu trong hai MySQL cách ly. Đối chiếu giao dịch trước và sau mốc PITR cho cả sáu schema.
+- Giữ mã `RECOVERY_NOT_AVAILABLE` trong trạng thái khi recovery không sẵn sàng. Không trả nội dung lỗi nội bộ. [Sổ kiểm thử](./TEST_CASES.csv) đạt 213/213.
+
+## 2026-12-30 — Xác minh 53 ca còn lại
+
+- Profile kiểm tra cấu trúc URL ảnh đại diện của khách hàng. Bổ sung bốn ca dữ liệu sai và sáu ca xác nhận gửi sự kiện của Booking và Review.
+- Sửa chuyển hướng sau xác minh phiên ở gốc khu vực Admin và Provider. Bổ sung ba ca hồi quy và kiểm tra lại trên Chromium.
+- Lượt đầu xác nhận 50/53 ca, gồm 5 ca giao diện đối chiếu theo tiêu chí đã cập nhật. Lượt bổ sung cùng ngày xác nhận ba ca còn lại.
+
+## 2026-12-30 — Quyền tệp Backup, so sánh recovery và điện thoại nhà cung cấp
+
+- [BKP-002](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026) sửa quyền các tệp trạng thái cụ thể khi worker khởi động, giữ nguyên dữ liệu và khóa điều tra.
+- [BKP-037](./BACKUP_HANDOVER.md#kiểm-tra-lại-ngày-30122026) xóa kết quả so sánh cũ khi Admin khởi chạy Full Restore hoặc PITR và khi phát hiện thay đổi từ phiên khác.
+- [WEB-21](./WEB_VERIFICATION_2026-12-29.html#phone-retest) sửa biểu thức kiểm tra số điện thoại trên biểu mẫu hồ sơ nhà cung cấp. Bổ sung kiểm thử hồi quy và cập nhật [sổ kiểm thử](./TEST_CASES.csv).
+
 ## 2026-12-29 — Đối chiếu tài liệu với backend và kiểm thử web
 
 - Đồng bộ [quyết định](./DECISIONS.md), quy tắc đặt lịch, quyền đọc và sửa đánh giá, luồng sự kiện, cấu hình Flyway và khóa dịch vụ với mã nguồn `72dee6f`. Chính sách múi giờ và biên khung giờ vẫn mở.

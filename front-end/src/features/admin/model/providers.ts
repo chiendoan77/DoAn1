@@ -5,7 +5,7 @@ import type {
 } from "@/features/admin/model/admin-types";
 import type { PageResult } from "@/shared/model/api-types";
 import type { Provider } from "@/shared/model/profile-types";
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 import { listAccounts } from "./accounts";
 
 export async function fetchAllAccounts(): Promise<AdminAccount[]> {

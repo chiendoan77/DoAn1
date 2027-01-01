@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clientForwardedHeaders } from "@/lib/client-ip";
-import { rotateRefreshToken } from "@/lib/refresh-coordinator";
+import { clientForwardedHeaders } from "@/lib/server/client-ip";
+import { rotateRefreshToken } from "@/lib/server/refresh-coordinator";
 
 const accessCookie = "nhatot_session";
 const refreshCookie = "nhatot_refresh";

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clientForwardedHeaders } from "@/lib/client-ip";
+import { clientForwardedHeaders } from "@/lib/server/client-ip";
 
 const accessCookie = "nhatot_session";
 const refreshCookie = "nhatot_refresh";

@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { apiRequest } from "@/lib/client/api";
 
 export function requestReset(email: string) {
   return apiRequest<{ message: string }>("auth/forgot-password", {

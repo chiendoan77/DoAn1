@@ -8,13 +8,17 @@ Marketplace là tên nhóm trải nghiệm duyệt/tìm dịch vụ, không ph�
 
 ## Cấu trúc
 
+Xem [sơ đồ thư mục và hướng dẫn tìm mã](../../front-end/README.md#cấu-trúc-thư-mục). Ba nhóm `(public)` cho duyệt dịch vụ, `(auth)` cho xác thực và `(personal)` cho tài khoản, lịch hẹn và thông báo cùng dùng layout gốc. Tên nhóm được bỏ qua trong URL. Admin và nhà cung cấp giữ nguyên các đường dẫn `/admin/*` và `/provider-dashboard/*`.
+
 | Thư mục | Trách nhiệm |
 |---|---|
 | `front-end/src/app/` | Route, layout và route handlers của Next.js. |
 | `front-end/src/app/api/backend/[...path]/` | BFF chuyển tiếp API request tới Gateway và quản lý session cookie. |
 | `front-end/src/features/` | [MVVM theo tính năng](../../front-end/README.md#mvvm-theo-tính-năng) cho `account`, `admin`, `auth`, `booking`, `catalog`, `home`, `notifications` và `provider`. |
 | `front-end/src/shared/` | Model và ViewModel dùng chung, UI, components, hooks, layout và session state. |
-| `front-end/src/lib/` | API client/DTO và tiện ích dùng chung cho feature. |
+| `front-end/src/lib/client/` | HTTP client gọi BFF từ trình duyệt. |
+| `front-end/src/lib/server/` | Xác minh phiên, làm mới token, xử lý IP và tải danh mục trên máy chủ. |
+| `front-end/src/proxy.ts` | Kiểm tra phiên và chuyển hướng theo vai trò khi vào trang. |
 | `front-end/e2e/` | Playwright mock E2E và full-stack E2E với backend thật. |
 
 ## Phạm vi giao diện hiện tại
